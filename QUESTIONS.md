@@ -79,17 +79,6 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer:
 - Follow-up: proposed for C7 (deploy scripts); `.github/` is shared, so it needs PRODUCT approval.
 
-### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
-- Raised: 2026-12-07 · investorquab · BOTH
-- Status: open
-- Context: judge mode needs minutes-long loans (`config/credwyn.default.json` → `judge_mode`). Interface v1 allows an
-  optional `judge_pool` in `deployments/<network>.json`. If it writes to the same Passport, judges' test loans show up in
-  real credit records (good for showing tiers climbing; bad if mixed with real users).
-- Options: A) one pool, deployed with judge-mode durations on the demo network. B) a second pool with short loans,
-  same Passport. C) a second pool and a second Passport, fully separate.
-- Answer:
-- Follow-up: decide before C7 (deploy, Dec 13).
-
 ### Q03 · Second-wallet demo: what error should judges see?
 - Raised: 2026-12-07 · investorquab · BOTH
 - Status: open
@@ -102,15 +91,6 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   `OpenLoanOrDefault` by having the same ME ID try a second loan (e.g. from the judge pool).
 - Answer:
 - Follow-up: P8 seed story and C9 run records.
-
-### Q02 · Tier settings lose more than a flat limit to patient fraud (issue #5)
-- Raised: 2026-12-07 · Abayomi (P2 simulation) · CHAIN
-- Status: open
-- Context: with tiers 2/5/10/25 MEC, simulated patient fraudsters repay three small loans and default at 25 MEC. Tiers
-  only beat a flat 10 MEC limit when more than ~60% of fraud is impatient. Simulated, illustrative numbers. Issue #5.
-- Options: A) smaller top tier. B) top tier only with a savings boost. C) bigger step to reach the top tier.
-- Answer:
-- Follow-up: change `config/credwyn.default.json` before C7; re-run `python sim/run.py`.
 
 ### P05 · Fixed-deposit response format not yet seen on chain
 - Raised: 2026-12-07 · investorquab · CHAIN
@@ -138,17 +118,40 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer:
 - Follow-up: a sensitivity run where some boosted borrowers withdraw early.
 
-### P02 · CLAUDE.md said coin type 118; ME keys default to 60
-- Raised: 2026-12-07 · Abayomi (P3) · BOTH
-- Status: resolved
-- Context: `med` creates `eth_secp256k1` keys on coin type 60; plain `secp256k1` (118) keys are also accepted. Stock CosmJS
-  signs only plain `secp256k1`.
-- Answer: fixed the tech facts in CLAUDE.md (2026-12-07, investorquab). Test and deploy wallets use plain secp256k1.
-  Update 2026-12-08: Abayomi's P1 wallet spike found CosmJS can sign for both plain secp256k1 and eth_secp256k1
-  accounts on the devnet (`client/spikes/wallet/README.md`).
-- Follow-up: none for CHAIN.
-
 ## Answered / resolved
+
+### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
+- Raised: 2026-12-07 · investorquab · BOTH
+- Status: answered
+- Context: judge mode needs minutes-long loans (`config/credwyn.default.json` → `judge_mode`). Interface v1 allows an
+  optional `judge_pool` in `deployments/<network>.json`. If it writes to the same Passport, judges' test loans show up in
+  real credit records (good for showing tiers climbing; bad if mixed with real users).
+- Options: A) one pool, deployed with judge-mode durations on the demo network. B) a second pool with short loans,
+  same Passport. C) a second pool and a second Passport, fully separate.
+- Answer: **B**: a second pool with judge-mode durations (`judge_mode` in the config) writing to the same Passport, so
+  judges see a tier climb in minutes and the partner demo unlocks. Same code, different settings. Chosen by investorquab
+  ("go with your defaults"), 2026-12-08. Judge loans do show in that ME ID's Passport, so judges should use test ME IDs.
+- Follow-up: C7 deploys it as `judge_pool` in `deployments/<network>.json`; the app's judge mode points at it.
+
+### Q02 · Tier settings lose more than a flat limit to patient fraud (issue #5)
+- Raised: 2026-12-07 · Abayomi (P2 simulation) · CHAIN
+- Status: answered
+- Context: with tiers 2/5/10/25 MEC, simulated patient fraudsters repay three small loans and default at 25 MEC. Tiers
+  only beat a flat 10 MEC limit when more than ~60% of fraud is impatient. Simulated, illustrative numbers. Issue #5.
+- Options: A) smaller top tier. B) top tier only with a savings boost. C) bigger step to reach the top tier.
+- Answer: **A**: tiers 2 / 4 / 7 / 10 MEC (was 2 / 5 / 10 / 25). Chosen by investorquab ("go with your defaults"),
+  2026-12-08, after comparing four tier sets on the P2 simulation (same assumptions, fee 2%, boost 25%):
+
+  | Tiers (MEC) | Simulated loss rate, tiers + boost | Reliable borrowers' lending (MEC, relative) |
+  |---|---|---|
+  | 2/5/10/25 | 2.79% | 569k |
+  | 2/5/10/15 | 2.18% | 521k |
+  | 2/5/8/12 | 2.02% | 488k |
+  | 2/4/7/10 | 1.92% | 456k |
+
+  Only 2/4/7/10 keeps the simulated loss below the 2% fee. Simulated with illustrative assumptions; internal only,
+  not for submission text. Option C (more repays per tier) was not tried; the contract rule stays +1 tier per on-time repay.
+- Follow-up: `config/credwyn.default.json` updated in C7; PRODUCT re-runs `python sim/run.py` to refresh `sim/results/`.
 
 ### Q01 · Savings boost: fixed deposits can be withdrawn early
 - Raised: 2026-12-07 · investorquab (spike C1-4) · BOTH
@@ -160,6 +163,16 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   security. Chosen by investorquab, 2026-12-07.
 - Follow-up: C5 caps `boost <= base_limit` and re-checks the deposit at repay; submission text must not call it collateral.
   Logged in DECISIONS.md.
+
+### P02 · CLAUDE.md said coin type 118; ME keys default to 60
+- Raised: 2026-12-07 · Abayomi (P3) · BOTH
+- Status: resolved
+- Context: `med` creates `eth_secp256k1` keys on coin type 60; plain `secp256k1` (118) keys are also accepted. Stock CosmJS
+  signs only plain `secp256k1`.
+- Answer: fixed the tech facts in CLAUDE.md (2026-12-07, investorquab). Test and deploy wallets use plain secp256k1.
+  Update 2026-12-08: Abayomi's P1 wallet spike found CosmJS can sign for both plain secp256k1 and eth_secp256k1
+  accounts on the devnet (`client/spikes/wallet/README.md`).
+- Follow-up: none for CHAIN.
 
 ### P01 · Chain lane 5 days behind plan
 - Raised: 2026-12-07 · investorquab · CHAIN
