@@ -1,0 +1,33 @@
+{
+  "_note": "PRODUCT-owned modelling assumptions. These are illustrative inputs, NOT measured data. Contract parameters (tiers, fee, boost) come from config/credwyn.default.json instead.",
+  "borrowers": 10000,
+  "rounds": 12,
+  "runs": 20,
+  "seed": 2026,
+  "p_borrow_each_round": 0.8,
+  "need_mec": { "median": 8.0, "sigma": 0.8 },
+  "flat_limit_umec": "1000000000",
+  "types": {
+    "reliable": {
+      "share": 0.70,
+      "p_on_time": 0.95, "p_late": 0.04,
+      "p_clear_default_per_round": 0.50,
+      "p_has_deposit": 0.40
+    },
+    "shaky": {
+      "share": 0.20,
+      "p_on_time": 0.75, "p_late": 0.15,
+      "p_clear_default_per_round": 0.20,
+      "p_has_deposit": 0.15
+    },
+    "fraud": {
+      "share": 0.10,
+      "p_on_time": 1.0, "p_late": 0.0,
+      "p_clear_default_per_round": 0.0,
+      "p_has_deposit": 0.03,
+      "share_impatient": 0.5,
+      "_fraud_note": "Fraud repays on time while building limit, then defaults once. Impatient ones default on their first loan; patient ones wait until they reach the top tier (or the last round)."
+    }
+  },
+  "deposit_mec": { "median": 20.0, "sigma": 0.7 }
+}
