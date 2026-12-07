@@ -36,8 +36,10 @@ docker compose --env-file "$ENV_FILE" -f "$HERE/docker-compose.yml" up -d
 echo "==> Waiting for the first blocks (first start initialises genesis, ~1 min)"
 h=""
 for _ in $(seq 1 60); do
-  h=$(curl -s http://127.0.0.1:36657/status | sed -n 's/.*"latest_block_height":"\([0-9]*\)".*/\1/p')
+  # curl fails while the node is still starting; don't let set -e/pipefail end the script
+  h=$(curl -s http://127.0.0.1:36657/status 2>/dev/null | sed -n 's/.*"latest_block_height":"\([0-9]*\)".*/\1/p' || true)
   if [ -n "$h" ] && [ "$h" -gt 1 ]; then echo "    height $h"; break; fi
+  h=""
   sleep 5
 done
 [ -n "$h" ] || { echo "Node not answering on 127.0.0.1:36657. See: docker compose -f devnet/docker-compose.yml --env-file devnet/devnet.env logs chain"; exit 1; }
