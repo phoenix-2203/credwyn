@@ -4,7 +4,7 @@
 #   cp devnet/devnet.env.example devnet/devnet.env   # then edit it
 #   bash devnet/setup.sh
 # What it changes outside the repo:
-#   - pulls the node image and starts one container (credwyn-devnet-chain-1)
+#   - pulls the node image, builds devnet/image on top of it, and starts one container (credwyn-devnet-chain-1)
 #   - writes /etc/caddy/credwyn-devnet.caddy and adds one `import` line to /etc/caddy/Caddyfile
 #     (backup first; validated before reload; restored if validation fails)
 set -euo pipefail
@@ -30,12 +30,12 @@ command -v caddy >/dev/null || { echo "Caddy is not installed (expected the syst
 # 1. Pull and start the node
 echo "==> Pulling $DEVNET_IMAGE"
 docker pull "$DEVNET_IMAGE"
-echo "==> Starting the dev chain"
-docker compose --env-file "$ENV_FILE" -f "$HERE/docker-compose.yml" up -d
+echo "==> Building the devnet layer and starting the dev chain"
+docker compose --env-file "$ENV_FILE" -f "$HERE/docker-compose.yml" up -d --build
 
-echo "==> Waiting for the first blocks (first start initialises genesis, ~1 min)"
+echo "==> Waiting for the first blocks (first start initialises genesis and runs the bootstrap, ~2 min)"
 h=""
-for _ in $(seq 1 60); do
+for _ in $(seq 1 90); do
   # curl fails while the node is still starting; don't let set -e/pipefail end the script
   h=$(curl -s http://127.0.0.1:36657/status 2>/dev/null | sed -n 's/.*"latest_block_height":"\([0-9]*\)".*/\1/p' || true)
   if [ -n "$h" ] && [ "$h" -gt 1 ]; then echo "    height $h"; break; fi
