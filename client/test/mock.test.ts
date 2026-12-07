@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MockClient, DEMO_IDENTITIES, CredwynError, formatMec, parseMec } from "../src/index";
+import { MockClient, DEMO_IDENTITIES, CredwynError, formatMec, parseMec, errorCodeFrom } from "../src/index";
 
 const addr = (key: string) => DEMO_IDENTITIES.find(d => d.key === key)!.address;
 const mk = () => new MockClient({ latencyMs: 0, startTime: 1_800_000_000 });
@@ -16,25 +16,36 @@ test("units: parse and format MEC", () => {
   assert.throws(() => parseMec("abc"));
 });
 
+test("errorCodeFrom finds the code inside a wrapped chain error", () => {
+  assert.equal(errorCodeFrom("failed to execute message; message index: 0: KycTooLow: KYC level 1 is below 2"), "KycTooLow");
+  assert.equal(errorCodeFrom("OpenLoanOrDefault: ME ID 1"), "OpenLoanOrDefault");
+  assert.equal(errorCodeFrom("out of gas"), null);
+});
+
 test("limit: tier limit, boost from a deposit that outlasts the loan, and refusals", async () => {
   const c = mk();
   const ada = await c.limit(addr("ada"));
   assert.equal(ada.eligible, true);
   assert.equal(ada.tier, 2);
+  assert.equal(ada.kyc_level, 2);
   assert.equal(formatMec(ada.total_limit), "10");
-  const boosted = await c.limit(addr("ada"), 11); // 40 MEC deposit, 25% boost
+  const boosted = await c.limit(addr("ada"), { fixed_deposit_id: 11 }); // 40 MEC deposit, 25% boost
   assert.equal(formatMec(boosted.boost), "10");
   assert.equal(formatMec(boosted.total_limit), "20");
+  // deposit 12 unlocks in 5 days: no boost for the default (30-day) duration, but fine for 3 days
+  assert.equal((await c.limit(addr("ada"), { fixed_deposit_id: 12 })).boost_reason, "DepositUnlocksTooEarly");
+  assert.equal(formatMec((await c.limit(addr("ada"), { fixed_deposit_id: 12, duration_seconds: 3 * DAY })).boost), "2");
   assert.equal((await c.limit(addr("chidi"))).reason, "NoMeId");
   assert.equal((await c.limit(addr("dami"))).reason, "KycTooLow");
   assert.equal((await c.limit(addr("efe"))).reason, "OpenLoanOrDefault");
-  assert.equal((await c.limit(addr("bayo"), 11)).reason, "DepositNotOwned");
+  assert.equal((await c.limit(addr("bayo"), { fixed_deposit_id: 11 })).boost_reason, "DepositNotOwned");
 });
 
 test("borrow: limit, duration and deposit rules", async () => {
   const c = mk();
   await rejects(c.borrow(addr("bayo"), { amount: parseMec("3"), duration_seconds: 7 * DAY }), "ExceedsLimit");
   await rejects(c.borrow(addr("bayo"), { amount: parseMec("1"), duration_seconds: 31 * DAY }), "DurationTooLong");
+  await rejects(c.borrow(addr("bayo"), { amount: parseMec("1"), duration_seconds: 60 }), "DurationTooShort");
   // deposit 12 unlocks in 5 days: can't back a 7-day loan
   await rejects(c.borrow(addr("ada"), { amount: parseMec("1"), duration_seconds: 7 * DAY, fixed_deposit_id: 12 }), "DepositUnlocksTooEarly");
   await c.borrow(addr("ada"), { amount: parseMec("18"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 });
@@ -73,18 +84,31 @@ test("default: not before due + grace; then locked until repaid; then back to ti
   await rejects(c.markDefault(addr("bayo"), "1000000000101"), "NotDue");
   c.advanceTime(DAY);
   await c.markDefault(addr("bayo"), "1000000000101");
+  assert.equal((await c.loan("1000000000101"))?.status, "defaulted");
+  assert.equal((await c.pool()).open_defaults, 2);
   assert.equal((await c.limit(ada)).reason, "OpenLoanOrDefault");
   assert.equal((await c.passportByAddress(ada))?.open_default, true);
   await c.repay(ada);
   const p = await c.passportByAddress(ada);
   assert.equal(p?.open_default, false);
   assert.equal(p?.tier, 0);
+  assert.ok((await c.loan("1000000000101"))?.cleared_at);
   assert.equal((await c.limit(ada)).eligible, true);
+});
+
+test("loan history is newest first and records on-time vs late", async () => {
+  const c = mk();
+  const hist = await c.loans("1000000000101");
+  assert.deepEqual(hist.map(l => l.loan_id), [5, 3, 1]);
+  assert.deepEqual(hist.map(l => l.on_time), [false, true, true]);
+  assert.equal((await c.passport("1000000000199")).loans_taken, 0); // unknown ME ID: zeros, not an error
+  await rejects(c.repay(addr("bayo")), "NoOpenLoan");
 });
 
 test("lenders: deposit mints shares, fees raise share value, withdraw pays out", async () => {
   const c = mk();
   const funmi = addr("funmi");
+  await rejects(c.withdraw(funmi, parseMec("501")), "InsufficientShares");
   const before = await c.lender(funmi);
   await c.borrow(addr("bayo"), { amount: parseMec("2"), duration_seconds: 7 * DAY });
   await c.repay(addr("bayo"));
@@ -99,9 +123,9 @@ test("lenders: deposit mints shares, fees raise share value, withdraw pays out",
 
 test("partner demo: unlock needs tier 1+ and no open default", async () => {
   const c = mk();
-  assert.equal((await c.isUnlocked(addr("bayo"))).reason, "TierTooLow");
-  assert.equal((await c.isUnlocked(addr("efe"))).reason, "OpenDefault");
-  await rejects(c.unlock(addr("efe")), "Unauthorized");
+  assert.equal((await c.isUnlocked(addr("bayo"))).eligible, false);
+  assert.equal(errorCodeFrom((await c.isUnlocked(addr("efe"))).reason ?? ""), "PartnerLocked");
+  await rejects(c.unlock(addr("efe")), "PartnerLocked");
   await c.unlock(addr("ada"));
   assert.equal((await c.isUnlocked(addr("ada2"))).unlocked, true); // same ME ID, any wallet
 });
