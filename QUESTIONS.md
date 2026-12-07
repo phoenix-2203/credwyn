@@ -20,6 +20,35 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q06 · Who calls `mark_default`?
+- Raised: 2026-12-07 · investorquab (C4) · BOTH
+- Status: open
+- Context: anyone can mark a loan defaulted once `due_at + grace` has passed, but nothing calls it automatically. Until
+  someone does, the loan stays "open"; if the borrower repays first, it counts as **late**, not a default. For the demo
+  (P8 seed, C9 run records) and for real lenders, someone has to call it.
+- Options: A) a small keeper script (cron) that marks overdue loans. B) a "Mark default" button in the Lend view, anyone
+  can press it. C) both.
+- Answer:
+- Follow-up: P8 / P6 (PRODUCT) or a script in `scripts/` (whoever owns it).
+
+### Q05 · Depositing into a pool whose value is zero
+- Raised: 2026-12-07 · investorquab (C4) · CHAIN
+- Status: open
+- Context: if every lent umec defaults and liquidity is 0 while shares exist, a new deposit is minted 1:1. The new lender
+  then shares any later recovery with the old lenders. Very unlikely in the demo, but it's a fairness edge case.
+- Options: A) refuse deposits while total value is 0 and shares exist. B) leave it, document it.
+- Answer:
+- Follow-up: C8 security pass.
+
+### P07 · Minimum fee of 10 000 umec per transaction
+- Raised: 2026-12-07 · investorquab (C4 devnet run) · PRODUCT
+- Status: open
+- Context: the devnet rejects transactions paying less than `10000umec` (0.0001 MEC): `fee must greater than or equal
+  10000umec … insufficient fee`. A low gas price like 0.02umec passes simulation, but the tx is then rejected. The app
+  and the seed script must set fees of at least 10 000 umec (e.g. gas price 0.1umec). Not yet checked on the public testnet.
+- Answer:
+- Follow-up: P4 client / P8 seed fee settings; check the testnet in P1.
+
 ### P06 · CI doesn't check that contracts build for the chain
 - Raised: 2026-12-07 · investorquab · CHAIN
 - Status: open
