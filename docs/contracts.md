@@ -47,6 +47,18 @@ repay on time (tier 0 → 1, limit 2 → 5 MEC, lender earned the fee), `NotDue`
 re-borrow, and the way back (default cleared, tier reset, principal and fee recovered). On the devnet the boost was
 only tested for a missing deposit (`DepositNotOwned`), because the devnet can't create fixed deposits yet (QUESTIONS P04).
 
+## credwyn-partner-demo
+A tiny "second app" with no lending of its own. It answers the judges' question "isn't this just a lending pool?":
+any ME app can read the same Passport and act on it.
+
+- `unlock {}` succeeds if the caller's ME ID has **tier 1 or higher and no unpaid default** in the Passport, otherwise
+  `PartnerLocked` (or `NoMeId`). It reads the record live, so a default locks it again until the borrower climbs back.
+- `is_unlocked { address }` shows whether it was unlocked before, whether it would unlock now, the tier and the reason.
+- It has no admin, holds no money and writes nothing to the Passport.
+
+Tested with 5 cw-multi-test cases and on a local devnet: refused at tier 0 and with no ME ID, then after one on-time
+loan from the pool, the separate partner contract saw tier 1 and unlocked.
+
 ## Building
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output):
 `RUSTFLAGS='-C link-arg=-s' cargo +1.81.0 build --release --target wasm32-unknown-unknown -p credwyn-passport`.
