@@ -8,6 +8,8 @@ contracts are deployed (P7).
 | **Passport** | See the ME ID's tier, limit, counts (loans / on time / late / defaults), the tier ladder, a stamp for every loan, and unlock the partner app (one record, every ME app). |
 | **Borrow** | See your limit, pick an amount and a time to repay, optionally use a savings deposit as a boost, borrow; then repay, and after the grace period anyone can mark a loan as defaulted. |
 | **Lend** | See the pool (value, available, lent out, fees, written off), deposit and withdraw. |
+| **Home** (`/`) | What Credwyn is, how the limit grows, why a new wallet doesn't help a defaulter. The tier amounts there are written in; update them if `config/` changes (issue #5). |
+| **Judge** (`/judge`) | Six guided steps (good record, savings boost, second wallet refused, missed deadline, the way back, partner app). Each picks the wallet, sets the clock and opens the screen. Plus every demo passport, readable without connecting. |
 
 ## Run it
 
@@ -41,6 +43,6 @@ open Passport: "Default cleared" stamp, tier back to 0, partner app locked.
 
 ## Next
 
-- P6: landing page and judge mode (no-login history view, explorer links).
+- P6 on chain: judge mode lists the seeded testnet ME IDs (P8) with explorer links.
 - P7: `RealClient` (CosmJS + generated clients + the wallet spike's signer), Keplr connect,
   `NEXT_PUBLIC_CREDWYN_CLIENT=real`, reading `deployments/<network>.json`.
