@@ -1,0 +1,197 @@
+"use client";
+import { useMemo, useState } from "react";
+import { bps, parseMec, type FixedDeposit, type Loan, type PoolConfig } from "@credwyn/client";
+import { useRead, useSession } from "@/lib/session";
+import { day, dayTime, durationLabel, mec, relative } from "@/lib/format";
+import { messageFor } from "@/lib/messages";
+import { ConnectPrompt, Notice, useTx } from "@/components/common";
+
+const DURATIONS = [600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
+
+export default function BorrowPage() {
+  const { address } = useSession();
+  const [duration, setDuration] = useState(14 * 86_400);
+  const [depositId, setDepositId] = useState<number | null>(null);
+
+  const [data, , loading] = useRead(async s => {
+    if (!s.address) return null;
+    const [meId, config, now, balance] = await Promise.all([
+      s.client.meId(s.address), s.client.poolConfig(), s.client.now(), s.client.balance(s.address),
+    ]);
+    const [loan, deposits, limit] = await Promise.all([
+      meId ? s.client.loan(meId.did) : Promise.resolve(null),
+      s.client.fixedDeposits(s.address),
+      s.client.limit(s.address, { fixed_deposit_id: depositId, duration_seconds: duration }),
+    ]);
+    return { meId, config, now, balance, loan, deposits, limit };
+  }, [duration, depositId]);
+
+  if (!address) return <main className="screen"><h1>Borrow</h1><ConnectPrompt what="see how much it can borrow" /></main>;
+  if (!data) return <main className="screen" aria-busy="true"><h1>Borrow</h1></main>;
+
+  const { loan, limit, config } = data;
+  const active = loan && (loan.status === "open" || loan.status === "defaulted") ? loan : null;
+
+  return (
+    <main className="screen" aria-busy={loading}>
+      <div>
+        <h1>Borrow</h1>
+        <p className="lede">Small loans in MEC. Repay on time and your limit grows, on every wallet tied to your ME ID.</p>
+      </div>
+      {active
+        ? <ActiveLoan loan={active} now={data.now} balance={data.balance} config={config} />
+        : !limit.eligible
+          ? <Notice tone={limit.reason === "NoMeId" || limit.reason === "KycTooLow" ? "warn" : "bad"} title="You can't borrow from this wallet yet">
+              {messageFor(limit.reason)}
+            </Notice>
+          : <BorrowForm data={data} duration={duration} setDuration={setDuration} depositId={depositId} setDepositId={setDepositId} />}
+    </main>
+  );
+}
+
+function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; balance: string; config: PoolConfig }) {
+  const { client, address } = useSession();
+  const { run, pending, toast } = useTx();
+  const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
+  const late = loan.status === "open" && now > loan.due_at;
+  const defaultable = loan.status === "open" && now > loan.default_at;
+  const otherWallet = loan.borrower !== address;
+  const short = BigInt(balance) < BigInt(owed);
+
+  return (
+    <section className={`loan-card${loan.status === "defaulted" ? " defaulted" : late ? " late" : ""}`} aria-labelledby="loan-title">
+      <h2 id="loan-title">{loan.status === "defaulted" ? "Unpaid default" : "Your open loan"}</h2>
+      {loan.status === "defaulted"
+        ? <p>This loan passed its grace period without repayment, so borrowing is locked. Repay it to clear the default; you'll restart at tier 0.</p>
+        : <p className="due">{late ? `Late: was due ${relative(loan.due_at, now)}` : `Due ${relative(loan.due_at, now)}`}</p>}
+      <dl className="rows">
+        <div><dt>Borrowed</dt><dd>{mec(loan.amount)}</dd></div>
+        <div><dt>Fee ({config.fee_bps / 100}%)</dt><dd>{mec(loan.fee)}</dd></div>
+        <div className="total"><dt>To repay</dt><dd>{mec(owed)}</dd></div>
+        <div><dt>Due</dt><dd>{dayTime(loan.due_at)}</dd></div>
+        {loan.status === "open" && <div><dt>Grace ends</dt><dd>{dayTime(loan.default_at)}</dd></div>}
+      </dl>
+      {otherWallet && <Notice>Opened from another wallet with the same ME ID. You can repay it from this one.</Notice>}
+      {late && !defaultable && <Notice tone="warn" title="Repay before the grace period ends">A late repayment keeps your tier. After {dayTime(loan.default_at)} it becomes a default.</Notice>}
+      {short && <Notice tone="warn">This wallet holds {mec(balance)}. Add MEC to repay {mec(owed)}.</Notice>}
+      <button className="btn" disabled={pending || short} onClick={() => run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")}>
+        Repay {mec(owed)}
+      </button>
+      {defaultable && (
+        <>
+          <Notice tone="bad" title="The grace period is over">
+            Anyone can now mark this loan as defaulted. That's how lenders are protected without an admin.
+          </Notice>
+          <button className="btn danger" disabled={pending} onClick={() => run(() => client.markDefault(address!, loan.did), "Marked as defaulted.")}>
+            Mark as defaulted
+          </button>
+        </>
+      )}
+      {toast}
+    </section>
+  );
+}
+
+type BorrowData = { config: PoolConfig; now: number; deposits: FixedDeposit[]; limit: { total_limit: string; base_limit: string; boost: string; boost_reason?: string | null; tier: number } };
+
+function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
+  data: BorrowData; duration: number; setDuration: (n: number) => void; depositId: number | null; setDepositId: (n: number | null) => void;
+}) {
+  const { client, address } = useSession();
+  const { run, pending, toast } = useTx();
+  const [amountText, setAmountText] = useState("");
+  const { config, now, deposits, limit } = data;
+
+  const parsed = useMemo(() => {
+    if (!amountText.trim()) return { umec: null, error: null };
+    try { return { umec: parseMec(amountText), error: null }; } catch (e) { return { umec: null, error: (e as Error).message }; }
+  }, [amountText]);
+  const over = parsed.umec !== null && BigInt(parsed.umec) > BigInt(limit.total_limit);
+  const fee = parsed.umec ? bps(parsed.umec, config.fee_bps) : 0n;
+  const durations = DURATIONS.filter(d => d >= config.min_duration_seconds && d <= config.max_duration_seconds);
+  const dueAt = now + duration;
+
+  const submit = async () => {
+    if (!parsed.umec) return;
+    const ok = await run(() => client.borrow(address!, { amount: parsed.umec!, duration_seconds: duration, fixed_deposit_id: depositId }), `Borrowed ${mec(parsed.umec!)}.`);
+    if (ok) setAmountText("");
+  };
+
+  return (
+    <form className="panel" onSubmit={e => { e.preventDefault(); submit(); }} noValidate>
+      <div className="limit-head">
+        <span className="muted">You can borrow up to</span>
+        <span className="big">{mec(limit.total_limit, 2)}</span>
+        <span className="muted">
+          Tier {limit.tier} limit {mec(limit.base_limit, 2)}
+          {BigInt(limit.boost) > 0n && `, plus ${mec(limit.boost, 2)} savings boost`}
+        </span>
+      </div>
+
+      <div className="field">
+        <label htmlFor="amount">Amount</label>
+        <div className="amount">
+          <input id="amount" inputMode="decimal" autoComplete="off" placeholder="0" value={amountText}
+            onChange={e => setAmountText(e.target.value)} aria-describedby="amount-hint" aria-invalid={!!parsed.error || over} />
+          <span>MEC</span>
+        </div>
+        <span id="amount-hint" className="hint" role={parsed.error || over ? "alert" : undefined}>
+          {parsed.error ?? (over ? `That's more than your limit of ${mec(limit.total_limit, 2)}.` : "")}
+        </span>
+      </div>
+
+      <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
+        <legend>Time to repay</legend>
+        <div className="choices">
+          {durations.map(d => (
+            <label key={d}><input type="radio" name="duration" checked={duration === d} onChange={() => setDuration(d)} />{durationLabel(d)}</label>
+          ))}
+        </div>
+      </fieldset>
+
+      {deposits.length > 0 && config.boost_bps > 0 && (
+        <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
+          <legend>Savings boost</legend>
+          <span className="hint">
+            A fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to your limit.
+            The deposit stays yours and isn't touched.
+          </span>
+          <ul className="deposits">
+            <li>
+              <label className="deposit-choice">
+                <input type="radio" name="deposit" checked={depositId === null} onChange={() => setDepositId(null)} />
+                <span>No boost</span>
+              </label>
+            </li>
+            {deposits.map(d => {
+              const usable = d.end_time > dueAt;
+              return (
+                <li key={d.id}>
+                  <label className={`deposit-choice${usable ? "" : " unusable"}`}>
+                    <input type="radio" name="deposit" checked={depositId === d.id} onChange={() => setDepositId(d.id)} />
+                    <span>{mec(d.principal, 2)} deposit, +{mec(bps(d.principal, config.boost_bps), 2)}</span>
+                    <span className="sub">{usable ? `Unlocks ${day(d.end_time)}` : `Unlocks ${day(d.end_time)}, before this loan is due`}</span>
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+          {limit.boost_reason && <span className="hint" role="alert">{messageFor(limit.boost_reason)}</span>}
+        </fieldset>
+      )}
+
+      {parsed.umec && !over && (
+        <dl className="rows" aria-live="polite">
+          <div><dt>You receive</dt><dd>{mec(parsed.umec)}</dd></div>
+          <div><dt>Fee ({config.fee_bps / 100}%)</dt><dd>{mec(fee)}</dd></div>
+          <div className="total"><dt>Repay by {dayTime(dueAt)}</dt><dd>{mec(BigInt(parsed.umec) + fee)}</dd></div>
+        </dl>
+      )}
+
+      <button className="btn" type="submit" disabled={pending || !parsed.umec || over || BigInt(parsed.umec) === 0n}>
+        {parsed.umec && !over ? `Borrow ${mec(parsed.umec)}` : "Borrow"}
+      </button>
+      {toast}
+    </form>
+  );
+}
