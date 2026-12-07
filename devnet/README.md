@@ -28,6 +28,19 @@ Only RPC and REST are public. gRPC, JSON-RPC and P2P stay inside the VPS.
 - **We can issue ME IDs and KYC ourselves.** Genesis makes `global_dao` (`me139mq752delxv78jvtmwxhasyrycufsvr0mue6u`)
   KYC issuer `0000000000001` at `KYC_LEVEL_TWO`. It can create DIDs (`x/did` `MsgCreateDid`) and approve
   KYC levels (`x/kyc` `MsgApprove`) for test wallets. This is what P8 seeding and the pool's KYC tests need.
+- **KYC approval needs an experience region (issue #10).** ME Hub pays a KYC reward through the
+  `EXPERIENCE_REGION` validator (`x/wstaking/keeper/kyc_reward.go`), which me-hub's image doesn't create. On the
+  first start, `image/bootstrap.sh` creates one with `med tx staking create-experience-node` (signed by
+  `global_dao`) and adds fixed-deposit terms for `me_earth`: 1, 7, 30 and 90 days at 5% (terms are in days).
+  The experience validator's node never runs. It has 1% of the voting power, downtime jailing is off, and
+  block sync is off (otherwise the node waits forever for a peer before it makes blocks).
+- **Approve KYC for a test wallet** (on the VPS):
+  ```bash
+  C="docker compose --env-file devnet/devnet.env -f devnet/docker-compose.yml"
+  $C exec chain med tx kyc approve <new-13-digit-did> me_earth <address> '<pubkey json>' 2 uri hash \
+    me139mq752delxv78jvtmwxhasyrycufsvr0mue6u --from global_dao --keyring-backend test --gas 1000000 --fees 1000000umec -y
+  ```
+  Then the wallet can open a fixed deposit: `med tx staking deposit-fixed 2000000000umec 30 --from <key> …`.
 - **Pre-funded accounts:** `global_dao`, `pools`, `user` (1e24 umec each) and `sequencer`. The
   `global_dao` mnemonic is the public one in me-hub's `docker/QUICKSTART.md`. We don't copy it here:
   keep it in your local `.env` only, per CLAUDE.md.
@@ -74,7 +87,7 @@ $C ps                         # status
 $C logs -f chain              # node logs
 $C restart                    # restart
 $C exec chain med status      # CLI inside the node
-$C down -v && $C up -d        # RESET: wipes chain state, fresh genesis
+$C down -v && $C up -d --build   # RESET: wipes chain state, fresh genesis + bootstrap
 ```
 
 A reset changes every contract address, so CHAIN must redeploy and rewrite `deployments/devnet.json`.
