@@ -1,35 +1,45 @@
 name: ci
-on: [pull_request, push]
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Each job always runs; its steps skip themselves until that lane's code exists.
+# (hashFiles is only allowed in step-level conditions, not job-level ones.)
 jobs:
   contracts:
-    if: ${{ hashFiles('Cargo.toml') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - if: hashFiles('Cargo.toml') != ''
+        uses: dtolnay/rust-toolchain@stable
         with: { targets: wasm32-unknown-unknown, components: clippy }
-      - run: cargo test --workspace
-      - run: cargo clippy --workspace -- -D warnings
+      - if: hashFiles('Cargo.toml') != ''
+        run: cargo test --workspace
+      - if: hashFiles('Cargo.toml') != ''
+        run: cargo clippy --workspace -- -D warnings
       - name: schema is up to date
-        run: |
-          if [ -f scripts/deploy/schema.sh ]; then bash scripts/deploy/schema.sh && git diff --exit-code schema/; fi
+        if: hashFiles('scripts/deploy/schema.sh') != ''
+        run: bash scripts/deploy/schema.sh && git diff --exit-code schema/
+
   app:
-    if: ${{ hashFiles('app/package.json') != '' }}
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: app } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - if: hashFiles('app/package.json') != ''
+        uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - run: npm ci
-      - run: npm run build
+      - if: hashFiles('app/package.json') != ''
+        working-directory: app
+        run: npm ci && npm run build
+
   sim:
-    if: ${{ hashFiles('sim/requirements.txt') != '' }}
     runs-on: ubuntu-latest
-    defaults: { run: { working-directory: sim } }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - if: hashFiles('sim/requirements.txt') != ''
+        uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: pip install -r requirements.txt
-      - run: python -m pytest -q
+      - if: hashFiles('sim/requirements.txt') != ''
+        working-directory: sim
+        run: pip install -r requirements.txt && python -m pytest -q
