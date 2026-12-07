@@ -1,7 +1,7 @@
 [workspace]
 resolver = "2"
 # Add each contract under contracts/ here as it is created.
-members = ["packages/*", "contracts/spike-me-query", "contracts/me-query", "contracts/credwyn-passport", "contracts/credwyn-pool"]
+members = ["packages/*", "contracts/spike-me-query", "contracts/me-query", "contracts/credwyn-passport", "contracts/credwyn-pool", "contracts/credwyn-partner-demo"]
 
 [workspace.package]
 version = "0.1.0"
