@@ -16,4 +16,4 @@ pub use common::{Did, KycLevel, Tier, BPS_DENOMINATOR, DENOM};
 pub use error::CredwynError;
 
 /// Semver of this interface. Also written into `deployments/<network>.json`.
-pub const INTERFACE_VERSION: &str = "1.0.0";
+pub const INTERFACE_VERSION: &str = "1.1.0";
