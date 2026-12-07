@@ -1,5 +1,11 @@
 # Decisions (newest first)
 
+- 2026-12-07 · investorquab · **Savings boost stays, as a signal (QUESTIONS.md Q01).** Fixed deposits can be withdrawn early, so the
+  boost is not collateral. C5 caps the boost at the borrower's base limit and re-checks the deposit at repay; submission text
+  calls it a signal of commitment, never security.
+- 2026-12-07 · investorquab · **Questions and problems go in `QUESTIONS.md`**, answered or not, so the team can review them and
+  add answers. Decisions that come out of them are also logged here.
+
 - 2026-12-07 · investorquab · **Spike C1-4 (fixed deposits): the savings boost is a signal, not collateral.** In me-hub @ 1e9eff8
   (`x/wstaking/keeper/msg_server_fixed_deposit.go`) a depositor can withdraw a fixed deposit **before** `end_time`: the
   principal comes back and only the interest is forfeited. So a borrower can take a boosted loan and then empty the deposit.
@@ -40,7 +46,6 @@
 
 ## Open spikes
 - C1: Fixed-deposit response seen on chain (CHAIN, needs a devnet that can issue KYC)
-- C5: Savings boost given early withdrawal: keep (capped, as a signal) or drop? (BOTH)
 - C10: authz from a contract (CHAIN, spike 5, stretch)
 - P1: Testnet status + bulk test MEC (PRODUCT, spike 0)
 - P1: ME browser extension signing vs Keplr fallback (PRODUCT, spike 3)

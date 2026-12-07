@@ -29,9 +29,14 @@ Need something from the other lane? Open a GitHub issue labelled `chain` or `pro
 - No secrets in git: mnemonics/keys only in local `.env` (ignored). Test wallets only.
 - Never write internal scores or unsourced statistics into submission text.
 
+## Questions and problems
+Whenever a question or problem comes up (a blocker, a surprise in the chain, a choice that needs the team), add it to
+`QUESTIONS.md` straight away, even if it gets answered in the same session. Record the options, the answer chosen and who
+chose it. Answers that change how we build also go in `DECISIONS.md`.
+
 ## End of every session
 Update your lane's status file: Done / In progress / Next / Blockers / Notes for the other lane. Commit it (`STATUS: …`).
-Log any decision or spike result in `DECISIONS.md` (newest first, date + author).
+Log any decision or spike result in `DECISIONS.md` (newest first, date + author), and any new question or problem in `QUESTIONS.md`.
 
 ## Tech facts (verified against openmetaearth/me-hub @ 1e9eff8, 17 Nov 2026)
 - Chain: Cosmos SDK 0.47, wasmd v0.43.0, wasmvm v1.4.1 → use **cosmwasm-std 1.5** with feature `stargate`. Not 2.x.
@@ -40,5 +45,10 @@ Log any decision or spike result in `DECISIONS.md` (newest first, date + author)
   `/metaearth.wstaking.Query/Region`.
 - Requests are protobuf bytes; responses expected as JSON (enums as strings e.g. `KYC_LEVEL_TWO`, u64 as strings) — confirm in spike C1.
 - `regionId` is unused on chain → never use region.
-- JS SDK `meta-earth-js-sdk` was unpublished from npm (Feb 2026) → use CosmJS. Prefix `me`, coin type 118, denom `umec`, 1 MEC = 10^8 umec.
+- JS SDK `meta-earth-js-sdk` was unpublished from npm (Feb 2026) → use CosmJS. Prefix `me`, denom `umec`, 1 MEC = 10^8 umec.
+- Keys: `med` defaults to `eth_secp256k1` on coin type 60; plain `secp256k1` (coin type 118) is also accepted. Stock CosmJS
+  signs only plain `secp256k1`, so test/deploy wallets use that (QUESTIONS.md P02).
+- Contracts build with **Rust 1.81** (`cargo +1.81.0`): wasmvm 1.4.1 rejects wasm from Rust 1.82+.
+- `Query/Did` responses are proto-JSON with original field names (`kycLevel`, `sub_account`); sub-accounts are not resolved;
+  fixed deposits can be withdrawn early. Details in DECISIONS.md (spike C1).
 - Testnet chain ID `mechain_400-1`. Faucet: https://www.mec.me/en-US/faucet (2 MEC/address/day; can issue testnet ME ID).
