@@ -9,12 +9,17 @@ use cosmwasm_std::{
     SystemError, SystemResult,
 };
 
-use crate::{kyc_level_name, DidInfo, QueryDidResponse, DID_QUERY_PATH, DID_STATUS_ACTIVE};
+use crate::{
+    kyc_level_name, DidInfo, FixedDeposit, QueryDidResponse, QueryFixedDepositResponse,
+    DID_QUERY_PATH, DID_STATUS_ACTIVE, FIXED_DEPOSIT_QUERY_PATH,
+};
 
 pub struct MeMockQuerier {
     pub base: MockQuerier,
     /// address -> DID info
     pub dids: HashMap<String, DidInfo>,
+    /// fixed deposit id -> deposit
+    pub fixed_deposits: HashMap<u64, FixedDeposit>,
 }
 
 impl MeMockQuerier {
@@ -22,6 +27,7 @@ impl MeMockQuerier {
         Self {
             base,
             dids: HashMap::new(),
+            fixed_deposits: HashMap::new(),
         }
     }
 
@@ -32,6 +38,11 @@ impl MeMockQuerier {
 
     pub fn set_did(&mut self, info: DidInfo) {
         self.dids.insert(info.address.clone(), info);
+    }
+
+    pub fn with_fixed_deposit(mut self, id: u64, fd: FixedDeposit) -> Self {
+        self.fixed_deposits.insert(id, fd);
+        self
     }
 
     pub fn remove_did(&mut self, address: &str) {
@@ -56,6 +67,9 @@ impl Querier for MeMockQuerier {
         };
         match &request {
             QueryRequest::Stargate { path, data } if path == DID_QUERY_PATH => self.did_query(data),
+            QueryRequest::Stargate { path, data } if path == FIXED_DEPOSIT_QUERY_PATH => {
+                SystemResult::Ok(answer_fixed_deposit_query(&self.fixed_deposits, data).into())
+            }
             _ => self.base.raw_query(bin_request),
         }
     }
@@ -69,6 +83,52 @@ pub fn answer_did_query(dids: &HashMap<String, DidInfo>, data: &[u8]) -> Result<
         Some(info) => Ok(to_json_binary(&QueryDidResponse { info: info.clone() }).unwrap()),
         None => Err("codespace: did, code: 111".to_string()),
     }
+}
+
+/// Answers `/metaearth.wstaking.Query/FixedDeposit` like the chain: by id only, ignoring the
+/// address (spike C1-4); `codespace: staking, code: 1115` when there is no such deposit.
+pub fn answer_fixed_deposit_query(
+    deposits: &HashMap<u64, FixedDeposit>,
+    data: &[u8],
+) -> Result<Binary, String> {
+    let id = decode_uint64_field_2(data).ok_or_else(|| "invalid request".to_string())?;
+    match deposits.get(&id) {
+        Some(fd) => Ok(to_json_binary(&QueryFixedDepositResponse {
+            fixed_deposit: fd.clone(),
+        })
+        .unwrap()),
+        None => Err("codespace: staking, code: 1115".to_string()),
+    }
+}
+
+/// A umec fixed deposit owned by `account`, ending at unix second `end_time`.
+pub fn mock_fixed_deposit(account: &str, principal_umec: u128, end_time: u64) -> FixedDeposit {
+    FixedDeposit {
+        account: account.to_string(),
+        principal: cosmwasm_std::coin(principal_umec, "umec"),
+        end_time: format_rfc3339(end_time),
+    }
+}
+
+/// Unix seconds -> `YYYY-MM-DDTHH:MM:SSZ` (civil-from-days, Howard Hinnant).
+pub fn format_rfc3339(secs: u64) -> String {
+    let days = (secs / 86_400) as i64;
+    let rem = secs % 86_400;
+    let z = days + 719_468;
+    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!(
+        "{y:04}-{m:02}-{d:02}T{:02}:{:02}:{:02}Z",
+        rem / 3600,
+        rem % 3600 / 60,
+        rem % 60
+    )
 }
 
 /// An active ME ID at `kyc_level`.
@@ -117,4 +177,55 @@ fn decode_string_field_1(data: &[u8]) -> Option<String> {
     }
     let bytes = rest.get(i..i + len)?;
     String::from_utf8(bytes.to_vec()).ok()
+}
+
+/// Reads field 2 (a uint64 varint) from a request like `QueryGetFixedDepositRequest { address, id }`.
+fn decode_uint64_field_2(data: &[u8]) -> Option<u64> {
+    let mut i = 0;
+    while i < data.len() {
+        let tag = data[i];
+        i += 1;
+        let (value, used) = read_varint(&data[i..])?;
+        i += used;
+        match (tag >> 3, tag & 7) {
+            (2, 0) => return Some(value),
+            (_, 2) => i += value as usize,
+            (_, 0) => {}
+            _ => return None,
+        }
+    }
+    None
+}
+
+fn read_varint(data: &[u8]) -> Option<(u64, usize)> {
+    let mut v: u64 = 0;
+    for (i, b) in data.iter().enumerate().take(10) {
+        v |= u64::from(b & 0x7f) << (7 * i);
+        if b & 0x80 == 0 {
+            return Some((v, i + 1));
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn format_and_parse_round_trip() {
+        for secs in [0, 1_709_164_800, 1_796_685_600, 4_102_444_800] {
+            assert_eq!(
+                crate::parse_rfc3339_seconds(&format_rfc3339(secs)).unwrap(),
+                secs
+            );
+        }
+    }
+
+    #[test]
+    fn decodes_fixed_deposit_request() {
+        let mut data = crate::proto_string_field(1, "me1alice");
+        data.extend(crate::proto_uint64_field(2, 300));
+        assert_eq!(decode_uint64_field_2(&data), Some(300));
+    }
 }
