@@ -7,8 +7,8 @@
 //! `Query/Did` does not resolve sub-accounts.
 
 use cosmwasm_std::{
-    from_json, to_json_vec, Binary, ContractResult, Empty, QuerierWrapper, QueryRequest, StdError,
-    StdResult, SystemResult,
+    from_json, to_json_vec, Binary, Coin, ContractResult, Empty, QuerierWrapper, QueryRequest,
+    StdError, StdResult, SystemResult,
 };
 use serde::{Deserialize, Serialize};
 
@@ -122,6 +122,122 @@ pub fn proto_uint64_field(field: u32, v: u64) -> Vec<u8> {
     out
 }
 
+// ---------------------------------------------------------------------------------------------
+// Fixed deposits (savings boost)
+// ---------------------------------------------------------------------------------------------
+
+pub const FIXED_DEPOSIT_QUERY_PATH: &str = "/metaearth.wstaking.Query/FixedDeposit";
+/// Error the staking module returns when there is no deposit with that id.
+const FIXED_DEPOSIT_NOT_FOUND: &str = "codespace: staking, code: 1115";
+
+/// The parts of ME's `FixedDeposit` the boost needs. Expected JSON (QUESTIONS.md P05: inferred from
+/// the encoding seen for `Query/Did`, not yet seen on chain):
+/// `{"FixedDeposit":{"id":"1","account":"me1…","principal":{"denom":"umec","amount":"…"},…,"end_time":"2026-12-20T10:00:00Z",…}}`
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+pub struct FixedDeposit {
+    #[serde(default)]
+    pub account: String,
+    pub principal: Coin,
+    /// RFC3339, as proto-JSON writes `google.protobuf.Timestamp`.
+    pub end_time: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct QueryFixedDepositResponse {
+    #[serde(rename = "FixedDeposit")]
+    fixed_deposit: FixedDeposit,
+}
+
+impl FixedDeposit {
+    /// `end_time` as unix seconds.
+    pub fn end_seconds(&self) -> StdResult<u64> {
+        parse_rfc3339_seconds(&self.end_time)
+    }
+}
+
+/// Fixed deposit `id`, or `None` if there is none. ME looks deposits up by id only and ignores
+/// `address` (spike C1-4), so callers must check `account` themselves.
+pub fn query_fixed_deposit(
+    querier: &QuerierWrapper,
+    address: &str,
+    id: u64,
+) -> StdResult<Option<FixedDeposit>> {
+    let mut data = proto_string_field(1, address);
+    data.extend(proto_uint64_field(2, id));
+    let request: QueryRequest<Empty> = QueryRequest::Stargate {
+        path: FIXED_DEPOSIT_QUERY_PATH.to_string(),
+        data: Binary(data),
+    };
+    let raw = to_json_vec(&request)?;
+    match querier.raw_query(&raw) {
+        SystemResult::Ok(ContractResult::Ok(bin)) => {
+            let resp: QueryFixedDepositResponse = from_json(&bin)?;
+            Ok(Some(resp.fixed_deposit))
+        }
+        SystemResult::Ok(ContractResult::Err(e)) if e.contains(FIXED_DEPOSIT_NOT_FOUND) => Ok(None),
+        SystemResult::Ok(ContractResult::Err(e)) => Err(StdError::generic_err(format!(
+            "fixed deposit query failed: {e}"
+        ))),
+        SystemResult::Err(e) => Err(StdError::generic_err(format!(
+            "fixed deposit query failed: {e:?}"
+        ))),
+    }
+}
+
+/// Parses `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)` to unix seconds (fraction dropped).
+pub fn parse_rfc3339_seconds(s: &str) -> StdResult<u64> {
+    let err = || StdError::generic_err(format!("bad timestamp: {s}"));
+    let b = s.as_bytes();
+    if b.len() < 20
+        || b[4] != b'-'
+        || b[7] != b'-'
+        || b[10] != b'T'
+        || b[13] != b':'
+        || b[16] != b':'
+    {
+        return Err(err());
+    }
+    let num = |from: usize, to: usize| -> StdResult<i64> {
+        s.get(from..to)
+            .and_then(|x| x.parse::<i64>().ok())
+            .ok_or_else(err)
+    };
+    let (year, month, day) = (num(0, 4)?, num(5, 7)?, num(8, 10)?);
+    let (hour, min, sec) = (num(11, 13)?, num(14, 16)?, num(17, 19)?);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) || hour > 23 || min > 59 || sec > 60 {
+        return Err(err());
+    }
+    let mut i = 19;
+    if b.get(i) == Some(&b'.') {
+        i += 1;
+        while b.get(i).is_some_and(|c| c.is_ascii_digit()) {
+            i += 1;
+        }
+    }
+    let offset = match b.get(i) {
+        Some(b'Z') | Some(b'z') if i + 1 == b.len() => 0,
+        Some(sign @ (b'+' | b'-')) if i + 6 == b.len() && b[i + 3] == b':' => {
+            let o = num(i + 1, i + 3)? * 3600 + num(i + 4, i + 6)? * 60;
+            if *sign == b'+' {
+                o
+            } else {
+                -o
+            }
+        }
+        _ => return Err(err()),
+    };
+    // Days from civil date (Howard Hinnant's algorithm).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days = era * 146_097 + doe - 719_468;
+    let secs = days * 86_400 + hour * 3600 + min * 60 + sec - offset;
+    u64::try_from(secs).map_err(|_| err())
+}
+
 #[cfg(any(test, feature = "testing"))]
 pub mod testing;
 
@@ -157,6 +273,60 @@ mod tests {
         let info = query_did(&w, "me1alice").unwrap().unwrap();
         assert_eq!(info.did, "100");
         assert_eq!(query_did(&w, "me1nobody").unwrap(), None);
+    }
+
+    #[test]
+    fn parses_rfc3339() {
+        assert_eq!(parse_rfc3339_seconds("1970-01-01T00:00:00Z").unwrap(), 0);
+        assert_eq!(
+            parse_rfc3339_seconds("2026-12-07T23:20:00Z").unwrap(),
+            1_796_685_600
+        );
+        assert_eq!(
+            parse_rfc3339_seconds("2026-12-07T23:20:00.123456789Z").unwrap(),
+            1_796_685_600
+        );
+        assert_eq!(
+            parse_rfc3339_seconds("2026-12-08T00:20:00+01:00").unwrap(),
+            1_796_685_600
+        );
+        assert_eq!(
+            parse_rfc3339_seconds("2024-02-29T00:00:00Z").unwrap(),
+            1_709_164_800
+        );
+        for bad in [
+            "",
+            "2026-12-07",
+            "2026-13-07T00:00:00Z",
+            "2026-12-07T00:00:00",
+            "2026-12-07 00:00:00Z",
+        ] {
+            assert!(parse_rfc3339_seconds(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn parses_the_expected_fixed_deposit_response() {
+        let raw = r#"{"FixedDeposit":{"id":"7","account":"me1alice","principal":{"denom":"umec","amount":"2000000000"},"interest":{"denom":"umec","amount":"1"},"start_time":"2026-12-01T00:00:00Z","end_time":"2026-12-31T00:00:00Z","term":"1","rate":"0.100000000000000000","region_id":"me_earth"}}"#;
+        let r: QueryFixedDepositResponse = from_json(raw.as_bytes()).unwrap();
+        assert_eq!(r.fixed_deposit.account, "me1alice");
+        assert_eq!(r.fixed_deposit.principal.amount.u128(), 2_000_000_000);
+        assert_eq!(
+            r.fixed_deposit.end_seconds().unwrap(),
+            parse_rfc3339_seconds("2026-12-31T00:00:00Z").unwrap()
+        );
+    }
+
+    #[test]
+    fn query_fixed_deposit_found_and_missing() {
+        let q = MeMockQuerier::new(MockQuerier::new(&[])).with_fixed_deposit(
+            7,
+            crate::testing::mock_fixed_deposit("me1alice", 2_000_000_000, 1_800_000_000),
+        );
+        let w = QuerierWrapper::<Empty>::new(&q);
+        let fd = query_fixed_deposit(&w, "me1alice", 7).unwrap().unwrap();
+        assert_eq!(fd.end_seconds().unwrap(), 1_800_000_000);
+        assert_eq!(query_fixed_deposit(&w, "me1alice", 8).unwrap(), None);
     }
 
     #[test]
