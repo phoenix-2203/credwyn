@@ -348,6 +348,52 @@ fn check_eligibility(deps: Deps, c: &Config, address: &str) -> ContractResult<El
     })
 }
 
+/// Savings boost (C5). A signal of commitment, **not collateral**: ME lets a depositor withdraw a
+/// fixed deposit early (QUESTIONS.md Q01), so the boost is small and capped at the base limit.
+/// The deposit must be the borrower's, in umec, and end after the loan's due date.
+fn savings_boost(
+    deps: Deps,
+    c: &Config,
+    address: &str,
+    fixed_deposit_id: u64,
+    due_at: u64,
+    base_limit: Uint128,
+) -> ContractResult<Uint128> {
+    if c.boost_bps == 0 {
+        return Ok(Uint128::zero());
+    }
+    let not_owned = || CredwynError::DepositNotOwned {
+        id: fixed_deposit_id,
+    };
+    // ME looks deposits up by id only, so ownership is checked here (spike C1-4).
+    let fd = me_query::query_fixed_deposit(&deps.querier, address, fixed_deposit_id)?
+        .ok_or_else(not_owned)?;
+    if fd.account != address || fd.principal.denom != c.denom {
+        return Err(not_owned());
+    }
+    let end_time = fd.end_seconds()?;
+    if end_time <= due_at {
+        return Err(CredwynError::DepositUnlocksTooEarly {
+            id: fixed_deposit_id,
+            end_time,
+            due_at,
+        });
+    }
+    let boost = fd
+        .principal
+        .amount
+        .multiply_ratio(u128::from(c.boost_bps), BPS_DENOMINATOR);
+    Ok(boost.min(base_limit))
+}
+
+/// Whether the borrower still holds the boost deposit (checked at repay; reported, not enforced).
+fn deposit_kept(deps: Deps, borrower: &str, fixed_deposit_id: u64) -> StdResult<bool> {
+    Ok(
+        me_query::query_fixed_deposit(&deps.querier, borrower, fixed_deposit_id)?
+            .is_some_and(|fd| fd.account == borrower),
+    )
+}
+
 fn check_duration(c: &Config, duration_seconds: u64) -> ContractResult<()> {
     if duration_seconds < c.min_duration_seconds {
         return Err(CredwynError::DurationTooShort {
@@ -385,7 +431,18 @@ fn borrow(
         return Err(CredwynError::Paused);
     }
     check_duration(&c, duration_seconds)?;
-    let e = check_eligibility(deps.as_ref(), &c, info.sender.as_str())?;
+    let mut e = check_eligibility(deps.as_ref(), &c, info.sender.as_str())?;
+    if let Some(id) = fixed_deposit_id {
+        let due_at = env.block.time.seconds() + duration_seconds;
+        e.boost = savings_boost(
+            deps.as_ref(),
+            &c,
+            info.sender.as_str(),
+            id,
+            due_at,
+            e.base_limit,
+        )?;
+    }
     let limit = e.base_limit + e.boost;
     if amount.is_zero() || amount > limit {
         return Err(CredwynError::ExceedsLimit {
@@ -541,6 +598,11 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
         .add_attribute("on_time", on_time.to_string())
         .add_attribute("new_tier", new_tier.to_string())
         .add_attribute("cleared_default", cleared_default.to_string());
+    // Savings boost re-check (QUESTIONS.md Q01): visible in the history, not enforced.
+    if let Some(id) = loan.fixed_deposit_id {
+        let kept = deposit_kept(deps.as_ref(), loan.borrower.as_str(), id)?;
+        res = res.add_attribute("deposit_kept", kept.to_string());
+    }
     if !refund.is_zero() {
         res = res.add_message(BankMsg::Send {
             to_address: info.sender.into(),
@@ -656,9 +718,15 @@ pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> ContractResult<Binary> {
         }
         QueryMsg::Limit {
             address,
-            fixed_deposit_id: _,
-            duration_seconds: _,
-        } => to_json_binary(&limit(deps, &env, &address)?)?,
+            fixed_deposit_id,
+            duration_seconds,
+        } => to_json_binary(&limit(
+            deps,
+            &env,
+            &address,
+            fixed_deposit_id,
+            duration_seconds,
+        )?)?,
         QueryMsg::Lender { address } => {
             let c = CONFIG.load(deps.storage)?;
             let t = TOTALS.load(deps.storage)?;
@@ -676,7 +744,13 @@ pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> ContractResult<Binary> {
 }
 
 /// Same checks as `borrow`, reported instead of failing.
-fn limit(deps: Deps, env: &Env, address: &str) -> ContractResult<LimitResponse> {
+fn limit(
+    deps: Deps,
+    env: &Env,
+    address: &str,
+    fixed_deposit_id: Option<u64>,
+    duration_seconds: Option<u64>,
+) -> ContractResult<LimitResponse> {
     let c = CONFIG.load(deps.storage)?;
     let did = me_query::query_did(&deps.querier, address)?;
     let kyc_level: KycLevel = did.as_ref().map(|d| d.kyc_level_number()).unwrap_or(0);
@@ -701,12 +775,19 @@ fn limit(deps: Deps, env: &Env, address: &str) -> ContractResult<LimitResponse> 
     }
     match check_eligibility(deps, &c, address) {
         Ok(e) => {
+            if let Some(id) = fixed_deposit_id {
+                let duration = duration_seconds.unwrap_or(c.max_duration_seconds);
+                let due_at = env.block.time.seconds() + duration;
+                match savings_boost(deps, &c, address, id, due_at, e.base_limit) {
+                    Ok(boost) => resp.boost = boost,
+                    Err(err) => resp.boost_reason = Some(err.code().to_string()),
+                }
+            }
             let liquidity = balance(deps, env, &c.denom)?;
             resp.eligible = true;
             resp.tier = e.tier;
             resp.base_limit = e.base_limit;
-            resp.boost = e.boost;
-            resp.total_limit = (e.base_limit + e.boost).min(liquidity);
+            resp.total_limit = (e.base_limit + resp.boost).min(liquidity);
         }
         Err(e) => resp.reason = Some(e.code().to_string()),
     }
