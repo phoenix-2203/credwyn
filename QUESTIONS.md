@@ -1,0 +1,114 @@
+# Questions and problems log
+
+Every question or problem either lane runs into goes here, **answered or not**, so the team can review them all
+in one place and add answers. Newest first within each section. Once an answer changes how we build something,
+it also gets a line in `DECISIONS.md`.
+
+How to add one: copy the template, take the next number (Q for questions, P for problems), and fill it in.
+To answer: write the chosen answer and who chose it, then set the status to `answered` / `resolved`.
+Anyone can add an entry or an answer; if it changes a lane's code, that lane's owner makes the change.
+
+```
+### Q00 · Short title
+- Raised: YYYY-MM-DD · who · lane (CHAIN / PRODUCT / BOTH)
+- Status: open | answered | resolved | won't fix
+- Context: what happened or what we need to know, with links (PR, issue, file)
+- Options: A) … B) …
+- Answer: (the chosen option, who chose it, date)
+- Follow-up: (what changes because of the answer, or "none")
+```
+
+## Open
+
+### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
+- Raised: 2026-12-07 · investorquab · BOTH
+- Status: open
+- Context: judge mode needs minutes-long loans (`config/credwyn.default.json` → `judge_mode`). Interface v1 allows an
+  optional `judge_pool` in `deployments/<network>.json`. If it writes to the same Passport, judges' test loans show up in
+  real credit records (good for showing tiers climbing; bad if mixed with real users).
+- Options: A) one pool, deployed with judge-mode durations on the demo network. B) a second pool with short loans,
+  same Passport. C) a second pool and a second Passport, fully separate.
+- Answer:
+- Follow-up: decide before C7 (deploy, Dec 13).
+
+### Q03 · Second-wallet demo: what error should judges see?
+- Raised: 2026-12-07 · investorquab · BOTH
+- Status: open
+- Context: spike C1-2 showed each ME ID has one main address, and `Query/Did` doesn't resolve sub-accounts. So a
+  second wallet is refused with `NoMeId` (it has no ME ID), not `OpenLoanOrDefault`. The plan's "refused second wallet"
+  run record (C9) and seed story (P8) assumed the second.
+- Options: A) show `NoMeId` and explain "no ME ID, no loan; a new ME ID needs a new KYC". B) also show
+  `OpenLoanOrDefault` by having the same ME ID try a second loan (e.g. from the judge pool).
+- Answer:
+- Follow-up: P8 seed story and C9 run records.
+
+### Q02 · Tier settings lose more than a flat limit to patient fraud (issue #5)
+- Raised: 2026-12-07 · Abayomi (P2 simulation) · CHAIN
+- Status: open
+- Context: with tiers 2/5/10/25 MEC, simulated patient fraudsters repay three small loans and default at 25 MEC. Tiers
+  only beat a flat 10 MEC limit when more than ~60% of fraud is impatient. Simulated, illustrative numbers. Issue #5.
+- Options: A) smaller top tier. B) top tier only with a savings boost. C) bigger step to reach the top tier.
+- Answer:
+- Follow-up: change `config/credwyn.default.json` before C7; re-run `python sim/run.py`.
+
+### P05 · Fixed-deposit response format not yet seen on chain
+- Raised: 2026-12-07 · investorquab · CHAIN
+- Status: open
+- Context: spike C1-4 couldn't open a real fixed deposit on the devnet (needs a KYC record, see P04). The expected JSON
+  (`{"FixedDeposit":{…,"start_time":"<RFC3339>",…}}`) is inferred from the encoding seen for `Query/Did`.
+- Answer:
+- Follow-up: confirm once P04 is fixed or on the public testnet, before C5 ships.
+
+### P04 · Devnet can't issue KYC (issue #10)
+- Raised: 2026-12-07 · investorquab · PRODUCT
+- Status: open
+- Context: `kyc approve` fails with `experience region not exist`; the image's genesis has no `experience_region`. Blocks
+  KYC'd test ME IDs, fixed deposits and sub-accounts on the devnet. Issue #10.
+- Options: A) add the experience region at genesis (me-hub `scripts/setup_experience_region_node.sh`). B) use the
+  public testnet for KYC'd identities.
+- Answer:
+- Follow-up: unblocks P8 seeding, P05, and the savings-boost demo.
+
+### P03 · Simulation assumes fixed deposits stay locked
+- Raised: 2026-12-07 · investorquab · PRODUCT
+- Status: open
+- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumes the deposit stays locked past each
+  due date.
+- Answer:
+- Follow-up: a sensitivity run where some boosted borrowers withdraw early.
+
+### P02 · CLAUDE.md said coin type 118; ME keys default to 60
+- Raised: 2026-12-07 · Abayomi (P3) · BOTH
+- Status: resolved
+- Context: `med` creates `eth_secp256k1` keys on coin type 60; plain `secp256k1` (118) keys are also accepted. Stock CosmJS
+  signs only plain `secp256k1`.
+- Answer: fixed the tech facts in CLAUDE.md (2026-12-07, investorquab). Test and deploy wallets use plain secp256k1.
+- Follow-up: P1 wallet spike decides how the app signs for users with ME-extension (eth_secp256k1) keys.
+
+## Answered / resolved
+
+### Q01 · Savings boost: fixed deposits can be withdrawn early
+- Raised: 2026-12-07 · investorquab (spike C1-4) · BOTH
+- Status: answered
+- Context: in me-hub @ 1e9eff8 a depositor can withdraw a fixed deposit before `end_time` (principal back, interest
+  forfeited). So a borrower can take a boosted loan and then empty the deposit: the boost is a signal, not collateral.
+- Options: A) keep a small boost, cap it, and say plainly it's a signal. B) drop the boost.
+- Answer: **A**: keep it, cap the boost at the borrower's base limit, and describe it as a signal of commitment, not
+  security. Chosen by investorquab, 2026-12-07.
+- Follow-up: C5 caps `boost <= base_limit` and re-checks the deposit at repay; submission text must not call it collateral.
+  Logged in DECISIONS.md.
+
+### P01 · Chain lane 5 days behind plan
+- Raised: 2026-12-07 · investorquab · CHAIN
+- Status: resolved
+- Context: C1, C2 (due Dec 2) and C3 (due Dec 5) hadn't started by Dec 7.
+- Answer: re-planned in `status/chain.md`: C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 Dec 13, C8 Dec 15, C9 Dec 17;
+  C10 only if ahead. Interface first, so PRODUCT is unblocked.
+- Follow-up: none.
+
+### P00 · Rust 1.82+ builds are rejected by the chain
+- Raised: 2026-12-07 · investorquab · CHAIN
+- Status: resolved
+- Context: wasmvm 1.4.1 rejects wasm using reference-types / bulk-memory, which Rust 1.82+ emits by default.
+- Answer: build contracts with Rust 1.81; the workspace sets `rust-version = "1.81"`. Logged in DECISIONS.md.
+- Follow-up: C7 deploy script builds with `cargo +1.81.0`.
