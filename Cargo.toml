@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+# Add each contract under contracts/ here as it is created.
+members = ["packages/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/phoenix-2203/credwyn"
+
+[workspace.dependencies]
+# ME runs wasmvm 1.4.1 (wasmd v0.43): CosmWasm 1.x only, never 2.x.
+cosmwasm-std = { version = "1.5", features = ["stargate", "cosmwasm_1_2"] }
+cosmwasm-schema = "1.5"
+cw-storage-plus = "1.2"
+cw2 = "1.1"
+cw-multi-test = "0.20"
+schemars = "0.8"
+serde = { version = "1.0", default-features = false, features = ["derive"] }
+thiserror = "1.0"
+credwyn-types = { path = "packages/credwyn-types" }
+
+[profile.release]
+opt-level = 3
+debug = false
+rpath = false
+lto = true
+debug-assertions = false
+codegen-units = 1
+panic = "abort"
+incremental = false
+overflow-checks = true
