@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: Abayomi)
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-08 (night)_
 
 ## Done
 - Plan + starter pack committed
@@ -8,16 +8,21 @@ _Last updated: 2026-12-08_
 - P3 devnet live: https://rpc.credwyn.104-251-218-80.sslip.io (merged, PR #3)
 - P1 spike 3 (wallet signing): CosmJS signs for both plain secp256k1 and eth_secp256k1 accounts on the
   devnet; results in `client/spikes/wallet/README.md`
+- P4 (mock half, merged PR #11): `client/` built from interface v1 schema (PR #8's branch) with ts-codegen;
+  `CredwynClient`, `MockClient` following INTERFACE.md v1, 11 tests
+- P5 (PR open): `app/` Next.js app on the mock: Passport, Borrow, Lend, wallet switcher, demo clock
 
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
+- Issue #10 (devnet can't approve KYC: no experience_region in genesis), my lane
 
 ## Next
-- P4 client + mock (after interface v1 / C2)
-- P5 app views on mock (due Dec 9)
+- Fix issue #10 in the devnet image so KYC'd test ME IDs and fixed deposits work (unblocks P8)
+- P6 landing page + judge mode (due Dec 11)
+- P7 real client once contracts are deployed (C7)
 
 ## Blockers
-- P4 waits on interface v1 (C2)
+- Interface v1 (PR #8) waits for my approval; client/ is already generated from it
 
 ## Notes for CHAIN lane
 - P2 finding (simulated, illustrative assumptions): with tiers 2/5/10/25 MEC and a 2% fee, patient fraudsters
