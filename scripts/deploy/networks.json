@@ -1,0 +1,27 @@
+{
+  "_note": "Endpoints the deploy script uses. CHAIN owns this file. Fees: the chain wants at least 10000umec per tx (QUESTIONS.md P07).",
+  "local": {
+    "chain_id": "mechain_2404-1",
+    "rpc": "http://127.0.0.1:36657",
+    "rest": "http://127.0.0.1:1318",
+    "explorer": null,
+    "gas_price": "0.1umec",
+    "judge_pool": true
+  },
+  "devnet": {
+    "chain_id": "mechain_2404-1",
+    "rpc": "https://rpc.credwyn.104-251-218-80.sslip.io",
+    "rest": "https://api.credwyn.104-251-218-80.sslip.io",
+    "explorer": null,
+    "gas_price": "0.1umec",
+    "judge_pool": true
+  },
+  "testnet": {
+    "chain_id": "mechain_400-1",
+    "rpc": "TODO: public testnet RPC (C8)",
+    "rest": "TODO: public testnet REST (C8)",
+    "explorer": null,
+    "gas_price": "0.1umec",
+    "judge_pool": true
+  }
+}
