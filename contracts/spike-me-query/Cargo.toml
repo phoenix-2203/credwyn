@@ -1,0 +1,19 @@
+[package]
+name = "spike-me-query"
+description = "C1 spike: calls ME's Stargate queries from a contract and returns the raw response. Not deployed in production."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+library = []
+
+[dependencies]
+cosmwasm-std.workspace = true
+cosmwasm-schema.workspace = true
+serde.workspace = true
