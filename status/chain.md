@@ -9,17 +9,22 @@ _Last updated: 2026-12-07_
 - C1 spikes 1, 2, 4 (PR #9, stacked on #8): ME ID query works and returns proto-JSON; sub-accounts aren't resolved;
   fixed deposits can be withdrawn early (boost = signal, not collateral). Contracts build with Rust 1.81. See DECISIONS.md.
 
+- C3 credwyn-passport (branch `chain/C3-passport`, stacked on C1): writers allow-list, records with sanity checks,
+  public reads incl. `passport_by_address` with a real ME ID lookup; 10 unit tests; also ran on a local devnet.
+  Shared `contracts/me-query` library + mock querier for the pool's tests.
+- `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
+
 ## In progress
-- Nothing open. Waiting for PRODUCT review of #8 (interface) and #9 (spikes).
+- Waiting for PRODUCT review of #8 (interface), #9 (spikes) and the C3 PR.
 
 ## Next
-- C3 credwyn-passport, then C4 credwyn-pool core (cw-multi-test, mocked ME ID query)
+- C4 credwyn-pool core (cw-multi-test, mocked ME ID query), due Dec 11
 - Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
 - Devnet can't issue KYC (issue #10, PRODUCT): blocks KYC'd test IDs and fixed deposits on a real chain.
   Unit tests mock the ME ID query, so C3/C4 aren't blocked.
-- Savings-boost decision (DECISIONS.md, open question) needed before C5 (Dec 12).
+- Savings boost decided (keep, capped at base limit, a signal: QUESTIONS.md Q01).
 
 ## Notes for PRODUCT lane
 - P4 can start from `schema/*.json` on this branch now; field names won't change before merge unless you ask.
