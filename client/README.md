@@ -1,27 +1,30 @@
 # client/ — how the app talks to Credwyn
 
-- `src/types.ts`: contract types, hand-written from `INTERFACE.md` **v0 (draft)**. After interface v1 (C2),
-  these get replaced by types generated from `schema/`.
-- `src/client.ts`: `CredwynClient`, the one interface the app uses, plus `CredwynError` with the stable error
-  names from `INTERFACE.md`.
+Built against **interface v1.0.0** (PR #8, not merged yet). Regenerate when `schema/` changes.
+
+- `src/generated/`: types and query/execute clients generated from `schema/*.json` by `node codegen.mjs`
+  (`@cosmwasm/ts-codegen`). Never edit by hand.
+- `src/types.ts`: re-exports the generated types under app-friendly names, plus the v1 error codes and
+  `errorCodeFrom()`, which finds the first known code in a wrapped chain error.
+- `src/client.ts`: `CredwynClient`, the one interface the app uses, plus `CredwynError`.
 - `src/mock.ts`: `MockClient`, an in-memory stand-in for the three contracts and the ME Hub queries they use,
-  with demo wallets (good history, second wallet with the same ME ID, open default, no ME ID, low KYC, lender) and
-  `advanceTime()` to make loans due, late or defaultable. It follows the rules in `INTERFACE.md` and
+  with demo wallets (good history, a second wallet with the same ME ID, an open default, no ME ID, low KYC, a
+  lender) and `advanceTime()` to make loans due, late or defaultable. It follows `INTERFACE.md` v1 and
   `config/credwyn.default.json`. It's a demo and test double; the contracts are the source of truth.
 - `src/units.ts`: MEC/umec formatting and parsing (1 MEC = 10^8 umec), all in BigInt.
 
-The real client (next part of P4, after C2) implements the same `CredwynClient` with CosmJS, using the
-signer and account parser proven in `spikes/wallet/`. The app picks one with `NEXT_PUBLIC_CREDWYN_CLIENT=mock|real`.
+Next (P4 second half, after contracts are deployed): `RealClient` implements `CredwynClient` with the generated
+clients plus the signer and account parser proven in `spikes/wallet/`. The app picks one with
+`NEXT_PUBLIC_CREDWYN_CLIENT=mock|real`.
 
 ```bash
 npm install
-npm test          # 9 tests: limits, boost, one loan per ME ID, tier moves, default + clear, lender shares, partner unlock
+npm test           # 11 tests: limits, boost, one loan per ME ID, tier moves, default + clear, history, lenders, partner
 npm run typecheck
+node codegen.mjs   # regenerate src/generated/ from ../schema (or SCHEMA_DIR=…)
 ```
 
-Where the mock had to guess (please confirm in interface v1):
-- `pool.reserve`: the mock reports idle liquidity (deposits not lent out).
-- `limit` with a `fixed_deposit_id` counts the boost if the deposit is still locked now; `borrow` then
-  requires it to stay locked past the loan's due date (`DepositUnlocksTooEarly` otherwise).
-- Repaying a defaulted loan clears the default and resets the tier to 0 (`record_default_cleared`).
-- `PoolConfig.paused` is included in `config {}`.
+Mock-only choices (the contracts don't need to match these):
+- Demo ME IDs, balances, fixed deposits and seeded loan history.
+- `min_duration_seconds` is 600 so judges can try short loans.
+- `fixedDeposits(address)` lists a wallet's deposits; on chain the app will look deposits up by id.
