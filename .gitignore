@@ -1,0 +1,9 @@
+.env
+.env.*
+*.mnemonic
+target/
+node_modules/
+.next/
+__pycache__/
+.venv/
+artifacts/

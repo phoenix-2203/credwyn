@@ -1,0 +1,12 @@
+{
+  "_note": "Starting proposal. CHAIN owns this file; the deploy script and sim/ both read it. Amounts in umec (1 MEC = 100000000 umec).",
+  "denom": "umec",
+  "min_kyc_level": "KYC_LEVEL_TWO",
+  "tier_limits_umec": ["200000000", "500000000", "1000000000", "2500000000"],
+  "fee_bps": 200,
+  "grace_seconds": 86400,
+  "max_duration_seconds": 2592000,
+  "judge_mode": { "max_duration_seconds": 600, "grace_seconds": 120 },
+  "boost_bps": 2500,
+  "rules": "1 on-time repay = +1 tier; late repay = same tier; default = locked until repaid, then back to tier 0"
+}
