@@ -3,7 +3,8 @@
 //   - one open loan per ME ID across all its wallets; an unpaid default also blocks borrowing
 //   - on time (repaid at or before due_at) = tier + 1 (capped); late = same tier
 //   - after default_at = due_at + grace, anyone can mark_default; repaying later clears it and resets tier to 0
-//   - boost = deposit principal x boost_bps for a deposit the borrower owns that ends after due_at
+//   - boost = deposit principal x boost_bps, capped at the base limit (v1.1), for a deposit the borrower owns
+//     that ends after due_at
 //   - pool value = liquidity + outstanding; defaults are written off; fees stay in the pool
 // It's a demo and test double, not a reference implementation: the contracts are the source of truth.
 import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
@@ -185,12 +186,13 @@ export class MockClient implements CredwynClient {
   }
 
   /** Boost for a deposit, or a reason code why there's none. */
-  private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number): { boost: bigint; reason: string | null } {
+  /** Boost for a deposit (capped at the base limit, interface v1.1), or a reason code why there's none. */
+  private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number, baseLimit: bigint): { boost: bigint; reason: string | null } {
     if (fixedDepositId == null || this.s.config.boost_bps === 0) return { boost: 0n, reason: null };
     const d = this.s.deposits.find(x => x.id === fixedDepositId);
     if (!d || d.account !== address) return { boost: 0n, reason: "DepositNotOwned" };
     if (d.end_time <= dueAt) return { boost: 0n, reason: "DepositUnlocksTooEarly" };
-    return { boost: bps(d.principal, this.s.config.boost_bps), reason: null };
+    return { boost: minBig(bps(d.principal, this.s.config.boost_bps), baseLimit), reason: null };
   }
 
   // ---------- ME Hub ----------
@@ -249,7 +251,7 @@ export class MockClient implements CredwynClient {
     try {
       this.requireBorrower(address);
       if (c.paused) return res(false, "Paused");
-      const b = this.boost(address, args.fixed_deposit_id, dueAt);
+      const b = this.boost(address, args.fixed_deposit_id, dueAt, base);
       return res(true, null, b.boost, b.reason);
     } catch (e) {
       if (e instanceof CredwynError) return res(false, e.code);
@@ -277,9 +279,10 @@ export class MockClient implements CredwynClient {
     const now = this.t();
     const dueAt = now + args.duration_seconds;
     const p = this.passportFor(id.did);
-    const b = this.boost(sender, args.fixed_deposit_id, dueAt);
+    const base = big(c.tier_limits[p.tier] ?? "0");
+    const b = this.boost(sender, args.fixed_deposit_id, dueAt, base);
     if (b.reason) throw new CredwynError(b.reason as "DepositNotOwned" | "DepositUnlocksTooEarly");
-    if (amount > big(c.tier_limits[p.tier] ?? "0") + b.boost) throw new CredwynError("ExceedsLimit");
+    if (amount > base + b.boost) throw new CredwynError("ExceedsLimit");
     if (amount > big(this.s.pool.liquidity)) throw new CredwynError("InsufficientLiquidity");
 
     const loan: Loan = {
