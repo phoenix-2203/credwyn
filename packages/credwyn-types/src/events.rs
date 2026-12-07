@@ -14,7 +14,8 @@
 //! - `deposit`: `lender`, `amount`, `shares`
 //! - `withdraw`: `lender`, `shares`, `amount`
 //! - `borrow`: `did`, `borrower`, `loan_id`, `amount`, `fee`, `boost`, `tier`, `due_at`
-//! - `repay`: `did`, `payer`, `loan_id`, `paid`, `on_time`, `new_tier`, `cleared_default`
+//! - `repay`: `did`, `payer`, `loan_id`, `paid`, `on_time`, `new_tier`, `cleared_default`, and
+//!   `deposit_kept` (v1.1.0, only for boosted loans: whether the boost deposit was still there at repay)
 //! - `mark_default`: `did`, `loan_id`, `caller`
 //!
 //! credwyn-partner-demo
