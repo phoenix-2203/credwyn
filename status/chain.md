@@ -12,13 +12,16 @@ _Last updated: 2026-12-07_
 - C3 credwyn-passport (branch `chain/C3-passport`, stacked on C1): writers allow-list, records with sanity checks,
   public reads incl. `passport_by_address` with a real ME ID lookup; 10 unit tests; also ran on a local devnet.
   Shared `contracts/me-query` library + mock querier for the pool's tests.
+- C4 credwyn-pool core (branch `chain/C4-pool-core`, stacked on C3): deposit/withdraw with shares, borrow within tier
+  limit, repay (on time → tier up, late → same), mark_default after grace, the way back, pause, config checks.
+  16 multi-test cases with the Passport; end-to-end run on a local devnet.
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- Waiting for PRODUCT review of #8 (interface), #9 (spikes) and the C3 PR.
+- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and the C4 PR.
 
 ## Next
-- C4 credwyn-pool core (cw-multi-test, mocked ME ID query), due Dec 11
+- C5 savings boost (capped at base limit, Q01) + C6 partner demo, due Dec 12
 - Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
@@ -32,5 +35,7 @@ _Last updated: 2026-12-07_
 - History for judge mode: `loans { did }` query (newest first) plus the event attributes in INTERFACE.md.
 - `deployments/<network>.json` shape is `schema/deployment.json`; optional `judge_pool` for minutes-long loans.
 - `min_kyc_level` is a number 0–4 in the interface; the contract maps the chain's `KYC_LEVEL_*` strings.
+- Fees: the devnet rejects txs paying under 10 000 umec (QUESTIONS.md P07); set gas price ≥ 0.1umec.
+- Someone has to call `mark_default` (Q06): a button in the Lend view and/or a keeper script?
 - Your sim assumes fixed deposits stay locked; on ME they can be withdrawn early. Worth a sensitivity run.
 - Issue #5 (tier config) will be answered before C7 deploy; it changes `config/`, not the interface.
