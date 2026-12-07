@@ -60,6 +60,18 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer:
 - Follow-up: C8 security pass.
 
+### P08 · This session can't reach the shared devnet, so `deployments/devnet.json` isn't written yet
+- Raised: 2026-12-08 · investorquab (C7) · BOTH
+- Status: open
+- Context: the deploy script (C7) works on a local copy of the devnet image (same chain id), but the cloud session it was
+  written in can't reach `rpc.credwyn.104-251-218-80.sslip.io` (the environment tool refuses sslip.io hosts). So the
+  devnet deployment the app needs (`deployments/devnet.json`) still has to be run from a machine that can reach it.
+- Options: A) investorquab runs `node scripts/deploy/deploy.mjs --network devnet --build` from a laptop and commits the
+  JSON. B) Abayomi runs it on the VPS (`--network devnet` with RPC on localhost) and sends the JSON in an issue; CHAIN
+  commits it. C) give the devnet a hostname the cloud environment can allow.
+- Answer:
+- Follow-up: needed before P6+ app work moves off the mock.
+
 ### P07 · Minimum fee of 10 000 umec per transaction
 - Raised: 2026-12-07 · investorquab (C4 devnet run) · PRODUCT
 - Status: open
@@ -76,8 +88,9 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   dependency bump that needs newer Rust would pass CI and only fail at deploy.
 - Options: A) add a CI step that builds every contract with `cargo +1.81.0 … --target wasm32-unknown-unknown`.
   B) check by hand before deploys.
-- Answer:
-- Follow-up: proposed for C7 (deploy scripts); `.github/` is shared, so it needs PRODUCT approval.
+- Answer: **A**, part of the user's "go with your defaults" (investorquab, 2026-12-08): a `wasm` CI job runs
+  `scripts/deploy/build.sh` with Rust 1.81. In the C7 PR; `.github/` is shared, so it waits for PRODUCT approval.
+- Follow-up: resolved once the C7 PR merges.
 
 ### Q03 · Second-wallet demo: what error should judges see?
 - Raised: 2026-12-07 · investorquab · BOTH
