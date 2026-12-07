@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
-# Build and start the Credwyn dev chain on a Linux VPS (tested target: Ubuntu 22.04/24.04, x86_64).
-# Usage (from the repo checkout on the VPS):
+# Start the Credwyn dev chain on the VPS, behind the VPS's existing Caddy.
+# Usage (as root, from the repo checkout on the VPS):
 #   cp devnet/devnet.env.example devnet/devnet.env   # then edit it
 #   bash devnet/setup.sh
+# What it changes outside the repo:
+#   - pulls the node image and starts one container (credwyn-devnet-chain-1)
+#   - writes /etc/caddy/credwyn-devnet.caddy and adds one `import` line to /etc/caddy/Caddyfile
+#     (backup first; validated before reload; restored if validation fails)
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ENV_FILE="$HERE/devnet.env"
-SRC="${ME_HUB_SRC:-$HOME/me-hub}"
+CADDY_DIR=/etc/caddy
+CADDY_MAIN="$CADDY_DIR/Caddyfile"
+CADDY_SITE="$CADDY_DIR/credwyn-devnet.caddy"
 
 [ -f "$ENV_FILE" ] || { echo "Missing $ENV_FILE. Copy devnet.env.example to devnet.env and edit it."; exit 1; }
 set -a
@@ -15,65 +21,48 @@ set -a
 . "$ENV_FILE"
 set +a
 : "${DEVNET_DOMAIN:?set DEVNET_DOMAIN in devnet.env}"
-: "${ME_HUB_COMMIT:?set ME_HUB_COMMIT in devnet.env}"
+: "${DEVNET_IMAGE:?set DEVNET_IMAGE in devnet.env}"
+: "${CHAIN_ID:?set CHAIN_ID in devnet.env}"
 
-if [ "$(uname -m)" != "x86_64" ]; then
-  echo "Warning: this VPS is $(uname -m). me-hub's Dockerfile targets x86_64; the build may fail."
-fi
-mem_kb=$(awk '/MemTotal/ {print $2}' /proc/meminfo)
-swap_kb=$(awk '/SwapTotal/ {print $2}' /proc/meminfo)
-if [ $((mem_kb + swap_kb)) -lt 4000000 ]; then
-  echo "Warning: less than 4 GB RAM+swap. Building med may run out of memory; add swap first (see devnet/README.md)."
-fi
+command -v docker >/dev/null || { echo "Docker is not installed."; exit 1; }
+command -v caddy >/dev/null || { echo "Caddy is not installed (expected the systemd caddy.service)."; exit 1; }
 
-# 1. Docker
-if ! command -v docker >/dev/null 2>&1; then
-  echo "==> Installing Docker"
-  curl -fsSL https://get.docker.com | sudo sh
-  sudo usermod -aG docker "$USER" || true
-fi
-DOCKER="docker"
-docker info >/dev/null 2>&1 || DOCKER="sudo docker"
-
-# 2. me-hub source at the pinned commit
-if [ ! -d "$SRC/.git" ]; then
-  echo "==> Cloning me-hub into $SRC"
-  git clone https://github.com/openmetaearth/me-hub "$SRC"
-fi
-git -C "$SRC" fetch --quiet origin
-git -C "$SRC" checkout --quiet "$ME_HUB_COMMIT"
-echo "==> me-hub at $(git -C "$SRC" log -1 --format='%h %s')"
-
-# 3. Build the node image (vendor deps in a Go container, so the VPS needs no Go install)
-IMAGE="me-hub/private-net:$ME_HUB_COMMIT"
-if $DOCKER image inspect "$IMAGE" >/dev/null 2>&1; then
-  echo "==> Image $IMAGE already built"
-else
-  echo "==> Vendoring Go modules"
-  $DOCKER run --rm -v "$SRC":/src -w /src golang:1.24 go mod vendor
-  echo "==> Building $IMAGE (takes 5-15 minutes)"
-  $DOCKER build -t "$IMAGE" -f "$SRC/docker/Dockerfile" "$SRC"
-  $DOCKER run --rm -v "$SRC":/src -w /src golang:1.24 rm -rf vendor
-fi
-
-# 4. Firewall: SSH, HTTP (certificate challenge), HTTPS
-if command -v ufw >/dev/null 2>&1; then
-  sudo ufw allow OpenSSH >/dev/null; sudo ufw allow 80/tcp >/dev/null
-  sudo ufw allow 443/tcp >/dev/null; sudo ufw allow 443/udp >/dev/null
-fi
-
-# 5. Start chain + Caddy
+# 1. Pull and start the node
+echo "==> Pulling $DEVNET_IMAGE"
+docker pull "$DEVNET_IMAGE"
 echo "==> Starting the dev chain"
-$DOCKER compose --env-file "$ENV_FILE" -f "$HERE/docker-compose.yml" up -d
+docker compose --env-file "$ENV_FILE" -f "$HERE/docker-compose.yml" up -d
 
-echo "==> Waiting for the first blocks"
+echo "==> Waiting for the first blocks (first start initialises genesis, ~1 min)"
+h=""
 for _ in $(seq 1 60); do
   h=$(curl -s http://127.0.0.1:36657/status | sed -n 's/.*"latest_block_height":"\([0-9]*\)".*/\1/p')
-  if [ -n "${h:-}" ] && [ "$h" -gt 1 ]; then echo "    height $h"; break; fi
+  if [ -n "$h" ] && [ "$h" -gt 1 ]; then echo "    height $h"; break; fi
   sleep 5
 done
+[ -n "$h" ] || { echo "Node not answering on 127.0.0.1:36657. See: docker compose -f devnet/docker-compose.yml --env-file devnet/devnet.env logs chain"; exit 1; }
+
+# 2. Add the devnet sites to the existing Caddy
+echo "==> Adding rpc.credwyn.$DEVNET_DOMAIN and api.credwyn.$DEVNET_DOMAIN to Caddy"
+sed "s/{\$DEVNET_DOMAIN}/$DEVNET_DOMAIN/g" "$HERE/credwyn-devnet.caddy" > "$CADDY_SITE"
+IMPORT_LINE="import $CADDY_SITE"
+if ! grep -qxF "$IMPORT_LINE" "$CADDY_MAIN"; then
+  backup="$CADDY_MAIN.bak-credwyn-$(date +%Y%m%d%H%M%S)"
+  cp "$CADDY_MAIN" "$backup"
+  printf '\n%s\n' "$IMPORT_LINE" >> "$CADDY_MAIN"
+  echo "    added import line (backup: $backup)"
+else
+  backup=""
+fi
+if ! caddy validate --config "$CADDY_MAIN" --adapter caddyfile >/dev/null 2>&1; then
+  echo "Caddy config did not validate:"
+  caddy validate --config "$CADDY_MAIN" --adapter caddyfile 2>&1 | tail -5 || true
+  if [ -n "$backup" ]; then cp "$backup" "$CADDY_MAIN"; echo "Restored $CADDY_MAIN from $backup."; fi
+  exit 1
+fi
+systemctl reload caddy
 
 echo
-echo "Done. Check from any machine with:  bash devnet/check.sh"
-echo "  RPC:  https://rpc.$DEVNET_DOMAIN"
-echo "  REST: https://api.$DEVNET_DOMAIN"
+echo "Done. Certificates can take a minute. Then check from any machine with: bash devnet/check.sh"
+echo "  RPC:  https://rpc.credwyn.$DEVNET_DOMAIN"
+echo "  REST: https://api.credwyn.$DEVNET_DOMAIN"
