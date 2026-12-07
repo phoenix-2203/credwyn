@@ -1,0 +1,25 @@
+[package]
+name = "credwyn-passport"
+description = "Credwyn Passport: one public credit record per ME ID, written by approved contracts"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# Lets other contracts depend on this crate without exporting its entry points.
+library = []
+
+[dependencies]
+cosmwasm-std.workspace = true
+cw-storage-plus.workspace = true
+cw2.workspace = true
+credwyn-types.workspace = true
+me-query = { path = "../me-query" }
+
+[dev-dependencies]
+me-query = { path = "../me-query", features = ["testing"] }
