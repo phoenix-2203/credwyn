@@ -1,5 +1,5 @@
 # Status — CHAIN lane (owner: investorquab)
-_Last updated: 2026-12-07_
+_Last updated: 2026-12-08_
 
 ## Done
 - C2 interface v1 drafted: `packages/credwyn-types` (types, error codes, event names, deployment file shape),
@@ -20,14 +20,19 @@ _Last updated: 2026-12-07_
   6 new tests (22 pool tests); devnet: missing deposit → `DepositNotOwned`.
 - C6 credwyn-partner-demo (branch `chain/C6-partner-demo`): unlock for tier ≥ 1 and no open default; 5 tests;
   devnet run: refused at tier 0 → one on-time pool loan → unlocked.
+- C7 deploy scripts (branch `chain/C7-deploy`): `scripts/deploy/build.sh` (Rust 1.81, checksums) and
+  `scripts/deploy/deploy.mjs --network <name>` (uploads 3 codes; Passport, pool, judge pool, partner demo; both pools
+  as writers; checks by query; writes `deployments/<network>.json`). Ran on a local devnet, then a judge-pool smoke test:
+  60 s loan repaid → tier 1 (4 MEC limit) → partner unlock; 3600 s → `DurationTooLong`. CI `wasm` job added (P06).
+  Tiers now 2/4/7/10 MEC (Q02, chosen with the sim); judge pool = second pool on the same Passport (Q04).
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4) #15 (C5, labelled `interface`: v1.1.0) and the C6 PR.
+- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4), #15 (C5, labelled `interface`: v1.1.0), #16 (C6) and the C7 PR.
 
 ## Next
-- C7 deploy scripts: one command builds (Rust 1.81), uploads, instantiates, adds the pool as writer, writes
-  `deployments/<network>.json` (due Dec 13). Needs Q04 (judge pool?) and Q02 (tier config) answered first.
+- Deploy to the shared devnet and commit `deployments/devnet.json` (QUESTIONS.md P08: not reachable from the cloud session).
+- C8 (Dec 15): public testnet deploy. Needs testnet RPC/REST in `scripts/deploy/networks.json` and a faucet-funded wallet.
 - Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
@@ -44,4 +49,8 @@ _Last updated: 2026-12-07_
 - Fees: the devnet rejects txs paying under 10 000 umec (QUESTIONS.md P07); set gas price ≥ 0.1umec.
 - Someone has to call `mark_default` (Q06): a button in the Lend view and/or a keeper script?
 - Your sim assumes fixed deposits stay locked; on ME they can be withdrawn early. Worth a sensitivity run.
-- Issue #5 (tier config) will be answered before C7 deploy; it changes `config/`, not the interface.
+- Issue #5 answered: tiers 2/4/7/10 MEC in `config/credwyn.default.json` (Q02). Please re-run `python sim/run.py` to
+  refresh `sim/results/`, and close #5 if you agree.
+- Judge mode: point it at `judge_pool` in `deployments/<network>.json` (loans 60–600 s, 120 s grace, same Passport).
+- The C7 PR touches `.github/workflows/ci.yml` (new `wasm` job), so it needs your approval.
+- P08: could you run the devnet deploy on the VPS if I can't reach it? Steps in `docs/contracts.md`.
