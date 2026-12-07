@@ -169,6 +169,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "credwyn-partner-demo"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "cosmwasm-std",
+ "credwyn-passport",
+ "credwyn-types",
+ "cw-multi-test",
+ "cw-storage-plus",
+ "cw2",
+ "me-query",
+]
+
+[[package]]
 name = "credwyn-passport"
 version = "0.1.0"
 dependencies = [
