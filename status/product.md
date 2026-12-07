@@ -10,7 +10,9 @@ _Last updated: 2026-12-08 (night)_
   devnet; results in `client/spikes/wallet/README.md`
 - P4 (mock half, merged PR #11): `client/` built from interface v1 schema (PR #8's branch) with ts-codegen;
   `CredwynClient`, `MockClient` following INTERFACE.md v1, 11 tests
-- P5 (PR open): `app/` Next.js app on the mock: Passport, Borrow, Lend, wallet switcher, demo clock
+- P5 (merged): `app/` Next.js app on the mock: Passport, Borrow, Lend, wallet switcher, demo clock
+- P6 (mock part): landing page and `/judge` guided steps + public passport table
+- Mock caps the boost at the base limit, matching C5 / interface v1.1 (PR #18)
 
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
@@ -19,7 +21,7 @@ _Last updated: 2026-12-08 (night)_
 
 ## Next
 - Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
-- P6 landing page + judge mode (due Dec 11)
+- P6 on chain: explorer links + seeded testnet ME IDs in judge mode (after P8)
 - P7 real client once contracts are deployed (C7)
 
 ## Blockers
