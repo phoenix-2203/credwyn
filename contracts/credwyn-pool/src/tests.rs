@@ -1,0 +1,795 @@
+//! Pool + Passport together in cw-multi-test, with the chain's ME ID query mocked the way the
+//! chain answers it (spike C1).
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::rc::Rc;
+
+use anyhow::Result as AnyResult;
+use cosmwasm_std::{coin, coins, Addr, Api, Binary, BlockInfo, Empty, Querier, Storage, Uint128};
+use credwyn_types::passport::{
+    ExecuteMsg as PassportExecute, InstantiateMsg as PassportInit, PassportResponse,
+    QueryMsg as PassportQuery,
+};
+use credwyn_types::pool::{
+    ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan, LoanStatus, LoansResponse,
+    PoolResponse, QueryMsg,
+};
+use credwyn_types::CredwynError;
+use cw_multi_test::{App, AppBuilder, ContractWrapper, Executor, Stargate};
+use me_query::testing::{answer_did_query, mock_did};
+use me_query::{DidInfo, DID_QUERY_PATH};
+
+const MEC: u128 = 100_000_000;
+const DAY: u64 = 86_400;
+const ADMIN: &str = "admin";
+const LENDER: &str = "me1lender";
+const ALICE: &str = "me1alice";
+const ALICE_DID: &str = "0000000000100";
+const BOB: &str = "me1bob";
+const BOB_DID: &str = "0000000000101";
+const CAROL_KYC1: &str = "me1carol";
+const NO_ME_ID: &str = "me1secondwallet";
+
+/// Answers `Query/Did` from a shared table, so tests can change ME IDs mid-test.
+struct DidStargate(Rc<RefCell<HashMap<String, DidInfo>>>);
+
+impl Stargate for DidStargate {
+    fn query(
+        &self,
+        _api: &dyn Api,
+        _storage: &dyn Storage,
+        _querier: &dyn Querier,
+        _block: &BlockInfo,
+        path: String,
+        data: Binary,
+    ) -> AnyResult<Binary> {
+        anyhow::ensure!(path == DID_QUERY_PATH, "unexpected stargate query {path}");
+        answer_did_query(&self.0.borrow(), &data).map_err(anyhow::Error::msg)
+    }
+}
+
+type TestApp = App<
+    cw_multi_test::BankKeeper,
+    cosmwasm_std::testing::MockApi,
+    cosmwasm_std::testing::MockStorage,
+    cw_multi_test::FailingModule<Empty, Empty, Empty>,
+    cw_multi_test::WasmKeeper<Empty, Empty>,
+    cw_multi_test::StakeKeeper,
+    cw_multi_test::DistributionKeeper,
+    cw_multi_test::IbcFailingModule,
+    cw_multi_test::GovFailingModule,
+    DidStargate,
+>;
+
+struct Suite {
+    app: TestApp,
+    dids: Rc<RefCell<HashMap<String, DidInfo>>>,
+    passport: Addr,
+    pool: Addr,
+    pool_code: u64,
+}
+
+fn pool_init(passport: &Addr) -> InstantiateMsg {
+    InstantiateMsg {
+        admin: ADMIN.into(),
+        passport: passport.to_string(),
+        denom: "umec".into(),
+        min_kyc_level: 2,
+        tier_limits: vec![
+            Uint128::new(2 * MEC),
+            Uint128::new(5 * MEC),
+            Uint128::new(10 * MEC),
+            Uint128::new(25 * MEC),
+        ],
+        fee_bps: 200,
+        grace_seconds: DAY,
+        min_duration_seconds: 60,
+        max_duration_seconds: 30 * DAY,
+        boost_bps: 2500,
+    }
+}
+
+impl Suite {
+    fn new() -> Self {
+        let dids = Rc::new(RefCell::new(HashMap::new()));
+        for d in [
+            mock_did(ALICE, ALICE_DID, 2),
+            mock_did(BOB, BOB_DID, 3),
+            mock_did(CAROL_KYC1, "0000000000102", 1),
+        ] {
+            dids.borrow_mut().insert(d.address.clone(), d);
+        }
+        let mut app = AppBuilder::new()
+            .with_stargate(DidStargate(dids.clone()))
+            .build(|router, _, storage| {
+                for (who, amount) in [
+                    (LENDER, 1_000 * MEC),
+                    (ALICE, 10 * MEC),
+                    (BOB, 10 * MEC),
+                    (NO_ME_ID, 10 * MEC),
+                ] {
+                    router
+                        .bank
+                        .init_balance(storage, &Addr::unchecked(who), coins(amount, "umec"))
+                        .unwrap();
+                }
+                // A second token, to test that the pool refuses it.
+                router
+                    .bank
+                    .init_balance(
+                        storage,
+                        &Addr::unchecked(ALICE),
+                        vec![coin(10 * MEC, "umec"), coin(MEC, "uatom")],
+                    )
+                    .unwrap();
+            });
+        let passport_code = app.store_code(Box::new(ContractWrapper::new(
+            credwyn_passport::contract::execute,
+            credwyn_passport::contract::instantiate,
+            credwyn_passport::contract::query,
+        )));
+        let pool_code = app.store_code(Box::new(ContractWrapper::new(
+            crate::contract::execute,
+            crate::contract::instantiate,
+            crate::contract::query,
+        )));
+        let admin = Addr::unchecked(ADMIN);
+        let passport = app
+            .instantiate_contract(
+                passport_code,
+                admin.clone(),
+                &PassportInit {
+                    admin: ADMIN.into(),
+                },
+                &[],
+                "passport",
+                None,
+            )
+            .unwrap();
+        let pool = app
+            .instantiate_contract(
+                pool_code,
+                admin.clone(),
+                &pool_init(&passport),
+                &[],
+                "pool",
+                None,
+            )
+            .unwrap();
+        app.execute_contract(
+            admin,
+            passport.clone(),
+            &PassportExecute::AddWriter {
+                addr: pool.to_string(),
+            },
+            &[],
+        )
+        .unwrap();
+        Suite {
+            app,
+            dids,
+            passport,
+            pool,
+            pool_code,
+        }
+    }
+
+    fn funded() -> Self {
+        let mut s = Self::new();
+        s.deposit(LENDER, 100 * MEC).unwrap();
+        s
+    }
+
+    fn exec(
+        &mut self,
+        who: &str,
+        msg: &ExecuteMsg,
+        funds: &[cosmwasm_std::Coin],
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        let pool = self.pool.clone();
+        self.app
+            .execute_contract(Addr::unchecked(who), pool, msg, funds)
+            .map_err(|e| code_of(&e))
+    }
+
+    fn deposit(&mut self, who: &str, amount: u128) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(who, &ExecuteMsg::Deposit {}, &coins(amount, "umec"))
+    }
+
+    fn borrow(
+        &mut self,
+        who: &str,
+        amount: u128,
+        duration: u64,
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            who,
+            &ExecuteMsg::Borrow {
+                amount: Uint128::new(amount),
+                duration_seconds: duration,
+                fixed_deposit_id: None,
+            },
+            &[],
+        )
+    }
+
+    fn repay(&mut self, who: &str, amount: u128) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(who, &ExecuteMsg::Repay {}, &coins(amount, "umec"))
+    }
+
+    fn wait(&mut self, seconds: u64) {
+        self.app.update_block(|b| {
+            b.time = b.time.plus_seconds(seconds);
+            b.height += seconds / 5;
+        });
+    }
+
+    fn q<T: serde::de::DeserializeOwned>(&self, msg: &QueryMsg) -> T {
+        self.app.wrap().query_wasm_smart(&self.pool, msg).unwrap()
+    }
+
+    fn pool_state(&self) -> PoolResponse {
+        self.q(&QueryMsg::Pool {})
+    }
+
+    fn loan(&self, did: &str) -> Option<Loan> {
+        self.q(&QueryMsg::Loan { did: did.into() })
+    }
+
+    fn limit(&self, who: &str) -> LimitResponse {
+        self.q(&QueryMsg::Limit {
+            address: who.into(),
+            fixed_deposit_id: None,
+            duration_seconds: None,
+        })
+    }
+
+    fn lender(&self, who: &str) -> LenderResponse {
+        self.q(&QueryMsg::Lender {
+            address: who.into(),
+        })
+    }
+
+    fn passport(&self, did: &str) -> PassportResponse {
+        self.app
+            .wrap()
+            .query_wasm_smart(&self.passport, &PassportQuery::Passport { did: did.into() })
+            .unwrap()
+    }
+
+    fn balance(&self, who: &str) -> u128 {
+        self.app
+            .wrap()
+            .query_balance(who, "umec")
+            .unwrap()
+            .amount
+            .u128()
+    }
+}
+
+/// The CredwynError code anywhere in the error chain, else the root message.
+fn code_of(e: &anyhow::Error) -> String {
+    for cause in e.chain() {
+        if let Some(ce) = cause.downcast_ref::<CredwynError>() {
+            return ce.code().to_string();
+        }
+    }
+    e.root_cause().to_string()
+}
+
+fn fee(amount: u128) -> u128 {
+    amount * 200 / 10_000
+}
+
+fn wasm_attr(res: &cw_multi_test::AppResponse, action: &str, key: &str) -> String {
+    res.events
+        .iter()
+        .filter(|e| {
+            e.ty == "wasm"
+                && e.attributes
+                    .iter()
+                    .any(|a| a.key == "action" && a.value == action)
+        })
+        .flat_map(|e| e.attributes.iter())
+        .find(|a| a.key == key)
+        .map(|a| a.value.clone())
+        .unwrap_or_default()
+}
+
+// ---------------------------------------------------------------------------------------------
+// Lending
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn deposit_and_withdraw_at_share_value() {
+    let mut s = Suite::new();
+    let res = s.deposit(LENDER, 100 * MEC).unwrap();
+    assert_eq!(
+        wasm_attr(&res, "deposit", "shares"),
+        (100 * MEC).to_string()
+    );
+    assert_eq!(
+        s.lender(LENDER),
+        LenderResponse {
+            shares: Uint128::new(100 * MEC),
+            value: Uint128::new(100 * MEC)
+        }
+    );
+
+    s.exec(
+        LENDER,
+        &ExecuteMsg::Withdraw {
+            shares: Uint128::new(40 * MEC),
+        },
+        &[],
+    )
+    .unwrap();
+    assert_eq!(s.balance(LENDER), 940 * MEC);
+    assert_eq!(s.pool_state().total_shares, Uint128::new(60 * MEC));
+
+    let err = s
+        .exec(
+            LENDER,
+            &ExecuteMsg::Withdraw {
+                shares: Uint128::new(61 * MEC),
+            },
+            &[],
+        )
+        .unwrap_err();
+    assert_eq!(err, "InsufficientShares");
+    assert_eq!(
+        s.deposit(LENDER, 0).unwrap_err(),
+        "Cannot transfer empty coins amount"
+    );
+    let err = s.exec(LENDER, &ExecuteMsg::Deposit {}, &[]).unwrap_err();
+    assert_eq!(err, "InvalidFunds");
+}
+
+#[test]
+fn fees_raise_share_value_for_lenders() {
+    let mut s = Suite::funded();
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
+    let p = s.pool_state();
+    assert_eq!(p.fees_earned, Uint128::new(fee(2 * MEC)));
+    assert_eq!(
+        s.lender(LENDER).value,
+        Uint128::new(100 * MEC + fee(2 * MEC))
+    );
+
+    // A later depositor buys in at the higher share price.
+    s.deposit(BOB, 5 * MEC).unwrap();
+    let bob = s.lender(BOB);
+    assert!(bob.shares < Uint128::new(5 * MEC));
+    assert!(
+        bob.value <= Uint128::new(5 * MEC),
+        "rounding favours the pool"
+    );
+}
+
+#[test]
+fn cannot_withdraw_what_is_lent_out() {
+    let mut s = Suite::new();
+    s.deposit(LENDER, 2 * MEC).unwrap();
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    let err = s
+        .exec(
+            LENDER,
+            &ExecuteMsg::Withdraw {
+                shares: Uint128::new(2 * MEC),
+            },
+            &[],
+        )
+        .unwrap_err();
+    assert_eq!(err, "InsufficientLiquidity");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Borrowing
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn borrow_happy_path() {
+    let mut s = Suite::funded();
+    let before = s.balance(ALICE);
+    let res = s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    assert_eq!(s.balance(ALICE), before + 2 * MEC);
+    assert_eq!(wasm_attr(&res, "borrow", "did"), ALICE_DID);
+    assert_eq!(wasm_attr(&res, "borrow", "fee"), fee(2 * MEC).to_string());
+    assert_eq!(
+        wasm_attr(&res, "record_loan_opened", "loan_id"),
+        "1",
+        "passport written in the same tx"
+    );
+
+    let loan = s.loan(ALICE_DID).unwrap();
+    assert_eq!(loan.status, LoanStatus::Open);
+    assert_eq!(loan.borrower, Addr::unchecked(ALICE));
+    assert_eq!(loan.due_at, loan.opened_at + DAY);
+    assert_eq!(loan.default_at, loan.due_at + DAY);
+    assert!(s.passport(ALICE_DID).has_open_loan);
+
+    let p = s.pool_state();
+    assert_eq!(
+        (p.outstanding, p.open_loans, p.loans_made),
+        (Uint128::new(2 * MEC), 1, 1)
+    );
+    assert_eq!(
+        p.total_value,
+        Uint128::new(100 * MEC),
+        "lending doesn't change pool value"
+    );
+}
+
+#[test]
+fn borrow_checks() {
+    let mut s = Suite::funded();
+    assert_eq!(
+        s.borrow(ALICE, 2 * MEC + 1, DAY).unwrap_err(),
+        "ExceedsLimit"
+    );
+    assert_eq!(s.borrow(ALICE, 0, DAY).unwrap_err(), "ExceedsLimit");
+    assert_eq!(s.borrow(ALICE, MEC, 59).unwrap_err(), "DurationTooShort");
+    assert_eq!(
+        s.borrow(ALICE, MEC, 30 * DAY + 1).unwrap_err(),
+        "DurationTooLong"
+    );
+    assert_eq!(s.borrow(NO_ME_ID, MEC, DAY).unwrap_err(), "NoMeId");
+    assert_eq!(s.borrow(CAROL_KYC1, MEC, DAY).unwrap_err(), "KycTooLow");
+
+    s.dids.borrow_mut().get_mut(ALICE).unwrap().status = "DID_STATUS_INACTIVE".into();
+    assert_eq!(s.borrow(ALICE, MEC, DAY).unwrap_err(), "DidInactive");
+    s.dids.borrow_mut().get_mut(ALICE).unwrap().status = "DID_STATUS_ACTIVE".into();
+
+    let msg = ExecuteMsg::Borrow {
+        amount: Uint128::new(MEC),
+        duration_seconds: DAY,
+        fixed_deposit_id: None,
+    };
+    assert_eq!(
+        s.exec(ALICE, &msg, &coins(1, "umec")).unwrap_err(),
+        "InvalidFunds"
+    );
+}
+
+#[test]
+fn borrow_is_capped_by_liquidity() {
+    let mut s = Suite::new();
+    s.deposit(LENDER, MEC).unwrap();
+    assert_eq!(s.limit(ALICE).total_limit, Uint128::new(MEC));
+    assert_eq!(
+        s.borrow(ALICE, 2 * MEC, DAY).unwrap_err(),
+        "InsufficientLiquidity"
+    );
+}
+
+#[test]
+fn one_open_loan_per_me_id() {
+    let mut s = Suite::funded();
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    assert_eq!(s.borrow(ALICE, MEC, DAY).unwrap_err(), "OpenLoanOrDefault");
+
+    // A new wallet gets nothing: no ME ID, no loan (QUESTIONS.md Q03).
+    assert_eq!(s.borrow(NO_ME_ID, MEC, DAY).unwrap_err(), "NoMeId");
+
+    // The lock follows the ME ID, not the wallet: if the ME ID moves to another address,
+    // that address is still refused.
+    let mut moved = mock_did(NO_ME_ID, ALICE_DID, 2);
+    moved.address = NO_ME_ID.into();
+    s.dids.borrow_mut().insert(NO_ME_ID.into(), moved);
+    assert_eq!(
+        s.borrow(NO_ME_ID, MEC, DAY).unwrap_err(),
+        "OpenLoanOrDefault"
+    );
+}
+
+#[test]
+fn passport_is_shared_across_pools() {
+    let mut s = Suite::funded();
+    let admin = Addr::unchecked(ADMIN);
+    let pool_b = s
+        .app
+        .instantiate_contract(
+            s.pool_code,
+            admin.clone(),
+            &pool_init(&s.passport),
+            &[],
+            "pool-b",
+            None,
+        )
+        .unwrap();
+    s.app
+        .execute_contract(
+            admin,
+            s.passport.clone(),
+            &PassportExecute::AddWriter {
+                addr: pool_b.to_string(),
+            },
+            &[],
+        )
+        .unwrap();
+    s.app
+        .execute_contract(
+            Addr::unchecked(LENDER),
+            pool_b.clone(),
+            &ExecuteMsg::Deposit {},
+            &coins(10 * MEC, "umec"),
+        )
+        .unwrap();
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    let err = s
+        .app
+        .execute_contract(
+            Addr::unchecked(ALICE),
+            pool_b,
+            &ExecuteMsg::Borrow {
+                amount: Uint128::new(MEC),
+                duration_seconds: DAY,
+                fixed_deposit_id: None,
+            },
+            &[],
+        )
+        .unwrap_err();
+    assert_eq!(code_of(&err), "OpenLoanOrDefault");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Repaying, tiers, defaults
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn on_time_repayments_climb_to_the_top_tier_and_stop() {
+    let mut s = Suite::funded();
+    let limits = [2, 5, 10, 25, 25];
+    for (i, limit) in limits.iter().enumerate() {
+        let amount = limit * MEC;
+        assert_eq!(s.limit(ALICE).base_limit, Uint128::new(amount), "round {i}");
+        s.app
+            .send_tokens(
+                Addr::unchecked(LENDER),
+                Addr::unchecked(ALICE),
+                &coins(fee(amount), "umec"),
+            )
+            .unwrap();
+        s.borrow(ALICE, amount, DAY).unwrap();
+        s.wait(DAY / 2);
+        let res = s.repay(ALICE, amount + fee(amount)).unwrap();
+        assert_eq!(wasm_attr(&res, "repay", "on_time"), "true");
+    }
+    let p = s.passport(ALICE_DID);
+    assert_eq!(
+        (p.tier, p.repaid_on_time, p.loans_taken),
+        (3, 5, 5),
+        "capped at the top tier"
+    );
+}
+
+#[test]
+fn late_repayment_keeps_the_tier() {
+    let mut s = Suite::funded();
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    s.wait(DAY + 1);
+    let res = s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "on_time"), "false");
+    let p = s.passport(ALICE_DID);
+    assert_eq!((p.tier, p.repaid_late), (0, 1));
+    assert_eq!(s.loan(ALICE_DID).unwrap().on_time, Some(false));
+}
+
+#[test]
+fn repay_needs_the_full_amount_and_refunds_extra() {
+    let mut s = Suite::funded();
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    assert_eq!(
+        s.repay(ALICE, 2 * MEC).unwrap_err(),
+        "InsufficientRepayment"
+    );
+    // Wrong token while the loan is open.
+    let err = s
+        .exec(ALICE, &ExecuteMsg::Repay {}, &[coin(MEC, "uatom")])
+        .unwrap_err();
+    assert_eq!(err, "InvalidFunds");
+    let before = s.balance(ALICE);
+    s.repay(ALICE, 3 * MEC).unwrap();
+    assert_eq!(s.balance(ALICE), before - 2 * MEC - fee(2 * MEC));
+    assert_eq!(s.repay(ALICE, MEC).unwrap_err(), "NoOpenLoan");
+    assert_eq!(s.repay(NO_ME_ID, MEC).unwrap_err(), "NoMeId");
+}
+
+#[test]
+fn default_locks_then_the_way_back_resets_the_tier() {
+    let mut s = Suite::funded();
+    // Reach tier 1 first.
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
+    s.borrow(ALICE, 5 * MEC, DAY).unwrap();
+
+    let mark = ExecuteMsg::MarkDefault {
+        did: ALICE_DID.into(),
+    };
+    s.wait(2 * DAY);
+    assert_eq!(
+        s.exec(BOB, &mark, &[]).unwrap_err(),
+        "NotDue",
+        "due + grace is exactly 2 days"
+    );
+    s.wait(1);
+    let value_before = s.pool_state().total_value;
+    let res = s.exec(BOB, &mark, &[]).unwrap();
+    assert_eq!(wasm_attr(&res, "mark_default", "caller"), BOB);
+    assert_eq!(s.exec(BOB, &mark, &[]).unwrap_err(), "NoOpenLoan");
+
+    let p = s.pool_state();
+    assert_eq!((p.open_defaults, p.open_loans), (1, 0));
+    assert_eq!(p.defaulted_principal, Uint128::new(5 * MEC));
+    assert_eq!(
+        p.total_value,
+        value_before - Uint128::new(5 * MEC),
+        "lenders take the loss"
+    );
+    let passport = s.passport(ALICE_DID);
+    assert!(passport.open_default);
+    assert_eq!(s.loan(ALICE_DID).unwrap().status, LoanStatus::Defaulted);
+    assert_eq!(s.borrow(ALICE, MEC, DAY).unwrap_err(), "OpenLoanOrDefault");
+    assert_eq!(s.limit(ALICE).reason.as_deref(), Some("OpenLoanOrDefault"));
+
+    // The way back.
+    let res = s.repay(ALICE, 5 * MEC + fee(5 * MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "cleared_default"), "true");
+    let passport = s.passport(ALICE_DID);
+    assert_eq!(
+        (passport.open_default, passport.tier, passport.defaults),
+        (false, 0, 1)
+    );
+    let loan = s.loan(ALICE_DID).unwrap();
+    assert!(loan.cleared_at.is_some());
+    let p = s.pool_state();
+    assert_eq!(
+        (p.open_defaults, p.defaulted_principal),
+        (0, Uint128::zero())
+    );
+    assert_eq!(
+        p.total_value,
+        value_before + Uint128::new(fee(5 * MEC)),
+        "recovered with the fee"
+    );
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Queries and admin
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn limit_query_reports_reasons() {
+    let mut s = Suite::funded();
+    let l = s.limit(ALICE);
+    assert!(l.eligible);
+    assert_eq!(
+        (l.did.as_deref(), l.kyc_level, l.tier),
+        (Some(ALICE_DID), 2, 0)
+    );
+    assert_eq!(l.total_limit, Uint128::new(2 * MEC));
+
+    let l = s.limit(NO_ME_ID);
+    assert_eq!(
+        (l.eligible, l.did, l.reason.as_deref()),
+        (false, None, Some("NoMeId"))
+    );
+    assert_eq!(s.limit(CAROL_KYC1).reason.as_deref(), Some("KycTooLow"));
+
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    let l = s.limit(ALICE);
+    assert_eq!(
+        (l.eligible, l.reason.as_deref(), l.total_limit),
+        (false, Some("OpenLoanOrDefault"), Uint128::zero())
+    );
+}
+
+#[test]
+fn loan_history_newest_first() {
+    let mut s = Suite::funded();
+    for _ in 0..3 {
+        s.borrow(ALICE, MEC, DAY).unwrap();
+        s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    }
+    s.borrow(BOB, MEC, DAY).unwrap();
+    let all: LoansResponse = s.q(&QueryMsg::Loans {
+        did: ALICE_DID.into(),
+        start_after: None,
+        limit: None,
+    });
+    assert_eq!(
+        all.loans.iter().map(|l| l.loan_id).collect::<Vec<_>>(),
+        vec![3, 2, 1]
+    );
+    let page: LoansResponse = s.q(&QueryMsg::Loans {
+        did: ALICE_DID.into(),
+        start_after: Some(3),
+        limit: Some(1),
+    });
+    assert_eq!(page.loans[0].loan_id, 2);
+    assert_eq!(
+        s.loan(ALICE_DID).unwrap().loan_id,
+        3,
+        "latest repaid loan when none is open"
+    );
+    assert_eq!(s.loan(BOB_DID).unwrap().status, LoanStatus::Open);
+    assert_eq!(s.loan("0000000009999"), None);
+}
+
+#[test]
+fn pause_blocks_new_risk_only() {
+    let mut s = Suite::funded();
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    assert_eq!(
+        s.exec(ALICE, &ExecuteMsg::Pause {}, &[]).unwrap_err(),
+        "Unauthorized"
+    );
+    s.exec(ADMIN, &ExecuteMsg::Pause {}, &[]).unwrap();
+    assert_eq!(s.borrow(BOB, MEC, DAY).unwrap_err(), "Paused");
+    assert_eq!(s.deposit(LENDER, MEC).unwrap_err(), "Paused");
+    assert_eq!(s.limit(BOB).reason.as_deref(), Some("Paused"));
+    s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    s.exec(
+        LENDER,
+        &ExecuteMsg::Withdraw {
+            shares: Uint128::new(MEC),
+        },
+        &[],
+    )
+    .unwrap();
+    s.exec(ADMIN, &ExecuteMsg::Unpause {}, &[]).unwrap();
+    s.borrow(BOB, MEC, DAY).unwrap();
+}
+
+#[test]
+fn config_is_validated() {
+    let mut s = Suite::funded();
+    let update = |tier_limits: Option<Vec<Uint128>>, fee_bps: Option<u16>, min: Option<u64>| {
+        ExecuteMsg::UpdateConfig {
+            admin: None,
+            min_kyc_level: None,
+            tier_limits,
+            fee_bps,
+            grace_seconds: None,
+            min_duration_seconds: min,
+            max_duration_seconds: None,
+            boost_bps: None,
+        }
+    };
+    let down = Some(vec![Uint128::new(5), Uint128::new(2)]);
+    assert_eq!(
+        s.exec(ADMIN, &update(down, None, None), &[]).unwrap_err(),
+        "InvalidConfig"
+    );
+    assert_eq!(
+        s.exec(ADMIN, &update(Some(vec![]), None, None), &[])
+            .unwrap_err(),
+        "InvalidConfig"
+    );
+    assert_eq!(
+        s.exec(ADMIN, &update(None, Some(10_001), None), &[])
+            .unwrap_err(),
+        "InvalidConfig"
+    );
+    assert_eq!(
+        s.exec(ADMIN, &update(None, None, Some(0)), &[])
+            .unwrap_err(),
+        "InvalidConfig"
+    );
+    assert_eq!(
+        s.exec(ALICE, &update(None, Some(100), None), &[])
+            .unwrap_err(),
+        "Unauthorized"
+    );
+    s.exec(ADMIN, &update(None, Some(100), None), &[]).unwrap();
+
+    let mut bad = pool_init(&s.passport);
+    bad.denom = "uatom".into();
+    let err = s
+        .app
+        .instantiate_contract(s.pool_code, Addr::unchecked(ADMIN), &bad, &[], "bad", None)
+        .unwrap_err();
+    assert_eq!(code_of(&err), "InvalidConfig");
+}
