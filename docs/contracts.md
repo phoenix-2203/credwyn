@@ -59,6 +59,26 @@ any ME app can read the same Passport and act on it.
 Tested with 5 cw-multi-test cases and on a local devnet: refused at tier 0 and with no ME ID, then after one on-time
 loan from the pool, the separate partner contract saw tier 1 and unlocked.
 
-## Building
-Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output):
-`RUSTFLAGS='-C link-arg=-s' cargo +1.81.0 build --release --target wasm32-unknown-unknown -p credwyn-passport`.
+## Building and deploying (C7)
+Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output). One command builds all three into
+`artifacts/` with checksums (CI runs it too):
+
+```bash
+scripts/deploy/build.sh
+```
+
+Deploying needs a funded **plain secp256k1** test wallet (coin type 118, prefix `me`) in the repo's `.env`
+(`DEPLOYER_MNEMONIC`, see `scripts/deploy/env.example`). Each transaction needs at least 10 000 umec in fees; the
+whole deploy costs well under 1 MEC.
+
+```bash
+cd scripts/deploy && npm ci && cd ../..
+node scripts/deploy/deploy.mjs --network devnet --build
+```
+
+It uploads the three contracts, instantiates the Passport, the pool, the judge pool and the partner demo, adds both
+pools as Passport writers, checks the result with queries, and writes `deployments/<network>.json` (schema:
+`schema/deployment.json`). Settings come from `config/credwyn.default.json` (`min_kyc_level` is turned into its
+number); the judge pool uses the `judge_mode` durations. Endpoints are in `scripts/deploy/networks.json`.
+It refuses to replace an existing `deployments/<network>.json` without `--force`. `--no-judge` skips the judge pool;
+`CREDWYN_ADMIN` in `.env` sets a different admin. `deployments/local.json` (your own devnet) is git-ignored.
