@@ -20,6 +20,27 @@ changed. No amounts history, no personal data.
 Tested on a local ME devnet (me-hub @ 1e9eff8): record, repay, `passport_by_address` with a real ME ID lookup,
 `NoMeId` for a wallet without one, and `OpenLoanOrDefault` for a second open loan.
 
+## credwyn-pool
+Lenders deposit MEC and get pool shares; people with an ME ID borrow within their tier's limit.
+
+- **Who can borrow:** an address with an active ME ID at or above the pool's KYC level (`NoMeId`, `DidInactive`,
+  `KycTooLow`). The pool asks the chain itself; the app can't fake it.
+- **How much:** the limit for the borrower's Passport tier (default 2 / 5 / 10 / 25 MEC), never more than the pool holds.
+- **One loan at a time per ME ID**, checked in the pool and again in the Passport, so even a second pool can't lend to
+  someone who already has a loan or an unpaid default (`OpenLoanOrDefault`).
+- **Fee:** 2% by default, fixed when the loan opens. Repay in full; extra is refunded.
+- **Tiers:** repaid on time → next tier (up to the top). Late → same tier.
+- **Default:** after the due date plus a grace period, anyone can mark the loan defaulted. The ME ID is locked out of
+  every Credwyn pool until it repays; repaying clears the lock, resets the tier to 0, and the default stays on record.
+- **Lenders:** shares are worth (money in the pool + money lent out) / shares. Fees raise the value; defaults lower it
+  until repaid. Rounding always favours the pool. Withdrawals can wait until loans are repaid (`InsufficientLiquidity`).
+- **Admin:** can pause new deposits and loans and change settings for new loans. No power over any single loan;
+  repay, withdraw and `mark_default` keep working while paused.
+
+Tested with 16 cw-multi-test cases (pool + Passport together) and end to end on a local ME devnet: deposit, borrow,
+repay on time (tier 0 → 1, limit 2 → 5 MEC, lender earned the fee), `NotDue`, default after the grace period, refused
+re-borrow, and the way back (default cleared, tier reset, principal and fee recovered).
+
 ## Building
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output):
 `RUSTFLAGS='-C link-arg=-s' cargo +1.81.0 build --release --target wasm32-unknown-unknown -p credwyn-passport`.
