@@ -18,13 +18,16 @@ _Last updated: 2026-12-07_
 - C5 savings boost (branch `chain/C5-savings-boost`): deposit must be the borrower's, umec, ending after the due
   date; boost = 25% capped at base limit; re-checked at repay (`deposit_kept`, interface v1.1.0, additive).
   6 new tests (22 pool tests); devnet: missing deposit → `DepositNotOwned`.
+- C6 credwyn-partner-demo (branch `chain/C6-partner-demo`): unlock for tier ≥ 1 and no open default; 5 tests;
+  devnet run: refused at tier 0 → one on-time pool loan → unlocked.
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4) and the C5 PR (also labelled `interface`: v1.1.0).
+- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4) #15 (C5, labelled `interface`: v1.1.0) and the C6 PR.
 
 ## Next
-- C6 partner demo (due Dec 12), then C7 deploy scripts (Dec 13)
+- C7 deploy scripts: one command builds (Rust 1.81), uploads, instantiates, adds the pool as writer, writes
+  `deployments/<network>.json` (due Dec 13). Needs Q04 (judge pool?) and Q02 (tier config) answered first.
 - Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
