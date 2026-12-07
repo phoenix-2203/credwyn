@@ -30,6 +30,15 @@ jobs:
           git -C me-hub checkout "$ME_HUB_COMMIT"
           git -C me-hub log -1 --format='%H %s'
 
+      - name: Use Go 1.24 in the builder stage
+        # me-hub @ 1e9eff8 requires go >= 1.24 (go.mod), but its docker/Dockerfile still starts from
+        # golang:1.23 with GOTOOLCHAIN=local, so the upstream build fails. Swap the builder base image only.
+        working-directory: me-hub
+        run: |
+          grep -q '^FROM golang:1.23-bullseye' docker/Dockerfile
+          sed -i 's/^FROM golang:1.23-bullseye/FROM golang:1.24-bookworm/' docker/Dockerfile
+          grep '^FROM' docker/Dockerfile
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: me-hub/go.mod
