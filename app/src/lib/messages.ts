@@ -1,0 +1,38 @@
+// Error codes (INTERFACE.md v1) -> what the person should know and do. Plain language, no apologies.
+import { errorCodeFrom, isCredwynError, type ErrorCode } from "@credwyn/client";
+
+export const MESSAGES: Record<ErrorCode, string> = {
+  NoMeId: "This wallet has no ME ID. Get one in the ME Pass app, then come back to borrow.",
+  DidInactive: "Your ME ID isn't active. Reactivate it in ME Pass to borrow.",
+  KycTooLow: "Your ME ID needs KYC level 2 to borrow. Raise it in ME Pass.",
+  OpenLoanOrDefault: "Your ME ID already has a loan open or an unpaid default. Repay it first, from any of your wallets.",
+  ExceedsLimit: "That's more than your limit. Lower the amount.",
+  DurationTooShort: "That loan is too short. Choose a longer time to repay.",
+  DurationTooLong: "That loan is too long. Choose a shorter time to repay.",
+  DepositNotOwned: "That savings deposit isn't in this wallet.",
+  DepositUnlocksTooEarly: "That savings deposit unlocks before the loan is due, so it can't raise your limit. Choose a shorter loan or another deposit.",
+  InsufficientLiquidity: "The pool doesn't have that much available right now. Try a smaller amount.",
+  NoOpenLoan: "There's no loan to repay.",
+  InsufficientRepayment: "This wallet doesn't hold enough MEC to repay the loan and fee.",
+  NotDue: "This loan can't be marked as defaulted yet. The grace period hasn't ended.",
+  InsufficientShares: "You don't have that much in the pool.",
+  PartnerLocked: "The partner app needs tier 1 or above and no open default.",
+  Paused: "The pool is paused. Borrowing and deposits are off for now; repaying still works.",
+  Unauthorized: "This wallet isn't allowed to do that.",
+  InvalidFunds: "Enter an amount you hold in this wallet.",
+  InvalidConfig: "The pool settings are invalid.",
+};
+
+export function messageFor(code: string | null | undefined): string {
+  if (!code) return "";
+  const c = errorCodeFrom(code.includes(":") ? code : `${code}:`);
+  return c ? MESSAGES[c] : code;
+}
+
+/** Turn anything thrown by the client into one sentence for the screen. */
+export function explain(e: unknown): string {
+  if (isCredwynError(e)) return MESSAGES[e.code];
+  const msg = e instanceof Error ? e.message : String(e);
+  const code = errorCodeFrom(msg);
+  return code ? MESSAGES[code] : msg;
+}
