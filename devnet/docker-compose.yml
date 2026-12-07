@@ -5,7 +5,13 @@ name: credwyn-devnet
 
 services:
   chain:
-    image: ${DEVNET_IMAGE}
+    # me-hub's image (DEVNET_IMAGE, built by .github/workflows/devnet-image.yml) plus devnet/image/:
+    # a one-time bootstrap that adds the experience region (KYC approval) and fixed-deposit terms.
+    build:
+      context: ./image
+      args:
+        BASE_IMAGE: ${DEVNET_IMAGE}
+    image: credwyn-devnet:local
     environment:
       - CHAIN_ID=${CHAIN_ID}
       - MONIKER_NAME=credwyn-devnet
