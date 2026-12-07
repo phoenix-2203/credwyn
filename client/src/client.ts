@@ -1,15 +1,15 @@
-// The one interface the app talks to. MockClient implements it now; the real client
-// (generated from schema/ after interface v1, plus CosmJS signing) will implement the same thing.
+// The one interface the app talks to. MockClient implements it now; RealClient (CosmJS + the generated
+// clients in src/generated/) will implement the same thing once contracts are deployed (P7).
 import type {
-  Did, FixedDeposit, KycLevel, LenderResponse, LimitResponse, Loan, PassportResponse,
-  PoolConfig, PoolErrorName, PoolResponse, Uint128, UnlockResponse,
+  Did, ErrorCode, FixedDeposit, KycLevelName, LenderResponse, LimitResponse, Loan, PassportResponse,
+  PoolConfig, PoolResponse, Uint128, UnlockStatusResponse,
 } from "./types";
 
 export interface MeIdInfo {
   did: Did;
   address: string;
   status: "DID_STATUS_ACTIVE" | "DID_STATUS_INACTIVE";
-  kycLevel: KycLevel;
+  kycLevel: KycLevelName;
   sub_account: string;
 }
 
@@ -24,10 +24,16 @@ export interface BorrowArgs {
   fixed_deposit_id?: number | null;
 }
 
+export interface LimitArgs {
+  fixed_deposit_id?: number | null;
+  /** Defaults to the pool's max_duration_seconds. */
+  duration_seconds?: number | null;
+}
+
 export interface CredwynClient {
   readonly kind: "mock" | "real";
 
-  // chain time in seconds (the mock can move it forward)
+  /** Chain time in seconds (the mock can move it forward). */
   now(): Promise<number>;
 
   // ME Hub (not Credwyn contracts)
@@ -36,31 +42,35 @@ export interface CredwynClient {
   fixedDeposits(address: string): Promise<FixedDeposit[]>;
 
   // credwyn-passport
-  passport(did: Did): Promise<PassportResponse | null>;
-  passportByAddress(address: string): Promise<PassportResponse | null>;
+  passport(did: Did): Promise<PassportResponse>;
+  passportByAddress(address: string): Promise<PassportResponse>;
 
   // credwyn-pool queries
   poolConfig(): Promise<PoolConfig>;
   pool(): Promise<PoolResponse>;
+  /** Current loan (open or defaulted), else the latest repaid one. */
   loan(did: Did): Promise<Loan | null>;
-  limit(address: string, fixedDepositId?: number | null): Promise<LimitResponse>;
+  /** Newest first. */
+  loans(did: Did, limit?: number): Promise<Loan[]>;
+  limit(address: string, args?: LimitArgs): Promise<LimitResponse>;
   lender(address: string): Promise<LenderResponse>;
 
   // credwyn-pool executes (sender = the connected wallet)
   borrow(sender: string, args: BorrowArgs): Promise<TxResult>;
+  /** Sends amount + fee for the ME ID's open or defaulted loan. */
   repay(sender: string): Promise<TxResult>;
   deposit(sender: string, amount: Uint128): Promise<TxResult>;
   withdraw(sender: string, shares: Uint128): Promise<TxResult>;
   markDefault(sender: string, did: Did): Promise<TxResult>;
 
   // credwyn-partner-demo
-  isUnlocked(address: string): Promise<UnlockResponse>;
+  isUnlocked(address: string): Promise<UnlockStatusResponse>;
   unlock(sender: string): Promise<TxResult>;
 }
 
-/** A contract error with one of the stable names from INTERFACE.md. */
+/** A contract error carrying one of the stable codes from INTERFACE.md. */
 export class CredwynError extends Error {
-  constructor(public readonly code: PoolErrorName, public readonly did?: Did, detail?: string) {
+  constructor(public readonly code: ErrorCode, detail?: string) {
     super(detail ? `${code}: ${detail}` : code);
     this.name = "CredwynError";
   }

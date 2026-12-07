@@ -1,96 +1,54 @@
-// Credwyn contract types, hand-written from INTERFACE.md v0 (DRAFT).
-// When interface v1 is frozen, these are replaced by types generated from schema/ (P4, after C2).
-// Field names follow the contracts' JSON (snake_case). Amounts are umec strings (Uint128); times are seconds.
+// Credwyn contract types: re-exported from src/generated/ (made by `node codegen.mjs` from schema/*.json,
+// interface v1.0.0). Don't hand-edit generated files; regenerate when schema/ changes.
+export type {
+  Uint128, Addr, ConfigResponse as PoolConfig, PoolResponse, Loan, LoanStatus, NullableLoan, LoansResponse,
+  LimitResponse, LenderResponse, InstantiateMsg as PoolInstantiateMsg,
+  ExecuteMsg as PoolExecuteMsg, QueryMsg as PoolQueryMsg,
+} from "./generated/CredwynPool.types";
+export type {
+  PassportResponse, ConfigResponse as PassportConfig, WritersResponse,
+} from "./generated/CredwynPassport.types";
+export type {
+  UnlockStatusResponse, ConfigResponse as PartnerConfig,
+} from "./generated/CredwynPartnerDemo.types";
 
 export type Did = string;
-export type Uint128 = string;
 export type Tier = number;
 
-export type KycLevel =
-  | "KYC_LEVEL_NONE" | "KYC_LEVEL_ONE" | "KYC_LEVEL_TWO" | "KYC_LEVEL_THREE" | "KYC_LEVEL_FOUR";
+/** KYC level as the contracts use it: 0 (KYC_LEVEL_NONE) to 4 (KYC_LEVEL_FOUR). */
+export type KycLevel = 0 | 1 | 2 | 3 | 4;
+export const KYC_LEVEL_NAMES = ["KYC_LEVEL_NONE", "KYC_LEVEL_ONE", "KYC_LEVEL_TWO", "KYC_LEVEL_THREE", "KYC_LEVEL_FOUR"] as const;
+export type KycLevelName = (typeof KYC_LEVEL_NAMES)[number];
+export const kycLevelFromName = (name: string): KycLevel => Math.max(0, KYC_LEVEL_NAMES.indexOf(name as KycLevelName)) as KycLevel;
 
-// credwyn-passport
-export interface PassportResponse {
-  did: Did;
-  loans_taken: number;
-  repaid_on_time: number;
-  repaid_late: number;
-  defaults: number;
-  open_default: boolean;
-  has_open_loan: boolean;
-  tier: Tier;
-  updated_at: number;
-}
-
-// credwyn-pool
-export interface PoolConfig {
-  admin: string;
-  passport: string;
-  denom: string;
-  min_kyc_level: KycLevel;
-  tier_limits: Uint128[];
-  fee_bps: number;
-  grace_seconds: number;
-  max_duration_seconds: number;
-  boost_bps: number;
-  paused: boolean;
-}
-
-export interface PoolResponse {
-  total_deposits: Uint128;
-  total_borrowed: Uint128;
-  total_shares: Uint128;
-  reserve: Uint128;
-  open_loans: number;
-  defaults: number;
-}
-
-export type LoanStatus = "open" | "repaid" | "defaulted";
-
-export interface Loan {
-  loan_id: number;
-  did: Did;
-  borrower: string;
-  amount: Uint128;
-  fee: Uint128;
-  due_at: number;
-  status: LoanStatus;
-}
-
-export interface LimitResponse {
-  did: Did | null;
-  eligible: boolean;
-  reason: string | null; // an error name from PoolErrorName when not eligible
-  tier: Tier;
-  base_limit: Uint128;
-  boost: Uint128;
-  total_limit: Uint128;
-}
-
-export interface LenderResponse {
-  shares: Uint128;
-  value: Uint128;
-}
-
-// ME Hub fixed deposit (x/wstaking), as the contracts read it
+/** ME Hub fixed deposit (x/wstaking), as the contracts read it. */
 export interface FixedDeposit {
   id: number;
   account: string;
-  principal: Uint128;
-  interest: Uint128;
+  principal: string;
+  interest: string;
   start_time: number;
   end_time: number;
 }
 
-// credwyn-partner-demo
-export interface UnlockResponse {
-  unlocked: boolean;
-  reason: string | null;
-}
-
-// Stable error names from INTERFACE.md; the app maps them to messages.
-export const POOL_ERRORS = [
+/** Stable error codes from INTERFACE.md v1. Each contract error message starts with "<Code>: ". */
+export const ERROR_CODES = [
   "NoMeId", "DidInactive", "KycTooLow", "OpenLoanOrDefault", "ExceedsLimit",
-  "DepositUnlocksTooEarly", "DepositNotOwned", "DurationTooLong", "NotDue", "Paused", "Unauthorized",
+  "DurationTooShort", "DurationTooLong", "DepositNotOwned", "DepositUnlocksTooEarly",
+  "InsufficientLiquidity", "NoOpenLoan", "InsufficientRepayment", "NotDue", "InsufficientShares",
+  "PartnerLocked", "Paused", "Unauthorized", "InvalidFunds", "InvalidConfig",
 ] as const;
-export type PoolErrorName = (typeof POOL_ERRORS)[number];
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+/**
+ * Find the first known code in a (possibly wrapped) chain error, e.g.
+ * "failed to execute message; message index: 0: KycTooLow: KYC level 1 is below 2" -> "KycTooLow".
+ */
+export function errorCodeFrom(message: string): ErrorCode | null {
+  let best: { code: ErrorCode; at: number } | null = null;
+  for (const code of ERROR_CODES) {
+    const at = message.indexOf(`${code}:`);
+    if (at >= 0 && (at === 0 || /[\s:]/.test(message[at - 1])) && (!best || at < best.at)) best = { code, at };
+  }
+  return best?.code ?? null;
+}
