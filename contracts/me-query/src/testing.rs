@@ -5,8 +5,8 @@ use std::marker::PhantomData;
 
 use cosmwasm_std::testing::{MockApi, MockQuerier, MockStorage};
 use cosmwasm_std::{
-    from_json, to_json_binary, ContractResult, Empty, OwnedDeps, Querier, QuerierResult,
-    QueryRequest, SystemError, SystemResult,
+    from_json, to_json_binary, Binary, Empty, OwnedDeps, Querier, QuerierResult, QueryRequest,
+    SystemError, SystemResult,
 };
 
 use crate::{kyc_level_name, DidInfo, QueryDidResponse, DID_QUERY_PATH, DID_STATUS_ACTIVE};
@@ -39,16 +39,7 @@ impl MeMockQuerier {
     }
 
     fn did_query(&self, data: &[u8]) -> QuerierResult {
-        let Some(address) = decode_string_field_1(data) else {
-            return SystemResult::Ok(ContractResult::Err("invalid request".into()));
-        };
-        match self.dids.get(&address) {
-            Some(info) => {
-                let resp = QueryDidResponse { info: info.clone() };
-                SystemResult::Ok(ContractResult::Ok(to_json_binary(&resp).unwrap()))
-            }
-            None => SystemResult::Ok(ContractResult::Err("codespace: did, code: 111".to_string())),
-        }
+        SystemResult::Ok(answer_did_query(&self.dids, data).into())
     }
 }
 
@@ -67,6 +58,16 @@ impl Querier for MeMockQuerier {
             QueryRequest::Stargate { path, data } if path == DID_QUERY_PATH => self.did_query(data),
             _ => self.base.raw_query(bin_request),
         }
+    }
+}
+
+/// Answers `/metaearth.did.Query/Did` like the chain (spike C1): proto-JSON on success,
+/// `codespace: did, code: 111` when the address has no ME ID. Also used by cw-multi-test mocks.
+pub fn answer_did_query(dids: &HashMap<String, DidInfo>, data: &[u8]) -> Result<Binary, String> {
+    let address = decode_string_field_1(data).ok_or_else(|| "invalid request".to_string())?;
+    match dids.get(&address) {
+        Some(info) => Ok(to_json_binary(&QueryDidResponse { info: info.clone() }).unwrap()),
+        None => Err("codespace: did, code: 111".to_string()),
     }
 }
 
