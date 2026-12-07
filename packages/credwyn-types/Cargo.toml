@@ -1,0 +1,19 @@
+[package]
+name = "credwyn-types"
+description = "Credwyn interface: message, response and error types shared by the contracts and the client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "schema"
+path = "src/bin/schema.rs"
+
+[dependencies]
+cosmwasm-std.workspace = true
+cosmwasm-schema.workspace = true
+schemars.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+serde_json = "1.0"
