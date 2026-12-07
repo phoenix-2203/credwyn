@@ -20,6 +20,16 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q07 · Should withdrawing the boost deposit early cost the borrower anything?
+- Raised: 2026-12-08 · investorquab (C5) · BOTH
+- Status: open
+- Context: per Q01 the boost is a signal. C5 re-checks the deposit at repay and records `deposit_kept` on the repay
+  event, but nothing else happens: a borrower who empties the deposit and repays on time still climbs a tier.
+- Options: A) leave it visible only (current). B) no tier climb on that repayment if `deposit_kept = false`. C) also
+  show a "deposit withdrawn" stamp in the app's Passport view.
+- Answer:
+- Follow-up: B is a small pool change (no interface change); C is PRODUCT.
+
 ### Q06 · Who calls `mark_default`?
 - Raised: 2026-12-07 · investorquab (C4) · BOTH
 - Status: open
@@ -76,6 +86,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Context: spike C1-2 showed each ME ID has one main address, and `Query/Did` doesn't resolve sub-accounts. So a
   second wallet is refused with `NoMeId` (it has no ME ID), not `OpenLoanOrDefault`. The plan's "refused second wallet"
   run record (C9) and seed story (P8) assumed the second.
+  Abayomi's wallet spike adds: ME's own SDK binds the ETH-derived address as a sub-account of the Cosmos-derived one,
+  so a user's "ETH" address will also get `NoMeId` and must use the main (Cosmos) address to borrow.
 - Options: A) show `NoMeId` and explain "no ME ID, no loan; a new ME ID needs a new KYC". B) also show
   `OpenLoanOrDefault` by having the same ME ID try a second loan (e.g. from the judge pool).
 - Answer:
@@ -122,7 +134,9 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Context: `med` creates `eth_secp256k1` keys on coin type 60; plain `secp256k1` (118) keys are also accepted. Stock CosmJS
   signs only plain `secp256k1`.
 - Answer: fixed the tech facts in CLAUDE.md (2026-12-07, investorquab). Test and deploy wallets use plain secp256k1.
-- Follow-up: P1 wallet spike decides how the app signs for users with ME-extension (eth_secp256k1) keys.
+  Update 2026-12-08: Abayomi's P1 wallet spike found CosmJS can sign for both plain secp256k1 and eth_secp256k1
+  accounts on the devnet (`client/spikes/wallet/README.md`).
+- Follow-up: none for CHAIN.
 
 ## Answered / resolved
 
