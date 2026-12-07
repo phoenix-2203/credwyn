@@ -20,6 +20,16 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P06 · CI doesn't check that contracts build for the chain
+- Raised: 2026-12-07 · investorquab · CHAIN
+- Status: open
+- Context: CI runs tests and clippy on stable Rust, but the chain only accepts wasm built with Rust 1.81 (P00). A
+  dependency bump that needs newer Rust would pass CI and only fail at deploy.
+- Options: A) add a CI step that builds every contract with `cargo +1.81.0 … --target wasm32-unknown-unknown`.
+  B) check by hand before deploys.
+- Answer:
+- Follow-up: proposed for C7 (deploy scripts); `.github/` is shared, so it needs PRODUCT approval.
+
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
 - Raised: 2026-12-07 · investorquab · BOTH
 - Status: open
