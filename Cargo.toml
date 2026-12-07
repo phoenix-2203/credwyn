@@ -1,11 +1,14 @@
 [workspace]
 resolver = "2"
 # Add each contract under contracts/ here as it is created.
-members = ["packages/*"]
+members = ["packages/*", "contracts/spike-me-query"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
+# The chain's wasmvm 1.4 rejects wasm built by Rust 1.82+ (reference-types/bulk-memory), so
+# contracts build with 1.81 and dependencies must support it.
+rust-version = "1.81"
 license = "Apache-2.0"
 repository = "https://github.com/phoenix-2203/credwyn"
 
