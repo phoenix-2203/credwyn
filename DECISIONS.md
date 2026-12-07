@@ -1,5 +1,36 @@
 # Decisions (newest first)
 
+- 2026-12-07 · investorquab · **Spike C1-4 (fixed deposits): the savings boost is a signal, not collateral.** In me-hub @ 1e9eff8
+  (`x/wstaking/keeper/msg_server_fixed_deposit.go`) a depositor can withdraw a fixed deposit **before** `end_time`: the
+  principal comes back and only the interest is forfeited. So a borrower can take a boosted loan and then empty the deposit.
+  Also: `Query/FixedDeposit` looks a deposit up by `id` only and ignores `address`, so the pool must check
+  `account == borrower` itself (`DepositNotOwned`). Not-found is `codespace: staking, code: 1115`. Opening a deposit needs a
+  KYC record. **Open question for both lanes** (affects C5 and the sim's "deposit stays locked" assumption): keep a small,
+  capped boost and say plainly it's a signal, or drop it. Proposal: keep it, cap the boost at the borrower's base limit,
+  and re-check the deposit at repay so a withdrawn deposit is visible in the Passport events.
+- 2026-12-07 · investorquab · **Spike C1-2 (sub-accounts): `Query/Did` does not resolve sub-accounts.** `GetDID` reads only the
+  address→DID map; sub-accounts live in a separate map (`GetSubAccountDidMap`) that `Query/Did` never reads. A sub-account
+  address gets the same error as an address with no ME ID. Each ME ID has one main address, so "one loan per person"
+  equals "one loan per ME ID main address". A second wallet without its own ME ID is refused with `NoMeId`; getting a
+  second ME ID needs a second KYC. Couldn't bind a sub-account on the devnet (needs a KYC credential), so this is from
+  source plus the not-found case on chain.
+- 2026-12-07 · investorquab · **Spike C1-1 (ME ID query from a contract): works; response is JSON.** Tested on a local devnet
+  (image `credwyn-devnet:1e9eff8`) with `contracts/spike-me-query`. The request is protobuf (`QueryDid{address}` = field 1
+  string). The response is proto-JSON with the **original proto field names** and defaults included:
+  `{"info":{"did":"0000000000001","address":"me1…","pubkey":"{…}","status":"DID_STATUS_ACTIVE","regionId":"","kycLevel":"KYC_LEVEL_TWO","sub_account":""}}`.
+  Note the mixed case (`kycLevel`, `regionId` vs `sub_account`) and enums as strings. No ME ID → query error
+  `codespace: did, code: 111`, which the contracts map to `NoMeId`. By the same encoding, `FixedDeposit` should come back as
+  `{"FixedDeposit":{"id":"1","account":…,"principal":{"denom","amount"},…,"start_time":"<RFC3339>","end_time":"<RFC3339>",…}}`
+  (u64 as strings, timestamps as RFC3339 strings): not yet seen on chain, see the next entry.
+- 2026-12-07 · investorquab · **Contracts build with Rust 1.81.** wasmvm 1.4.1 rejects wasm from Rust 1.82+ (reference-types /
+  bulk-memory). A 1.81 build stored and ran fine on the devnet. The workspace sets `rust-version = "1.81"`; refresh the lock
+  with `CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback cargo update` so dependencies stay 1.81-compatible.
+- 2026-12-07 · investorquab · **Devnet can't issue KYC yet (affects P3/P8).** `kyc approve` fails with
+  `set reward failed: experience region not exist`: the KYC reward needs an `experience_region` region and validator, which
+  the image's genesis doesn't create (me-hub's `scripts/setup_experience_region_node.sh` adds one via a second gentx).
+  Without it we can't create KYC'd test ME IDs, open fixed deposits or bind sub-accounts. Genesis already has two KYC-level-2
+  ME IDs (`0000000000001` = `global_dao`, `0000000000002`). `did create-did` (no KYC) still works for `KycTooLow` tests.
+
 - 2026-11-30 · Abayomi · Product name is **Credwyn** (Ladder dropped: registered trademarks in finance). Contract names `credwyn-*`.
 - 2026-11-30 · Abayomi · Build: core + savings boost, partner-demo contract, judge mode + seeded history, simulation, community test users.
   Stretch: opt-in auto-repay via authz (needs reward-claim grant + capped SendAuthorization), MECircle as Passport writer.
@@ -8,9 +39,8 @@
 - 2026-11-30 · Abayomi · Use CosmJS, not meta-earth-js-sdk (unpublished from npm 12 Feb 2026).
 
 ## Open spikes
-- C1: DID query from a contract — exact JSON response shape? (CHAIN)
-- C1: Does `Query/Did` resolve an EVM sub-account address? (CHAIN, spike 2)
-- C1: Fixed-deposit query from a contract (CHAIN, spike 4)
+- C1: Fixed-deposit response seen on chain (CHAIN, needs a devnet that can issue KYC)
+- C5: Savings boost given early withdrawal: keep (capped, as a signal) or drop? (BOTH)
 - C10: authz from a contract (CHAIN, spike 5, stretch)
 - P1: Testnet status + bulk test MEC (PRODUCT, spike 0)
 - P1: ME browser extension signing vs Keplr fallback (PRODUCT, spike 3)
