@@ -1,0 +1,88 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Deployment",
+  "type": "object",
+  "required": [
+    "chain_id",
+    "deployed_at",
+    "interface_version",
+    "network",
+    "partner_demo",
+    "passport",
+    "pool",
+    "rest",
+    "rpc"
+  ],
+  "properties": {
+    "chain_id": {
+      "type": "string"
+    },
+    "deployed_at": {
+      "description": "Unix seconds.",
+      "type": "integer",
+      "format": "uint64",
+      "minimum": 0.0
+    },
+    "explorer": {
+      "description": "Block explorer base URL for tx links, if the network has one.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "interface_version": {
+      "type": "string"
+    },
+    "judge_pool": {
+      "description": "Second pool with minutes-long loans for judge mode, writing to the same Passport. Optional.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ContractRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "network": {
+      "description": "e.g. `devnet`, `testnet`.",
+      "type": "string"
+    },
+    "partner_demo": {
+      "$ref": "#/definitions/ContractRef"
+    },
+    "passport": {
+      "$ref": "#/definitions/ContractRef"
+    },
+    "pool": {
+      "$ref": "#/definitions/ContractRef"
+    },
+    "rest": {
+      "type": "string"
+    },
+    "rpc": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "ContractRef": {
+      "type": "object",
+      "required": [
+        "address",
+        "code_id"
+      ],
+      "properties": {
+        "address": {
+          "type": "string"
+        },
+        "code_id": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0.0
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
