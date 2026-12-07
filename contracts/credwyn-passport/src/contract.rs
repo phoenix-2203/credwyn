@@ -2,9 +2,11 @@
 //!
 //! Writers are trusted contracts, but the Passport still checks that each record makes sense
 //! (e.g. no "repaid" without an open loan), so a bug in one writer can't corrupt the history.
+#[cfg(not(feature = "library"))]
+use cosmwasm_std::entry_point;
 use cosmwasm_std::{
-    entry_point, to_json_binary, Addr, Binary, Deps, DepsMut, Empty, Env, MessageInfo, Order,
-    Response, StdResult, Storage, Uint128,
+    to_json_binary, Addr, Binary, Deps, DepsMut, Empty, Env, MessageInfo, Order, Response,
+    StdResult, Storage, Uint128,
 };
 use credwyn_types::passport::{
     ConfigResponse, ExecuteMsg, InstantiateMsg, PassportResponse, QueryMsg, WritersResponse,
