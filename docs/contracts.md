@@ -37,9 +37,15 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
 - **Admin:** can pause new deposits and loans and change settings for new loans. No power over any single loan;
   repay, withdraw and `mark_default` keep working while paused.
 
-Tested with 16 cw-multi-test cases (pool + Passport together) and end to end on a local ME devnet: deposit, borrow,
+- **Savings boost:** a borrower can name one of their ME fixed deposits that ends after the loan is due. The limit
+  rises by 25% of the deposit (by default), never by more than the tier's own limit. ME lets savers withdraw a fixed
+  deposit early, so this is a **signal of commitment, not collateral**: the pool re-checks the deposit at repayment and
+  records whether it was kept (`deposit_kept` in the repay event).
+
+Tested with 22 cw-multi-test cases (pool + Passport together, incl. 6 for the boost) and end to end on a local ME devnet: deposit, borrow,
 repay on time (tier 0 → 1, limit 2 → 5 MEC, lender earned the fee), `NotDue`, default after the grace period, refused
-re-borrow, and the way back (default cleared, tier reset, principal and fee recovered).
+re-borrow, and the way back (default cleared, tier reset, principal and fee recovered). On the devnet the boost was
+only tested for a missing deposit (`DepositNotOwned`), because the devnet can't create fixed deposits yet (QUESTIONS P04).
 
 ## Building
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output):
