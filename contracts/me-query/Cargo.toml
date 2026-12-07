@@ -1,0 +1,16 @@
+[package]
+name = "me-query"
+description = "Reads ME chain state (ME ID / DID) from a contract via the accept-listed Stargate queries, plus a mock for tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# Mock querier for unit tests. Contracts enable it in [dev-dependencies] only.
+testing = []
+
+[dependencies]
+cosmwasm-std.workspace = true
+serde.workspace = true
