@@ -1,28 +1,31 @@
 // In-memory stand-in for the Credwyn contracts + the ME Hub queries they use.
-// Behaviour follows INTERFACE.md v0 and config/credwyn.default.json:
-//   - one open loan per ME ID (a second wallet with the same ME ID is refused)
-//   - on-time repay = +1 tier, late repay = same tier, default = locked until repaid, then tier 0
-//   - limit = tier limit + boost_bps of a fixed deposit that stays locked past the due date
-// It is a demo and test double, not a reference implementation: the contracts are the source of truth.
-import { CredwynError, type BorrowArgs, type CredwynClient, type MeIdInfo, type TxResult } from "./client";
-import type {
-  Did, FixedDeposit, KycLevel, LenderResponse, LimitResponse, Loan, PassportResponse,
-  PoolConfig, PoolResponse, Uint128, UnlockResponse,
+// Follows INTERFACE.md v1.0.0 and config/credwyn.default.json:
+//   - one open loan per ME ID across all its wallets; an unpaid default also blocks borrowing
+//   - on time (repaid at or before due_at) = tier + 1 (capped); late = same tier
+//   - after default_at = due_at + grace, anyone can mark_default; repaying later clears it and resets tier to 0
+//   - boost = deposit principal x boost_bps for a deposit the borrower owns that ends after due_at
+//   - pool value = liquidity + outstanding; defaults are written off; fees stay in the pool
+// It's a demo and test double, not a reference implementation: the contracts are the source of truth.
+import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
+import {
+  kycLevelFromName, type Did, type FixedDeposit, type KycLevelName, type LenderResponse, type LimitResponse,
+  type Loan, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
 } from "./types";
 import { UMEC_PER_MEC, bps } from "./units";
 
-const KYC_ORDER: KycLevel[] = ["KYC_LEVEL_NONE", "KYC_LEVEL_ONE", "KYC_LEVEL_TWO", "KYC_LEVEL_THREE", "KYC_LEVEL_FOUR"];
 const DAY = 86_400;
 const mec = (n: number) => (BigInt(Math.round(n * 1e4)) * UMEC_PER_MEC / 10_000n).toString();
+const PARTNER_MIN_TIER = 1;
 
 export const DEFAULT_MOCK_CONFIG: PoolConfig = {
   admin: "me1mockadmin",
   passport: "me1mockpassport",
   denom: "umec",
-  min_kyc_level: "KYC_LEVEL_TWO",
+  min_kyc_level: 2,
   tier_limits: [mec(2), mec(5), mec(10), mec(25)],
   fee_bps: 200,
   grace_seconds: DAY,
+  min_duration_seconds: 600,
   max_duration_seconds: 30 * DAY,
   boost_bps: 2500,
   paused: false,
@@ -37,21 +40,29 @@ export interface DemoIdentity {
   shows: string;
 }
 
-interface PassportRecord extends PassportResponse {}
+export const DEMO_IDENTITIES: DemoIdentity[] = [
+  { key: "ada", name: "Ada", address: "me1ada0demo0000000000000000000000000ada", shows: "Good history, tier 2, with savings that can raise her limit" },
+  { key: "ada2", name: "Ada's second wallet", address: "me1ada0demo0000000000000000000000000two", shows: "Same ME ID as Ada, so it's refused while Ada has a loan open" },
+  { key: "bayo", name: "Bayo", address: "me1bayo0demo00000000000000000000000bayo", shows: "New borrower at tier 0" },
+  { key: "efe", name: "Efe", address: "me1efe0demo00000000000000000000000000efe", shows: "Unpaid default, so borrowing is locked until she repays" },
+  { key: "dami", name: "Dami", address: "me1dami0demo00000000000000000000000dami", shows: "Has an ME ID, but KYC level 1 is too low" },
+  { key: "chidi", name: "Chidi", address: "me1chidi0demo0000000000000000000000chidi", shows: "No ME ID" },
+  { key: "funmi", name: "Funmi", address: "me1funmi0demo0000000000000000000000funmi", shows: "Lender with 500 MEC in the pool" },
+];
 
-interface MockState {
+export interface MockState {
   clockOffset: number;
   height: number;
   nextLoanId: number;
   config: PoolConfig;
-  meIds: Record<string, MeIdInfo>; // by address
+  meIds: Record<string, MeIdInfo>; // by address (a second wallet maps to the same ME ID)
   balances: Record<string, string>; // umec by address
   deposits: FixedDeposit[];
-  passports: Record<Did, PassportRecord>;
-  loans: Record<Did, Loan>; // latest loan per ME ID
-  pool: { cash: string; borrowed: string; totalShares: string; openLoans: number; defaults: number };
+  passports: Record<Did, PassportResponse>;
+  loans: Record<Did, Loan[]>; // newest last
+  pool: { liquidity: string; outstanding: string; totalShares: string; defaultedPrincipal: string; feesEarned: string; loansMade: number };
   shares: Record<string, string>; // lender shares by address
-  unlocked: Record<string, boolean>;
+  unlocked: Record<Did, boolean>;
 }
 
 export interface MockOptions {
@@ -63,34 +74,36 @@ export interface MockOptions {
   state?: MockState;
 }
 
-export const DEMO_IDENTITIES: DemoIdentity[] = [
-  { key: "ada", name: "Ada", address: "me1ada0demo0000000000000000000000000ada", shows: "Good history, tier 2, has savings that can boost her limit" },
-  { key: "ada2", name: "Ada (second wallet)", address: "me1ada0demo0000000000000000000000000two", shows: "Same ME ID as Ada: refused while Ada has a loan open" },
-  { key: "bayo", name: "Bayo", address: "me1bayo0demo00000000000000000000000bayo", shows: "New borrower, tier 0" },
-  { key: "efe", name: "Efe", address: "me1efe0demo00000000000000000000000000efe", shows: "Has an unpaid default, so borrowing is locked" },
-  { key: "dami", name: "Dami", address: "me1dami0demo00000000000000000000000dami", shows: "ME ID without enough KYC" },
-  { key: "chidi", name: "Chidi", address: "me1chidi0demo0000000000000000000000chidi", shows: "No ME ID" },
-  { key: "funmi", name: "Funmi", address: "me1funmi0demo0000000000000000000000funmi", shows: "Lender with 500 MEC in the pool" },
-];
-
 function seedState(now: number): MockState {
   const a = Object.fromEntries(DEMO_IDENTITIES.map(d => [d.key, d.address]));
-  const me = (did: string, address: string, kycLevel: KycLevel, sub_account = ""): MeIdInfo =>
+  const me = (did: string, address: string, kycLevel: KycLevelName, sub_account = ""): MeIdInfo =>
     ({ did, address, status: "DID_STATUS_ACTIVE", kycLevel, sub_account });
-  const passport = (did: Did, p: Partial<PassportRecord>): PassportRecord => ({
+  const passport = (did: Did, p: Partial<PassportResponse> = {}): PassportResponse => ({
     did, loans_taken: 0, repaid_on_time: 0, repaid_late: 0, defaults: 0,
     open_default: false, has_open_loan: false, tier: 0, updated_at: now, ...p,
   });
+  const past = (id: number, did: Did, borrower: string, amount: number, tier: number, openedDaysAgo: number, days: number, lateDays: number | null): Loan => {
+    const opened = now - openedDaysAgo * DAY;
+    const due = opened + days * DAY;
+    const closed = lateDays === null ? null : due + lateDays * DAY;
+    return {
+      loan_id: id, did, borrower, amount: mec(amount), fee: bps(mec(amount), 200).toString(), boost: "0",
+      fixed_deposit_id: null, tier, opened_at: opened, due_at: due, default_at: due + DAY,
+      status: closed === null ? "defaulted" : "repaid", on_time: closed === null ? null : lateDays! <= 0,
+      closed_at: closed, cleared_at: null,
+    };
+  };
+  const ada = "1000000000101", efe = "1000000000103";
   return {
     clockOffset: 0,
     height: 1200,
     nextLoanId: 8,
     config: structuredClone(DEFAULT_MOCK_CONFIG),
     meIds: {
-      [a.ada]: me("1000000000101", a.ada, "KYC_LEVEL_TWO", a.ada2),
-      [a.ada2]: me("1000000000101", a.ada, "KYC_LEVEL_TWO", a.ada2),
+      [a.ada]: me(ada, a.ada, "KYC_LEVEL_TWO", a.ada2),
+      [a.ada2]: me(ada, a.ada, "KYC_LEVEL_TWO", a.ada2),
       [a.bayo]: me("1000000000102", a.bayo, "KYC_LEVEL_TWO"),
-      [a.efe]: me("1000000000103", a.efe, "KYC_LEVEL_THREE"),
+      [a.efe]: me(efe, a.efe, "KYC_LEVEL_THREE"),
       [a.dami]: me("1000000000104", a.dami, "KYC_LEVEL_ONE"),
       [a.funmi]: me("1000000000105", a.funmi, "KYC_LEVEL_TWO"),
     },
@@ -103,14 +116,14 @@ function seedState(now: number): MockState {
       { id: 12, account: a.ada, principal: mec(8), interest: mec(0.1), start_time: now - 25 * DAY, end_time: now + 5 * DAY },
     ],
     passports: {
-      "1000000000101": passport("1000000000101", { loans_taken: 3, repaid_on_time: 2, repaid_late: 1, tier: 2, updated_at: now - 6 * DAY }),
-      "1000000000102": passport("1000000000102", {}),
-      "1000000000103": passport("1000000000103", { loans_taken: 2, repaid_on_time: 1, defaults: 1, open_default: true, tier: 1, updated_at: now - 9 * DAY }),
+      [ada]: passport(ada, { loans_taken: 3, repaid_on_time: 2, repaid_late: 1, tier: 2, updated_at: now - 6 * DAY }),
+      [efe]: passport(efe, { loans_taken: 2, repaid_on_time: 1, defaults: 1, open_default: true, tier: 1, updated_at: now - 9 * DAY }),
     },
     loans: {
-      "1000000000103": { loan_id: 7, did: "1000000000103", borrower: a.efe, amount: mec(5), fee: mec(0.1), due_at: now - 12 * DAY, status: "defaulted" },
+      [ada]: [past(1, ada, a.ada, 2, 0, 80, 14, -2), past(3, ada, a.ada, 5, 1, 50, 14, 0), past(5, ada, a.ada, 5, 2, 25, 14, 3)],
+      [efe]: [past(2, efe, a.efe, 2, 0, 60, 14, -1), past(7, efe, a.efe, 5, 1, 30, 14, null)],
     },
-    pool: { cash: mec(500), borrowed: "0", totalShares: mec(500), openLoans: 0, defaults: 1 },
+    pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(5), feesEarned: mec(0.28), loansMade: 5 },
     shares: { [a.funmi]: mec(500) },
     unlocked: {},
   };
@@ -118,6 +131,7 @@ function seedState(now: number): MockState {
 
 const big = (s: string) => BigInt(s);
 const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("").toUpperCase();
+const minBig = (a: bigint, b: bigint) => (a < b ? a : b);
 
 export class MockClient implements CredwynClient {
   readonly kind = "mock" as const;
@@ -134,48 +148,49 @@ export class MockClient implements CredwynClient {
 
   // ---------- mock-only controls ----------
   get identities(): DemoIdentity[] { return DEMO_IDENTITIES; }
-  /** Move chain time forward (e.g. to make a loan due, late, or defaultable). */
+  /** Move chain time forward (to make a loan due, late, or defaultable). */
   advanceTime(seconds: number) { this.s.clockOffset += seconds; this.s.height += Math.ceil(seconds / 5); this.emit(); }
   reset() { this.s = seedState(this.base); this.emit(); }
   snapshot(): MockState { return structuredClone(this.s); }
   /** Called after every state change (for persisting or re-rendering). */
-  subscribe(fn: () => void): () => void { this.listeners.add(fn); return () => this.listeners.delete(fn); }
+  subscribe(fn: () => void): () => void { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; }
 
   // ---------- helpers ----------
   private emit() { this.listeners.forEach(fn => fn()); }
   private async wait() { if (this.latencyMs > 0) await new Promise(r => setTimeout(r, this.latencyMs)); }
   private t() { return this.base + this.s.clockOffset; }
   private tx(): TxResult { this.s.height += 1; this.emit(); return { txHash: hex(64), height: this.s.height }; }
-  private assets() { return big(this.s.pool.cash) + big(this.s.pool.borrowed); }
+  private totalValue() { return big(this.s.pool.liquidity) + big(this.s.pool.outstanding); }
   private bal(addr: string) { return big(this.s.balances[addr] ?? "0"); }
   private setBal(addr: string, v: bigint) { this.s.balances[addr] = v.toString(); }
-
-  private passportFor(did: Did): PassportRecord {
-    return (this.s.passports[did] ??= {
-      did, loans_taken: 0, repaid_on_time: 0, repaid_late: 0, defaults: 0,
-      open_default: false, has_open_loan: false, tier: 0, updated_at: this.t(),
-    });
+  private emptyPassport(did: Did): PassportResponse {
+    return { did, loans_taken: 0, repaid_on_time: 0, repaid_late: 0, defaults: 0, open_default: false, has_open_loan: false, tier: 0, updated_at: 0 };
+  }
+  private passportFor(did: Did): PassportResponse { return (this.s.passports[did] ??= { ...this.emptyPassport(did), updated_at: this.t() }); }
+  private current(did: Did): Loan | undefined {
+    const list = this.s.loans[did] ?? [];
+    return list.find(l => l.status === "open" || l.status === "defaulted");
   }
 
   /** ME ID checks shared by limit() and borrow(). Throws CredwynError. */
   private requireBorrower(address: string): MeIdInfo {
     const id = this.s.meIds[address];
-    if (!id) throw new CredwynError("NoMeId");
-    if (id.status !== "DID_STATUS_ACTIVE") throw new CredwynError("DidInactive", id.did);
-    if (KYC_ORDER.indexOf(id.kycLevel) < KYC_ORDER.indexOf(this.s.config.min_kyc_level)) throw new CredwynError("KycTooLow", id.did);
+    if (!id) throw new CredwynError("NoMeId", `${address} has no ME ID`);
+    if (id.status !== "DID_STATUS_ACTIVE") throw new CredwynError("DidInactive");
+    const level = kycLevelFromName(id.kycLevel);
+    if (level < this.s.config.min_kyc_level) throw new CredwynError("KycTooLow", `KYC level ${level} is below ${this.s.config.min_kyc_level}`);
     const p = this.s.passports[id.did];
-    if (p && (p.has_open_loan || p.open_default)) throw new CredwynError("OpenLoanOrDefault", id.did);
-    if (this.s.config.paused) throw new CredwynError("Paused");
+    if (p && (p.has_open_loan || p.open_default)) throw new CredwynError("OpenLoanOrDefault", `ME ID ${id.did}`);
     return id;
   }
 
-  private boostFor(address: string, fixedDepositId: number | null | undefined, dueAt: number | null): bigint {
-    if (fixedDepositId == null) return 0n;
+  /** Boost for a deposit, or a reason code why there's none. */
+  private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number): { boost: bigint; reason: string | null } {
+    if (fixedDepositId == null || this.s.config.boost_bps === 0) return { boost: 0n, reason: null };
     const d = this.s.deposits.find(x => x.id === fixedDepositId);
-    if (!d || d.account !== address) throw new CredwynError("DepositNotOwned");
-    const mustOutlast = dueAt ?? this.t();
-    if (d.end_time <= mustOutlast) throw new CredwynError("DepositUnlocksTooEarly");
-    return bps(d.principal, this.s.config.boost_bps);
+    if (!d || d.account !== address) return { boost: 0n, reason: "DepositNotOwned" };
+    if (d.end_time <= dueAt) return { boost: 0n, reason: "DepositUnlocksTooEarly" };
+    return { boost: bps(d.principal, this.s.config.boost_bps), reason: null };
   }
 
   // ---------- ME Hub ----------
@@ -185,13 +200,13 @@ export class MockClient implements CredwynClient {
   async fixedDeposits(address: string) { await this.wait(); return structuredClone(this.s.deposits.filter(d => d.account === address)); }
 
   // ---------- passport ----------
-  async passport(did: Did): Promise<PassportResponse | null> {
+  async passport(did: Did): Promise<PassportResponse> {
     await this.wait();
-    return this.s.passports[did] ? structuredClone(this.s.passports[did]) : null;
+    return structuredClone(this.s.passports[did] ?? this.emptyPassport(did));
   }
   async passportByAddress(address: string) {
     const id = this.s.meIds[address];
-    if (!id) { await this.wait(); throw new CredwynError("NoMeId"); }
+    if (!id) { await this.wait(); throw new CredwynError("NoMeId", `${address} has no ME ID`); }
     return this.passport(id.did);
   }
 
@@ -200,31 +215,44 @@ export class MockClient implements CredwynClient {
   async pool(): Promise<PoolResponse> {
     await this.wait();
     const p = this.s.pool;
+    const openDefaults = Object.values(this.s.loans).flat().filter(l => l.status === "defaulted").length;
+    const openLoans = Object.values(this.s.loans).flat().filter(l => l.status === "open").length;
     return {
-      total_deposits: this.assets().toString(),
-      total_borrowed: p.borrowed,
-      total_shares: p.totalShares,
-      reserve: p.cash, // v0 doesn't define "reserve"; the mock reports idle liquidity. Confirm in interface v1.
-      open_loans: p.openLoans,
-      defaults: p.defaults,
+      liquidity: p.liquidity, outstanding: p.outstanding, total_value: this.totalValue().toString(),
+      total_shares: p.totalShares, defaulted_principal: p.defaultedPrincipal, fees_earned: p.feesEarned,
+      open_loans: openLoans, open_defaults: openDefaults, loans_made: p.loansMade,
     };
   }
-  async loan(did: Did) { await this.wait(); return this.s.loans[did] ? structuredClone(this.s.loans[did]) : null; }
-
-  async limit(address: string, fixedDepositId?: number | null): Promise<LimitResponse> {
+  async loan(did: Did) {
     await this.wait();
+    const list = this.s.loans[did] ?? [];
+    const l = this.current(did) ?? list[list.length - 1];
+    return l ? structuredClone(l) : null;
+  }
+  async loans(did: Did, limit = 10) {
+    await this.wait();
+    return structuredClone([...(this.s.loans[did] ?? [])].reverse().slice(0, Math.min(limit, 30)));
+  }
+
+  async limit(address: string, args: LimitArgs = {}): Promise<LimitResponse> {
+    await this.wait();
+    const c = this.s.config;
     const id = this.s.meIds[address] ?? null;
     const tier = id ? (this.s.passports[id.did]?.tier ?? 0) : 0;
-    const base = big(this.s.config.tier_limits[tier] ?? "0");
-    const out = (eligible: boolean, reason: string | null, boost = 0n): LimitResponse => ({
-      did: id?.did ?? null, eligible, reason, tier,
-      base_limit: base.toString(), boost: boost.toString(), total_limit: (eligible ? base + boost : 0n).toString(),
+    const base = big(c.tier_limits[tier] ?? "0");
+    const dueAt = this.t() + (args.duration_seconds ?? c.max_duration_seconds);
+    const res = (eligible: boolean, reason: string | null, boost = 0n, boostReason: string | null = null): LimitResponse => ({
+      did: id?.did ?? null, eligible, reason, kyc_level: id ? kycLevelFromName(id.kycLevel) : 0, tier,
+      base_limit: base.toString(), boost: boost.toString(), boost_reason: boostReason,
+      total_limit: (eligible ? minBig(base + boost, big(this.s.pool.liquidity)) : 0n).toString(),
     });
     try {
       this.requireBorrower(address);
-      return out(true, null, this.boostFor(address, fixedDepositId, null));
+      if (c.paused) return res(false, "Paused");
+      const b = this.boost(address, args.fixed_deposit_id, dueAt);
+      return res(true, null, b.boost, b.reason);
     } catch (e) {
-      if (e instanceof CredwynError) return out(false, e.code);
+      if (e instanceof CredwynError) return res(false, e.code);
       throw e;
     }
   }
@@ -233,61 +261,69 @@ export class MockClient implements CredwynClient {
     await this.wait();
     const shares = big(this.s.shares[address] ?? "0");
     const total = big(this.s.pool.totalShares);
-    return { shares: shares.toString(), value: (total === 0n ? 0n : shares * this.assets() / total).toString() };
+    return { shares: shares.toString(), value: (total === 0n ? 0n : shares * this.totalValue() / total).toString() };
   }
 
   // ---------- pool executes ----------
   async borrow(sender: string, args: BorrowArgs): Promise<TxResult> {
     await this.wait();
-    const id = this.requireBorrower(sender);
     const c = this.s.config;
-    if (args.duration_seconds <= 0 || args.duration_seconds > c.max_duration_seconds) throw new CredwynError("DurationTooLong", id.did);
+    if (c.paused) throw new CredwynError("Paused");
+    const id = this.requireBorrower(sender);
+    if (args.duration_seconds < c.min_duration_seconds) throw new CredwynError("DurationTooShort");
+    if (args.duration_seconds > c.max_duration_seconds) throw new CredwynError("DurationTooLong");
     const amount = big(args.amount);
-    if (amount <= 0n) throw new CredwynError("ExceedsLimit", id.did, "amount must be positive");
-    const dueAt = this.t() + args.duration_seconds;
+    if (amount <= 0n) throw new CredwynError("ExceedsLimit", "amount must be positive");
+    const now = this.t();
+    const dueAt = now + args.duration_seconds;
     const p = this.passportFor(id.did);
-    const limit = big(c.tier_limits[p.tier] ?? "0") + this.boostFor(sender, args.fixed_deposit_id, dueAt);
-    if (amount > limit) throw new CredwynError("ExceedsLimit", id.did);
-    if (amount > big(this.s.pool.cash)) throw new CredwynError("ExceedsLimit", id.did, "not enough liquidity in the pool");
+    const b = this.boost(sender, args.fixed_deposit_id, dueAt);
+    if (b.reason) throw new CredwynError(b.reason as "DepositNotOwned" | "DepositUnlocksTooEarly");
+    if (amount > big(c.tier_limits[p.tier] ?? "0") + b.boost) throw new CredwynError("ExceedsLimit");
+    if (amount > big(this.s.pool.liquidity)) throw new CredwynError("InsufficientLiquidity");
 
     const loan: Loan = {
-      loan_id: this.s.nextLoanId++, did: id.did, borrower: sender,
-      amount: amount.toString(), fee: bps(amount, c.fee_bps).toString(), due_at: dueAt, status: "open",
+      loan_id: this.s.nextLoanId++, did: id.did, borrower: sender, amount: amount.toString(),
+      fee: bps(amount, c.fee_bps).toString(), boost: b.boost.toString(), fixed_deposit_id: args.fixed_deposit_id ?? null,
+      tier: p.tier, opened_at: now, due_at: dueAt, default_at: dueAt + c.grace_seconds, status: "open",
+      on_time: null, closed_at: null, cleared_at: null,
     };
-    this.s.loans[id.did] = loan;
-    this.s.pool.cash = (big(this.s.pool.cash) - amount).toString();
-    this.s.pool.borrowed = (big(this.s.pool.borrowed) + amount).toString();
-    this.s.pool.openLoans += 1;
+    (this.s.loans[id.did] ??= []).push(loan);
+    this.s.pool.liquidity = (big(this.s.pool.liquidity) - amount).toString();
+    this.s.pool.outstanding = (big(this.s.pool.outstanding) + amount).toString();
+    this.s.pool.loansMade += 1;
     this.setBal(sender, this.bal(sender) + amount);
-    Object.assign(p, { loans_taken: p.loans_taken + 1, has_open_loan: true, updated_at: this.t() });
+    Object.assign(p, { loans_taken: p.loans_taken + 1, has_open_loan: true, updated_at: now });
     return this.tx();
   }
 
   async repay(sender: string): Promise<TxResult> {
     await this.wait();
     const id = this.s.meIds[sender];
-    if (!id) throw new CredwynError("NoMeId");
-    const loan = this.s.loans[id.did];
-    if (!loan || loan.status === "repaid") throw new CredwynError("Unauthorized", id.did, "no loan to repay");
+    if (!id) throw new CredwynError("NoMeId", `${sender} has no ME ID`);
+    const loan = this.current(id.did);
+    if (!loan) throw new CredwynError("NoOpenLoan");
     const owed = big(loan.amount) + big(loan.fee);
-    if (this.bal(sender) < owed) throw new CredwynError("Unauthorized", id.did, "balance is less than amount + fee");
+    if (this.bal(sender) < owed) throw new CredwynError("InsufficientRepayment", "wallet balance is less than amount + fee");
     this.setBal(sender, this.bal(sender) - owed);
+    const now = this.t();
     const p = this.passportFor(id.did);
-    const c = this.s.config;
     if (loan.status === "open") {
-      const onTime = this.t() <= loan.due_at;
-      this.s.pool.borrowed = (big(this.s.pool.borrowed) - big(loan.amount)).toString();
-      this.s.pool.openLoans -= 1;
+      const onTime = now <= loan.due_at;
+      this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString();
       Object.assign(p, onTime
-        ? { repaid_on_time: p.repaid_on_time + 1, tier: Math.min(p.tier + 1, c.tier_limits.length - 1) }
+        ? { repaid_on_time: p.repaid_on_time + 1, tier: Math.min(p.tier + 1, this.s.config.tier_limits.length - 1) }
         : { repaid_late: p.repaid_late + 1 });
+      Object.assign(loan, { status: "repaid", on_time: onTime, closed_at: now });
     } else {
-      // defaulted loan paid back: default cleared, back to tier 0 (the loss was already written off)
+      // repaying a defaulted loan: principal returns to liquidity, default cleared, tier back to 0
+      this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) - big(loan.amount)).toString();
       Object.assign(p, { open_default: false, tier: 0 });
+      Object.assign(loan, { status: "repaid", on_time: false, closed_at: now, cleared_at: now });
     }
-    this.s.pool.cash = (big(this.s.pool.cash) + owed).toString();
-    loan.status = "repaid";
-    Object.assign(p, { has_open_loan: false, updated_at: this.t() });
+    this.s.pool.liquidity = (big(this.s.pool.liquidity) + owed).toString();
+    this.s.pool.feesEarned = (big(this.s.pool.feesEarned) + big(loan.fee)).toString();
+    Object.assign(p, { has_open_loan: false, updated_at: now });
     return this.tx();
   }
 
@@ -295,12 +331,12 @@ export class MockClient implements CredwynClient {
     await this.wait();
     if (this.s.config.paused) throw new CredwynError("Paused");
     const a = big(amount);
-    if (a <= 0n || this.bal(sender) < a) throw new CredwynError("Unauthorized", undefined, "not enough MEC in this wallet");
+    if (a <= 0n || this.bal(sender) < a) throw new CredwynError("InvalidFunds", "send a positive amount of umec you hold");
     const total = big(this.s.pool.totalShares);
-    const assets = this.assets();
-    const minted = total === 0n || assets === 0n ? a : a * total / assets;
+    const value = this.totalValue();
+    const minted = total === 0n || value === 0n ? a : a * total / value;
     this.setBal(sender, this.bal(sender) - a);
-    this.s.pool.cash = (big(this.s.pool.cash) + a).toString();
+    this.s.pool.liquidity = (big(this.s.pool.liquidity) + a).toString();
     this.s.pool.totalShares = (total + minted).toString();
     this.s.shares[sender] = (big(this.s.shares[sender] ?? "0") + minted).toString();
     return this.tx();
@@ -310,52 +346,48 @@ export class MockClient implements CredwynClient {
     await this.wait();
     const sh = big(shares);
     const mine = big(this.s.shares[sender] ?? "0");
-    if (sh <= 0n || sh > mine) throw new CredwynError("Unauthorized", undefined, "you don't have that many shares");
+    if (sh <= 0n || sh > mine) throw new CredwynError("InsufficientShares");
     const total = big(this.s.pool.totalShares);
-    const value = sh * this.assets() / total;
-    if (value > big(this.s.pool.cash)) throw new CredwynError("Unauthorized", undefined, "that much is lent out right now; try a smaller amount");
+    const value = sh * this.totalValue() / total;
+    if (value > big(this.s.pool.liquidity)) throw new CredwynError("InsufficientLiquidity");
     this.s.shares[sender] = (mine - sh).toString();
     this.s.pool.totalShares = (total - sh).toString();
-    this.s.pool.cash = (big(this.s.pool.cash) - value).toString();
+    this.s.pool.liquidity = (big(this.s.pool.liquidity) - value).toString();
     this.setBal(sender, this.bal(sender) + value);
     return this.tx();
   }
 
   async markDefault(_sender: string, did: Did): Promise<TxResult> {
     await this.wait();
-    const loan = this.s.loans[did];
-    if (!loan || loan.status !== "open") throw new CredwynError("NotDue", did, "no open loan");
-    if (this.t() <= loan.due_at + this.s.config.grace_seconds) throw new CredwynError("NotDue", did);
+    const loan = this.current(did);
+    if (!loan || loan.status !== "open") throw new CredwynError("NoOpenLoan");
+    if (this.t() <= loan.default_at) throw new CredwynError("NotDue");
     loan.status = "defaulted";
-    this.s.pool.borrowed = (big(this.s.pool.borrowed) - big(loan.amount)).toString(); // written off
-    this.s.pool.openLoans -= 1;
-    this.s.pool.defaults += 1;
+    this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString(); // written off
+    this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) + big(loan.amount)).toString();
     const p = this.passportFor(did);
     Object.assign(p, { defaults: p.defaults + 1, open_default: true, has_open_loan: false, updated_at: this.t() });
     return this.tx();
   }
 
   // ---------- partner demo ----------
-  async isUnlocked(address: string): Promise<UnlockResponse> {
+  async isUnlocked(address: string): Promise<UnlockStatusResponse> {
     await this.wait();
     const id = this.s.meIds[address];
-    if (!id) return { unlocked: false, reason: "NoMeId" };
-    if (this.s.unlocked[id.did]) return { unlocked: true, reason: null };
-    const p = this.s.passports[id.did];
-    if (!p || p.tier < 1) return { unlocked: false, reason: "TierTooLow" };
-    if (p.open_default) return { unlocked: false, reason: "OpenDefault" };
-    return { unlocked: false, reason: null };
+    if (!id) return { did: null, unlocked: false, eligible: false, tier: 0, reason: "NoMeId" };
+    const p = this.s.passports[id.did] ?? this.emptyPassport(id.did);
+    const eligible = p.tier >= PARTNER_MIN_TIER && !p.open_default;
+    const reason = eligible ? null : p.open_default ? "PartnerLocked: open default" : `PartnerLocked: tier ${p.tier} is below ${PARTNER_MIN_TIER}`;
+    return { did: id.did, unlocked: !!this.s.unlocked[id.did], eligible, tier: p.tier, reason };
   }
 
   async unlock(sender: string): Promise<TxResult> {
     await this.wait();
     const id = this.s.meIds[sender];
-    if (!id) throw new CredwynError("NoMeId");
-    const p = this.s.passports[id.did];
-    if (!p || p.tier < 1 || p.open_default) throw new CredwynError("Unauthorized", id.did, "needs tier 1 and no open default");
+    if (!id) throw new CredwynError("NoMeId", `${sender} has no ME ID`);
+    const p = this.s.passports[id.did] ?? this.emptyPassport(id.did);
+    if (p.tier < PARTNER_MIN_TIER || p.open_default) throw new CredwynError("PartnerLocked", "needs tier 1 or above and no open default");
     this.s.unlocked[id.did] = true;
     return this.tx();
   }
 }
-
-export type { MockState };
