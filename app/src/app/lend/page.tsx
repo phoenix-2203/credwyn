@@ -1,0 +1,110 @@
+"use client";
+import { useMemo, useState } from "react";
+import { parseMec } from "@credwyn/client";
+import { useRead, useSession } from "@/lib/session";
+import { mec } from "@/lib/format";
+import { ConnectPrompt, Notice, useTx } from "@/components/common";
+
+export default function LendPage() {
+  const { address, client } = useSession();
+  const { run, pending, toast } = useTx();
+  const [mode, setMode] = useState<"deposit" | "withdraw">("deposit");
+  const [text, setText] = useState("");
+
+  const [data] = useRead(async s => {
+    const pool = await s.client.pool();
+    if (!s.address) return { pool, me: null, balance: "0" };
+    const [me, balance] = await Promise.all([s.client.lender(s.address), s.client.balance(s.address)]);
+    return { pool, me, balance };
+  });
+
+  const parsed = useMemo(() => {
+    if (!text.trim()) return { umec: null, error: null };
+    try { return { umec: parseMec(text), error: null }; } catch (e) { return { umec: null, error: (e as Error).message }; }
+  }, [text]);
+
+  if (!data) return <main className="screen" aria-busy="true"><h1>Lend</h1></main>;
+  const { pool, me, balance } = data;
+
+  // withdraw is in shares; convert the MEC amount at the current share value (rounded down)
+  const totalValue = BigInt(pool.total_value), totalShares = BigInt(pool.total_shares);
+  const sharesFor = (umec: string) => (totalValue === 0n ? 0n : BigInt(umec) * totalShares / totalValue);
+  const cap = mode === "deposit" ? BigInt(balance) : BigInt(me?.value ?? "0");
+  const over = parsed.umec !== null && BigInt(parsed.umec) > cap;
+  const ready = parsed.umec !== null && BigInt(parsed.umec) > 0n && !over;
+
+  const submit = async () => {
+    if (!address || !parsed.umec) return;
+    const ok = mode === "deposit"
+      ? await run(() => client.deposit(address, parsed.umec!), `Deposited ${mec(parsed.umec!)}.`)
+      : await run(() => client.withdraw(address, sharesFor(parsed.umec!).toString()), `Withdrew ${mec(parsed.umec!)}.`);
+    if (ok) setText("");
+  };
+
+  return (
+    <main className="screen">
+      <div>
+        <h1>Lend</h1>
+        <p className="lede">
+          Put MEC in the pool and earn the fees borrowers pay. Limits start small and grow only with on-time repayment,
+          and one ME ID can hold one loan, so a defaulter can't come back with a new wallet.
+        </p>
+      </div>
+
+      <section className="panel" aria-labelledby="pool-title">
+        <h2 id="pool-title">The pool</h2>
+        <dl className="pool-figures">
+          <div><dt>Total value</dt><dd>{mec(pool.total_value, 2)}</dd></div>
+          <div><dt>Available now</dt><dd>{mec(pool.liquidity, 2)}</dd></div>
+          <div><dt>Lent out</dt><dd>{mec(pool.outstanding, 2)}</dd></div>
+          <div><dt>Fees earned</dt><dd>{mec(pool.fees_earned, 2)}</dd></div>
+          <div><dt>Loans made</dt><dd>{pool.loans_made}</dd></div>
+          <div><dt>Written off</dt><dd>{mec(pool.defaulted_principal, 2)}</dd></div>
+        </dl>
+        <p className="muted">
+          {pool.open_loans} open {pool.open_loans === 1 ? "loan" : "loans"}, {pool.open_defaults} unpaid {pool.open_defaults === 1 ? "default" : "defaults"}.
+          Unpaid defaults are written off; if the borrower repays later, the money comes back to the pool.
+        </p>
+      </section>
+
+      {!address ? <ConnectPrompt what="lend from it" /> : (
+        <section className="panel" aria-labelledby="mine-title">
+          <h2 id="mine-title">Your share</h2>
+          <dl className="rows">
+            <div><dt>Worth now</dt><dd>{mec(me?.value ?? "0")}</dd></div>
+            <div><dt>In this wallet</dt><dd>{mec(balance)}</dd></div>
+          </dl>
+          <div className="split" role="tablist" aria-label="Deposit or withdraw">
+            {(["deposit", "withdraw"] as const).map(m => (
+              <button key={m} role="tab" aria-selected={mode === m} className={`btn${mode === m ? "" : " secondary"}`}
+                onClick={() => { setMode(m); setText(""); }}>
+                {m === "deposit" ? "Deposit" : "Withdraw"}
+              </button>
+            ))}
+          </div>
+          <form className="field" onSubmit={e => { e.preventDefault(); submit(); }} noValidate>
+            <label htmlFor="lend-amount">{mode === "deposit" ? "Amount to deposit" : "Amount to withdraw"}</label>
+            <div className="amount">
+              <input id="lend-amount" inputMode="decimal" autoComplete="off" placeholder="0" value={text}
+                onChange={e => setText(e.target.value)} aria-invalid={!!parsed.error || over} aria-describedby="lend-hint" />
+              <span>MEC</span>
+            </div>
+            <span id="lend-hint" className="hint" role={parsed.error || over ? "alert" : undefined}>
+              {parsed.error ?? (over ? (mode === "deposit" ? `This wallet holds ${mec(balance)}.` : `Your share is worth ${mec(me?.value ?? "0")}.`) : "")}
+            </span>
+            {mode === "withdraw" && BigInt(me?.value ?? "0") > 0n && (
+              <button type="button" className="btn quiet" onClick={() => setText((Number(BigInt(me!.value)) / 1e8).toString())}>Withdraw all</button>
+            )}
+            {mode === "withdraw" && ready && BigInt(parsed.umec!) > BigInt(pool.liquidity) && (
+              <Notice tone="warn">Only {mec(pool.liquidity)} is available right now; the rest is lent out.</Notice>
+            )}
+            <button className="btn" type="submit" disabled={pending || !ready}>
+              {ready ? `${mode === "deposit" ? "Deposit" : "Withdraw"} ${mec(parsed.umec!)}` : mode === "deposit" ? "Deposit" : "Withdraw"}
+            </button>
+          </form>
+        </section>
+      )}
+      {toast}
+    </main>
+  );
+}
