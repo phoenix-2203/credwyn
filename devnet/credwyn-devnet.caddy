@@ -1,0 +1,14 @@
+# Credwyn devnet sites for the VPS's existing Caddy (systemd caddy.service).
+# setup.sh copies this to /etc/caddy/credwyn-devnet.caddy and adds one `import` line to /etc/caddy/Caddyfile.
+# Caddy fills {$DEVNET_DOMAIN} from its environment; setup.sh writes the real domain in instead.
+# CORS is already set by the node (cors_allowed_origins = ["*"]), so no headers here.
+
+# CometBFT RPC (CosmJS connects here; /websocket works too)
+rpc.credwyn.{$DEVNET_DOMAIN} {
+	reverse_proxy 127.0.0.1:36657
+}
+
+# REST / LCD
+api.credwyn.{$DEVNET_DOMAIN} {
+	reverse_proxy 127.0.0.1:1318
+}
