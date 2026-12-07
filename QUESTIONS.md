@@ -20,6 +20,16 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q08 · What does the partner demo "unlock" in the story?
+- Raised: 2026-12-08 · investorquab (C6) · BOTH
+- Status: open
+- Context: `credwyn-partner-demo` works (tier ≥ 1 and no open default → `unlock`), but it unlocks an abstract flag. For
+  judges it should read as a real second app using the same record.
+- Options: A) "verified member" badge in a community app. B) a bigger allowance in a second pool / rent deposit waiver.
+  C) a MECircle-style perk, if that team agrees (DECISIONS stretch item).
+- Answer:
+- Follow-up: wording in the app (P5/P6) and the video script (P10); no contract change needed.
+
 ### Q07 · Should withdrawing the boost deposit early cost the borrower anything?
 - Raised: 2026-12-08 · investorquab (C5) · BOTH
 - Status: open
