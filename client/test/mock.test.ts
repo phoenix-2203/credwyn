@@ -41,6 +41,21 @@ test("limit: tier limit, boost from a deposit that outlasts the loan, and refusa
   assert.equal((await c.limit(addr("bayo"), { fixed_deposit_id: 11 })).boost_reason, "DepositNotOwned");
 });
 
+test("boost is capped at the base limit (interface v1.1)", async () => {
+  const c = mk();
+  const ada = addr("ada");
+  // after a default is cleared Ada is at tier 0 (2 MEC); her 40 MEC deposit would add 10, capped to 2
+  await c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY });
+  c.advanceTime(3 * DAY);
+  await c.markDefault(addr("bayo"), "1000000000101");
+  await c.repay(ada);
+  const l = await c.limit(ada, { fixed_deposit_id: 11 });
+  assert.equal(formatMec(l.base_limit), "2");
+  assert.equal(formatMec(l.boost), "2");
+  assert.equal(formatMec(l.total_limit), "4");
+  await rejects(c.borrow(ada, { amount: parseMec("4.01"), duration_seconds: DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
+});
+
 test("borrow: limit, duration and deposit rules", async () => {
   const c = mk();
   await rejects(c.borrow(addr("bayo"), { amount: parseMec("3"), duration_seconds: 7 * DAY }), "ExceedsLimit");
