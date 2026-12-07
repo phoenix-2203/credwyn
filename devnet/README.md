@@ -1,15 +1,17 @@
 # devnet/ — shared Credwyn dev chain (P3)
 
-A single-node ME Hub chain on Abayomi's VPS, with HTTPS in front, so both lanes can deploy and test
-without the public testnet. It's built from MetaEarth's own private-network image
-(`openmetaearth/me-hub`, `docker/`), pinned to commit **1e9eff8** (wasmd v0.43.0, wasmvm v1.4.1, Cosmos SDK 0.47).
+A single-node ME Hub chain on Abayomi's VPS, served over HTTPS by the VPS's existing Caddy, so both lanes
+can deploy and test without the public testnet. It runs MetaEarth's own private-network image
+(`openmetaearth/me-hub`, `docker/Dockerfile`) at commit **1e9eff8** (wasmd v0.43.0, wasmvm v1.4.1,
+Cosmos SDK 0.47). GitHub Actions builds that image (`.github/workflows/devnet-image.yml`) and publishes it to
+`ghcr.io/phoenix-2203/credwyn-devnet:1e9eff8`; the VPS only pulls it, because the build needs 10+ GB of disk.
 
 ## Endpoints
 
 | | URL |
 |---|---|
-| RPC (CosmJS) | `https://rpc.<DEVNET_DOMAIN>` — _fill in once live_ |
-| REST / LCD | `https://api.<DEVNET_DOMAIN>` — _fill in once live_ |
+| RPC (CosmJS) | `https://rpc.credwyn.104-251-218-80.sslip.io` |
+| REST / LCD | `https://api.credwyn.104-251-218-80.sslip.io` |
 | Chain ID | `mechain_2404-1` (public testnet is `mechain_400-1`) |
 | Denom | `umec`; 1 MEC = 10^8 umec (genesis denom metadata, exponent 8) |
 
@@ -36,22 +38,23 @@ can be reset in a minute, but don't treat devnet state as precious.
 
 ## Set up (on the VPS)
 
-Needs Ubuntu 22.04/24.04 on x86_64, 4 GB+ RAM (or swap), 15 GB disk, and ports 80/443 open.
+Needs Docker, the systemd `caddy.service` already serving ports 80/443, about 2 GB free disk, and the image
+published by the `devnet-image` workflow (public package on GHCR).
 
 ```bash
 git clone https://github.com/phoenix-2203/credwyn.git && cd credwyn
 cp devnet/devnet.env.example devnet/devnet.env
-nano devnet/devnet.env        # set DEVNET_DOMAIN and ACME_EMAIL
-bash devnet/setup.sh          # installs Docker if needed, builds the node image, starts everything
+nano devnet/devnet.env        # set DEVNET_DOMAIN, e.g. 104-251-218-80.sslip.io
+bash devnet/setup.sh
 ```
 
-No domain? Use `DEVNET_DOMAIN=<ip-with-dashes>.sslip.io` (for example `203-0-113-5.sslip.io`).
-`rpc.` and `api.` subdomains of it resolve to the VPS automatically.
+`setup.sh` pulls the image, starts the node on `127.0.0.1:36657` (RPC) and `127.0.0.1:1318` (REST), writes
+`/etc/caddy/credwyn-devnet.caddy` and adds one `import` line to `/etc/caddy/Caddyfile`. It backs up the
+Caddyfile first, validates the result and restores the backup if validation fails, so other sites on the
+same Caddy are left as they were. The `credwyn.` prefix keeps the names clear of other sites on the VPS.
 
-Low on memory? Add swap before building:
-```bash
-sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
-```
+To rebuild the image for another me-hub commit: Actions → devnet-image → Run workflow, then update
+`DEVNET_IMAGE` in `devnet.env`.
 
 ## Check it (from anywhere)
 
@@ -59,6 +62,9 @@ sudo fallocate -l 4G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapf
 bash devnet/check.sh <DEVNET_DOMAIN>
 ```
 Expects three OK lines: RPC (with chain ID and height), REST, and CORS.
+
+To remove the devnet from Caddy: delete the `import /etc/caddy/credwyn-devnet.caddy` line from
+`/etc/caddy/Caddyfile`, then `systemctl reload caddy`.
 
 ## Day to day (on the VPS, from the repo root)
 
