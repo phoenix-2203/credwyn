@@ -14,10 +14,11 @@ _Last updated: 2026-12-08 (night)_
 
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
-- Issue #10 (devnet can't approve KYC: no experience_region in genesis), my lane
+- Issue #10 fix (PR open): devnet bootstraps an experience region + deposit terms; tested on a fresh chain
+  (KYC approve, fixed deposit, restarts). Live once the VPS devnet is reset (`devnet/README.md`).
 
 ## Next
-- Fix issue #10 in the devnet image so KYC'd test ME IDs and fixed deposits work (unblocks P8)
+- Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
 - P6 landing page + judge mode (due Dec 11)
 - P7 real client once contracts are deployed (C7)
 
@@ -38,3 +39,6 @@ _Last updated: 2026-12-08 (night)_
 - Wallet spike: ME ID lookup "not found" comes back as HTTP 500 with did code 111. ME's own SDK binds the
   ETH-derived address as an ME ID *sub-account* of the Cosmos-derived one, so please check in C1 whether
   `/metaearth.did.Query/Did` resolves a sub-account address to the same ME ID.
+- Issue #10: fixed in `devnet/image/` (experience region via `create-experience-node` signed by global_dao,
+  fixed-deposit terms 1/7/30/90 days for me_earth). Once the VPS devnet is reset, `kyc approve` and
+  `deposit-fixed` work there. The reset wipes devnet state, so redeploy afterwards.
