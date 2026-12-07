@@ -1,0 +1,47 @@
+# Credwyn shared dev chain: one ME Hub node + Caddy for HTTPS.
+# Started by setup.sh; settings come from devnet.env.
+name: credwyn-devnet
+
+services:
+  chain:
+    image: me-hub/private-net:${ME_HUB_COMMIT}
+    environment:
+      - CHAIN_ID=${CHAIN_ID}
+      - MONIKER_NAME=credwyn-devnet
+      - KEY_NAME=global_dao
+      - TZ=UTC
+    # Only reachable from the VPS itself; the internet goes through Caddy.
+    ports:
+      - "127.0.0.1:36657:36657"  # CometBFT RPC
+      - "127.0.0.1:1318:1318"    # REST (LCD)
+    volumes:
+      - chain-data:/root/.mechain
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "med", "status"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  caddy:
+    image: caddy:2
+    environment:
+      - DEVNET_DOMAIN=${DEVNET_DOMAIN}
+      - ACME_EMAIL=${ACME_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - chain
+    restart: unless-stopped
+
+volumes:
+  chain-data:
+  caddy-data:
+  caddy-config:

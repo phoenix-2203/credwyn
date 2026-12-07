@@ -1,0 +1,15 @@
+# HTTPS front for the dev chain. Caddy gets Let's Encrypt certificates itself.
+# CORS is already enabled by the node (cors_allowed_origins = ["*"]), so no headers here.
+{
+	email {$ACME_EMAIL}
+}
+
+# CometBFT RPC (CosmJS connects here; /websocket works too)
+rpc.{$DEVNET_DOMAIN} {
+	reverse_proxy chain:36657
+}
+
+# REST / LCD
+api.{$DEVNET_DOMAIN} {
+	reverse_proxy chain:1318
+}
