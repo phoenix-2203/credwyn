@@ -22,6 +22,24 @@ jobs:
         if: hashFiles('scripts/deploy/schema.sh') != ''
         run: bash scripts/deploy/schema.sh && git diff --exit-code schema/
 
+  wasm:
+    # The chain (wasmvm 1.4.1) only accepts wasm built with Rust <= 1.81 (QUESTIONS.md P00, P06).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('scripts/deploy/build.sh') != ''
+        uses: dtolnay/rust-toolchain@1.81.0
+        with: { targets: wasm32-unknown-unknown }
+      - if: hashFiles('scripts/deploy/build.sh') != ''
+        run: bash scripts/deploy/build.sh
+      - if: hashFiles('scripts/deploy/package.json') != ''
+        uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: deploy script parses
+        if: hashFiles('scripts/deploy/package.json') != ''
+        working-directory: scripts/deploy
+        run: npm ci && node --check deploy.mjs
+
   app:
     runs-on: ubuntu-latest
     steps:
