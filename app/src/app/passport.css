@@ -110,3 +110,36 @@
 .pool-figures dt { font-size: 14px; color: var(--ink-soft); }
 .pool-figures dd { margin: 0; font-family: var(--display); font-size: 21px; font-weight: 650; }
 .split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* ---------- landing ---------- */
+.landing { gap: 32px; }
+.hero { display: grid; gap: 18px; padding-top: 8px; }
+.hero h1 { font-size: 38px; line-height: 1.05; letter-spacing: -0.025em; }
+.hero-book { border-radius: var(--r-book); background: var(--page); border: 1px solid var(--rule); overflow: hidden; }
+.hero-cover {
+  background: var(--cover); color: #e6f1ee; padding: 14px 18px; display: flex; justify-content: space-between; align-items: baseline;
+  background-image: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 9px);
+}
+.hero-cover b { font-family: var(--display); font-size: 22px; color: #fff; }
+.hero-stamps { padding: 18px 14px 20px; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hero-stamps .stamp { padding: 8px 4px; }
+.cta-row { display: grid; gap: 10px; }
+.how { display: grid; gap: 12px; }
+.steps { margin: 0; padding: 0; list-style: none; counter-reset: s; display: grid; gap: 12px; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 36px 1fr; gap: 0 12px; }
+.steps li::before {
+  content: counter(s); grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  border: 2px solid var(--cover); color: var(--cover); font-family: var(--display); font-weight: 700;
+}
+
+/* ---------- judge ---------- */
+.judge-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: j; }
+.judge-steps li { counter-increment: j; border: 1px solid var(--rule); background: var(--page); border-radius: var(--r-md); padding: 16px; display: grid; gap: 6px; }
+.judge-steps h2 { font-size: 19px; }
+.judge-steps h2::before { content: counter(j) ". "; color: var(--cover); }
+.judge-steps .btn { margin-top: 6px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: var(--r-md); background: var(--page); }
+.ledger { border-collapse: collapse; width: 100%; font-size: 15px; }
+.ledger th, .ledger td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.ledger thead th { color: var(--ink-soft); font-weight: 700; }
+.ledger tbody tr:last-child > * { border-bottom: none; }

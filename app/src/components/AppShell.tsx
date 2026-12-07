@@ -10,6 +10,7 @@ const TABS = [
   { href: "/passport", label: "Passport" },
   { href: "/borrow", label: "Borrow" },
   { href: "/lend", label: "Lend" },
+  { href: "/judge", label: "Judge" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -20,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="shell">
       <header className="topbar">
-        <Link href="/passport" className="wordmark">Cred<span>wyn</span></Link>
+        <Link href="/" className="wordmark">Cred<span>wyn</span></Link>
         <button className={`wallet-btn${address ? "" : " off"}`} onClick={() => setWalletOpen(true)} aria-haspopup="dialog">
           <span className="dot" aria-hidden="true" />
           {identity ? identity.name : address ? `${address.slice(0, 8)}…` : "Connect wallet"}
