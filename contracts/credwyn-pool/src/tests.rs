@@ -16,8 +16,10 @@ use credwyn_types::pool::{
 };
 use credwyn_types::CredwynError;
 use cw_multi_test::{App, AppBuilder, ContractWrapper, Executor, Stargate};
-use me_query::testing::{answer_did_query, mock_did};
-use me_query::{DidInfo, DID_QUERY_PATH};
+use me_query::testing::{
+    answer_did_query, answer_fixed_deposit_query, mock_did, mock_fixed_deposit,
+};
+use me_query::{DidInfo, FixedDeposit, DID_QUERY_PATH, FIXED_DEPOSIT_QUERY_PATH};
 
 const MEC: u128 = 100_000_000;
 const DAY: u64 = 86_400;
@@ -30,8 +32,11 @@ const BOB_DID: &str = "0000000000101";
 const CAROL_KYC1: &str = "me1carol";
 const NO_ME_ID: &str = "me1secondwallet";
 
-/// Answers `Query/Did` from a shared table, so tests can change ME IDs mid-test.
-struct DidStargate(Rc<RefCell<HashMap<String, DidInfo>>>);
+type Dids = Rc<RefCell<HashMap<String, DidInfo>>>;
+type Deposits = Rc<RefCell<HashMap<u64, FixedDeposit>>>;
+
+/// Answers `Query/Did` and `Query/FixedDeposit` from shared tables, so tests can change them mid-test.
+struct DidStargate(Dids, Deposits);
 
 impl Stargate for DidStargate {
     fn query(
@@ -43,8 +48,13 @@ impl Stargate for DidStargate {
         path: String,
         data: Binary,
     ) -> AnyResult<Binary> {
-        anyhow::ensure!(path == DID_QUERY_PATH, "unexpected stargate query {path}");
-        answer_did_query(&self.0.borrow(), &data).map_err(anyhow::Error::msg)
+        match path.as_str() {
+            DID_QUERY_PATH => answer_did_query(&self.0.borrow(), &data).map_err(anyhow::Error::msg),
+            FIXED_DEPOSIT_QUERY_PATH => {
+                answer_fixed_deposit_query(&self.1.borrow(), &data).map_err(anyhow::Error::msg)
+            }
+            _ => anyhow::bail!("unexpected stargate query {path}"),
+        }
     }
 }
 
@@ -63,7 +73,8 @@ type TestApp = App<
 
 struct Suite {
     app: TestApp,
-    dids: Rc<RefCell<HashMap<String, DidInfo>>>,
+    dids: Dids,
+    deposits: Deposits,
     passport: Addr,
     pool: Addr,
     pool_code: u64,
@@ -91,7 +102,8 @@ fn pool_init(passport: &Addr) -> InstantiateMsg {
 
 impl Suite {
     fn new() -> Self {
-        let dids = Rc::new(RefCell::new(HashMap::new()));
+        let dids: Dids = Rc::new(RefCell::new(HashMap::new()));
+        let deposits: Deposits = Rc::new(RefCell::new(HashMap::new()));
         for d in [
             mock_did(ALICE, ALICE_DID, 2),
             mock_did(BOB, BOB_DID, 3),
@@ -100,7 +112,7 @@ impl Suite {
             dids.borrow_mut().insert(d.address.clone(), d);
         }
         let mut app = AppBuilder::new()
-            .with_stargate(DidStargate(dids.clone()))
+            .with_stargate(DidStargate(dids.clone(), deposits.clone()))
             .build(|router, _, storage| {
                 for (who, amount) in [
                     (LENDER, 1_000 * MEC),
@@ -168,6 +180,7 @@ impl Suite {
         Suite {
             app,
             dids,
+            deposits,
             passport,
             pool,
             pool_code,
@@ -792,4 +805,183 @@ fn config_is_validated() {
         .instantiate_contract(s.pool_code, Addr::unchecked(ADMIN), &bad, &[], "bad", None)
         .unwrap_err();
     assert_eq!(code_of(&err), "InvalidConfig");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Savings boost (C5)
+// ---------------------------------------------------------------------------------------------
+
+impl Suite {
+    fn now(&self) -> u64 {
+        self.app.block_info().time.seconds()
+    }
+
+    fn add_deposit(&mut self, id: u64, owner: &str, principal: u128, ends_in: u64) {
+        let end = self.now() + ends_in;
+        self.deposits
+            .borrow_mut()
+            .insert(id, mock_fixed_deposit(owner, principal, end));
+    }
+
+    fn borrow_boosted(
+        &mut self,
+        who: &str,
+        amount: u128,
+        duration: u64,
+        id: u64,
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            who,
+            &ExecuteMsg::Borrow {
+                amount: Uint128::new(amount),
+                duration_seconds: duration,
+                fixed_deposit_id: Some(id),
+            },
+            &[],
+        )
+    }
+
+    fn limit_with(&self, who: &str, id: u64, duration: Option<u64>) -> LimitResponse {
+        self.q(&QueryMsg::Limit {
+            address: who.into(),
+            fixed_deposit_id: Some(id),
+            duration_seconds: duration,
+        })
+    }
+}
+
+#[test]
+fn boost_raises_the_limit_by_a_share_of_the_deposit() {
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
+    let l = s.limit_with(ALICE, 7, Some(DAY));
+    assert_eq!(
+        (l.base_limit, l.boost, l.total_limit),
+        (
+            Uint128::new(2 * MEC),
+            Uint128::new(MEC),
+            Uint128::new(3 * MEC)
+        )
+    );
+    assert_eq!(l.boost_reason, None);
+
+    assert_eq!(
+        s.borrow_boosted(ALICE, 3 * MEC + 1, DAY, 7).unwrap_err(),
+        "ExceedsLimit"
+    );
+    let res = s.borrow_boosted(ALICE, 3 * MEC, DAY, 7).unwrap();
+    assert_eq!(wasm_attr(&res, "borrow", "boost"), MEC.to_string());
+    let loan = s.loan(ALICE_DID).unwrap();
+    assert_eq!(
+        (loan.boost, loan.fixed_deposit_id),
+        (Uint128::new(MEC), Some(7))
+    );
+}
+
+#[test]
+fn boost_is_capped_at_the_base_limit() {
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 1_000 * MEC, 60 * DAY);
+    let l = s.limit_with(ALICE, 7, Some(DAY));
+    assert_eq!(
+        (l.boost, l.total_limit),
+        (Uint128::new(2 * MEC), Uint128::new(4 * MEC)),
+        "Q01: boost <= base limit"
+    );
+}
+
+#[test]
+fn boost_needs_the_borrowers_own_deposit() {
+    let mut s = Suite::funded();
+    s.add_deposit(8, BOB, 4 * MEC, 60 * DAY);
+    // ME answers by id whatever address is asked (spike C1-4), so the pool must check the owner.
+    assert_eq!(
+        s.borrow_boosted(ALICE, MEC, DAY, 8).unwrap_err(),
+        "DepositNotOwned"
+    );
+    assert_eq!(
+        s.borrow_boosted(ALICE, MEC, DAY, 99).unwrap_err(),
+        "DepositNotOwned"
+    );
+    let l = s.limit_with(ALICE, 8, Some(DAY));
+    assert!(
+        l.eligible,
+        "a bad deposit doesn't make the borrower ineligible"
+    );
+    assert_eq!(
+        (l.boost, l.boost_reason.as_deref()),
+        (Uint128::zero(), Some("DepositNotOwned"))
+    );
+    assert_eq!(l.total_limit, Uint128::new(2 * MEC));
+
+    let mut other_denom = mock_fixed_deposit(ALICE, 4 * MEC, s.now() + 60 * DAY);
+    other_denom.principal.denom = "uatom".into();
+    s.deposits.borrow_mut().insert(9, other_denom);
+    assert_eq!(
+        s.borrow_boosted(ALICE, MEC, DAY, 9).unwrap_err(),
+        "DepositNotOwned"
+    );
+}
+
+#[test]
+fn boost_deposit_must_outlast_the_loan() {
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 4 * MEC, 10 * DAY);
+    assert_eq!(
+        s.borrow_boosted(ALICE, MEC, 10 * DAY, 7).unwrap_err(),
+        "DepositUnlocksTooEarly"
+    );
+    // `limit` judges by the duration asked, defaulting to the longest loan (30 days).
+    assert_eq!(
+        s.limit_with(ALICE, 7, None).boost_reason.as_deref(),
+        Some("DepositUnlocksTooEarly")
+    );
+    assert_eq!(
+        s.limit_with(ALICE, 7, Some(9 * DAY)).boost,
+        Uint128::new(MEC)
+    );
+    s.borrow_boosted(ALICE, 3 * MEC, 9 * DAY, 7).unwrap();
+}
+
+#[test]
+fn repay_reports_whether_the_deposit_was_kept() {
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
+    s.borrow_boosted(ALICE, 3 * MEC, DAY, 7).unwrap();
+    let res = s.repay(ALICE, 3 * MEC + fee(3 * MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "true");
+
+    // Withdrawn early (ME allows it): the repay still works and still climbs, but the history shows it.
+    s.borrow_boosted(ALICE, 6 * MEC, DAY, 7).unwrap();
+    s.deposits.borrow_mut().remove(&7);
+    let res = s.repay(ALICE, 6 * MEC + fee(6 * MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "false");
+    assert_eq!(s.passport(ALICE_DID).tier, 2);
+
+    // Unboosted loans don't carry the attribute.
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    let res = s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "");
+}
+
+#[test]
+fn boost_off_when_boost_bps_is_zero() {
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
+    let off = ExecuteMsg::UpdateConfig {
+        admin: None,
+        min_kyc_level: None,
+        tier_limits: None,
+        fee_bps: None,
+        grace_seconds: None,
+        min_duration_seconds: None,
+        max_duration_seconds: None,
+        boost_bps: Some(0),
+    };
+    s.exec(ADMIN, &off, &[]).unwrap();
+    assert_eq!(s.limit_with(ALICE, 7, Some(DAY)).boost, Uint128::zero());
+    assert_eq!(
+        s.borrow_boosted(ALICE, 2 * MEC + 1, DAY, 7).unwrap_err(),
+        "ExceedsLimit"
+    );
 }
