@@ -15,13 +15,16 @@ _Last updated: 2026-12-07_
 - C4 credwyn-pool core (branch `chain/C4-pool-core`, stacked on C3): deposit/withdraw with shares, borrow within tier
   limit, repay (on time → tier up, late → same), mark_default after grace, the way back, pause, config checks.
   16 multi-test cases with the Passport; end-to-end run on a local devnet.
+- C5 savings boost (branch `chain/C5-savings-boost`): deposit must be the borrower's, umec, ending after the due
+  date; boost = 25% capped at base limit; re-checked at repay (`deposit_kept`, interface v1.1.0, additive).
+  6 new tests (22 pool tests); devnet: missing deposit → `DepositNotOwned`.
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and the C4 PR.
+- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4) and the C5 PR (also labelled `interface`: v1.1.0).
 
 ## Next
-- C5 savings boost (capped at base limit, Q01) + C6 partner demo, due Dec 12
+- C6 partner demo (due Dec 12), then C7 deploy scripts (Dec 13)
 - Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
