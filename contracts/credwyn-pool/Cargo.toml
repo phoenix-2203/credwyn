@@ -1,0 +1,29 @@
+[package]
+name = "credwyn-pool"
+description = "Credwyn lending pool: lenders deposit umec for shares; ME ID holders borrow within their Passport tier"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+library = []
+
+[dependencies]
+cosmwasm-std.workspace = true
+cosmwasm-schema.workspace = true
+cw-storage-plus.workspace = true
+cw2.workspace = true
+credwyn-types.workspace = true
+me-query = { path = "../me-query" }
+
+[dev-dependencies]
+cw-multi-test.workspace = true
+anyhow = "1"
+serde.workspace = true
+me-query = { path = "../me-query", features = ["testing"] }
+credwyn-passport = { path = "../credwyn-passport", features = ["library"] }
