@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+- 2026-12-08 · investorquab · **Tier limits 2 / 4 / 7 / 10 MEC (QUESTIONS.md Q02, issue #5).** Lowered the top tier from 25 MEC.
+  On the P2 simulation it was the only tested set whose simulated loss stayed below the 2% fee. Simulated, internal only.
+- 2026-12-08 · investorquab · **Judge mode = a second pool on the same Passport (QUESTIONS.md Q04).** Same pool code with
+  judge-mode durations (60 s – 600 s, 120 s grace), listed as `judge_pool` in `deployments/<network>.json`.
 - 2026-12-07 · investorquab · **Savings boost stays, as a signal (QUESTIONS.md Q01).** Fixed deposits can be withdrawn early, so the
   boost is not collateral. C5 caps the boost at the borrower's base limit and re-checks the deposit at repay; submission text
   calls it a signal of commitment, never security.
