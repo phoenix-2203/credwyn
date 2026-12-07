@@ -1,0 +1,138 @@
+"use client";
+// Judge mode (P6): see every demo passport without connecting, and walk through each rule in a minute.
+// On the mock, each step sets up the wallet (and the clock where needed) and opens the right screen.
+// With real contracts (P7) the same page lists the seeded testnet ME IDs with explorer links.
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { parseMec, type DemoIdentity, type MockClient } from "@credwyn/client";
+import { useRead, useSession } from "@/lib/session";
+import { explain } from "@/lib/messages";
+
+type Step = {
+  title: string;
+  what: string;
+  look: string;
+  wallet: string;
+  go: string;
+  setup?: (m: MockClient, id: (k: string) => DemoIdentity) => Promise<void>;
+};
+
+const ensureAdaLoan = async (m: MockClient, id: (k: string) => DemoIdentity) => {
+  const loan = await m.loan("1000000000101");
+  if (!loan || loan.status === "repaid") await m.borrow(id("ada").address, { amount: parseMec("2"), duration_seconds: 7 * 86_400 });
+};
+
+const STEPS: Step[] = [
+  { title: "A good record", what: "Ada has repaid three loans, two on time.", look: "Her tier, the ladder, and a stamp for every loan.", wallet: "ada", go: "/passport" },
+  { title: "Borrow with savings", what: "Ada's 40 MEC fixed deposit raises her limit while it stays locked.", look: "Pick the deposit and watch the limit change. Try the 8 MEC one with a 30-day loan.", wallet: "ada", go: "/borrow" },
+  { title: "A second wallet is refused", what: "Ada borrows 2 MEC, then switches to another wallet tied to the same ME ID.", look: "The second wallet sees her loan and can repay it, but can't open another.", wallet: "ada2", go: "/borrow", setup: ensureAdaLoan },
+  {
+    title: "Miss the deadline", what: "Time moves past Ada's due date and the one-day grace period.", look: "Anyone can now mark the loan as defaulted. Do it, then open Passport.", wallet: "ada", go: "/borrow",
+    setup: async (m, id) => {
+      await ensureAdaLoan(m, id);
+      const loan = await m.loan("1000000000101");
+      const now = await m.now();
+      if (loan && loan.status === "open" && now <= loan.default_at) m.advanceTime(loan.default_at - now + 3_600);
+    },
+  },
+  { title: "The way back", what: "Efe has an unpaid default from last month.", look: "Repay it: the default clears and she restarts at tier 0, with the default still on her record.", wallet: "efe", go: "/borrow" },
+  { title: "One record, every ME app", what: "A partner app reads the passport to unlock its features.", look: "Ada can unlock it at tier 1 or above; Efe can't while her default is open.", wallet: "ada", go: "/passport" },
+];
+
+export default function JudgePage() {
+  const { mock, connect } = useSession();
+  const router = useRouter();
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [people] = useRead(async s => {
+    const list = s.mock?.identities ?? [];
+    return Promise.all(list.map(async d => {
+      const meId = await s.client.meId(d.address);
+      const p = meId ? await s.client.passport(meId.did) : null;
+      return { d, meId, p };
+    }));
+  });
+
+  const idOf = (k: string) => mock!.identities.find(i => i.key === k)!;
+
+  const run = async (i: number, step: Step) => {
+    if (!mock) return;
+    setBusy(i); setError(null);
+    try {
+      if (step.setup) await step.setup(mock, idOf);
+      connect(idOf(step.wallet).address);
+      router.push(step.go);
+    } catch (e) {
+      setError(explain(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  return (
+    <main className="screen">
+      <div>
+        <h1>Try it as a judge</h1>
+        <p className="lede">
+          No wallet or sign-up needed. Each step below picks the right demo wallet, sets the clock if needed, and opens
+          the screen to look at. You can do them in any order.
+        </p>
+      </div>
+
+      {mock && (
+        <ol className="judge-steps">
+          {STEPS.map((s, i) => (
+            <li key={s.title}>
+              <h2>{s.title}</h2>
+              <p>{s.what}</p>
+              <p className="muted">{s.look}</p>
+              <button className="btn secondary" disabled={busy !== null} onClick={() => run(i, s)}>
+                {busy === i ? "Setting up…" : `Show me as ${idOf(s.wallet).name}`}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {error && <p className="notice bad" role="alert">{error}</p>}
+
+      <section aria-labelledby="all-title" style={{ display: "grid", gap: 10 }}>
+        <h2 id="all-title">Every demo passport</h2>
+        <p className="muted">Passports are public: anyone can read them, by ME ID or by any wallet tied to it.</p>
+        <div className="table-wrap">
+          <table className="ledger">
+            <thead>
+              <tr><th scope="col">Wallet</th><th scope="col">ME ID</th><th scope="col">Tier</th><th scope="col">On time</th><th scope="col">Late</th><th scope="col">Defaults</th></tr>
+            </thead>
+            <tbody>
+              {people?.map(({ d, meId, p }) => (
+                <tr key={d.key}>
+                  <th scope="row">{d.name}</th>
+                  {meId && p ? (
+                    <>
+                      <td className="mono-id">{meId.did}</td>
+                      <td>{p.tier}{p.open_default ? " (locked)" : ""}</td>
+                      <td>{p.repaid_on_time}</td>
+                      <td>{p.repaid_late}</td>
+                      <td>{p.defaults}</td>
+                    </>
+                  ) : <td colSpan={5} className="muted">No ME ID</td>}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {mock && (
+        <section className="panel">
+          <h2>Start over</h2>
+          <p className="muted">Puts every demo wallet, loan and the clock back to the beginning.</p>
+          <button className="btn secondary" onClick={() => mock.reset()}>Reset the demo</button>
+        </section>
+      )}
+      <p className="muted">Everything here runs on a simulated pool in your browser. <Link href="/">What is Credwyn?</Link></p>
+    </main>
+  );
+}
