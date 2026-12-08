@@ -143,3 +143,8 @@
 .ledger th, .ledger td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 .ledger thead th { color: var(--ink-soft); font-weight: 700; }
 .ledger tbody tr:last-child > * { border-bottom: none; }
+
+.overdue { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.overdue li { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 10px; }
+.overdue li > div { display: grid; gap: 2px; }
+.overdue .btn { min-height: 44px; }
