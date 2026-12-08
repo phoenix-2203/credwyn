@@ -19,7 +19,7 @@ use cw_multi_test::{App, AppBuilder, ContractWrapper, Executor, Stargate};
 use me_query::testing::{
     answer_did_query, answer_fixed_deposit_query, mock_did, mock_fixed_deposit,
 };
-use me_query::{DidInfo, FixedDeposit, DID_QUERY_PATH, FIXED_DEPOSIT_QUERY_PATH};
+use me_query::{DidInfo, FixedDeposit, DID_QUERY_PATH, FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH};
 
 const MEC: u128 = 100_000_000;
 const DAY: u64 = 86_400;
@@ -35,7 +35,8 @@ const NO_ME_ID: &str = "me1secondwallet";
 type Dids = Rc<RefCell<HashMap<String, DidInfo>>>;
 type Deposits = Rc<RefCell<HashMap<u64, FixedDeposit>>>;
 
-/// Answers `Query/Did` and `Query/FixedDeposit` from shared tables, so tests can change them mid-test.
+/// Answers `Query/Did` and the testnet's fixed-deposit query from shared tables, so tests can change them
+/// mid-test. The old fixed-deposit path is refused, as on the testnet.
 struct DidStargate(Dids, Deposits);
 
 impl Stargate for DidStargate {
@@ -50,8 +51,11 @@ impl Stargate for DidStargate {
     ) -> AnyResult<Binary> {
         match path.as_str() {
             DID_QUERY_PATH => answer_did_query(&self.0.borrow(), &data).map_err(anyhow::Error::msg),
-            FIXED_DEPOSIT_QUERY_PATH => {
+            FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH => {
                 answer_fixed_deposit_query(&self.1.borrow(), &data).map_err(anyhow::Error::msg)
+            }
+            _ if path.starts_with("/metaearth.") => {
+                anyhow::bail!("'{path}' path is not allowed from the contract")
             }
             _ => anyhow::bail!("unexpected stargate query {path}"),
         }
