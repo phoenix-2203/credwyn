@@ -28,10 +28,10 @@ test("limit: tier limit, boost from a deposit that outlasts the loan, and refusa
   assert.equal(ada.eligible, true);
   assert.equal(ada.tier, 2);
   assert.equal(ada.kyc_level, 2);
-  assert.equal(formatMec(ada.total_limit), "10");
-  const boosted = await c.limit(addr("ada"), { fixed_deposit_id: 11 }); // 40 MEC deposit, 25% boost
-  assert.equal(formatMec(boosted.boost), "10");
-  assert.equal(formatMec(boosted.total_limit), "20");
+  assert.equal(formatMec(ada.total_limit), "7"); // tiers 2/4/7/10 (config/credwyn.default.json)
+  const boosted = await c.limit(addr("ada"), { fixed_deposit_id: 11 }); // 40 MEC deposit x 25% = 10, capped at base 7
+  assert.equal(formatMec(boosted.boost), "7");
+  assert.equal(formatMec(boosted.total_limit), "14");
   // deposit 12 unlocks in 5 days: no boost for the default (30-day) duration, but fine for 3 days
   assert.equal((await c.limit(addr("ada"), { fixed_deposit_id: 12 })).boost_reason, "DepositUnlocksTooEarly");
   assert.equal(formatMec((await c.limit(addr("ada"), { fixed_deposit_id: 12, duration_seconds: 3 * DAY })).boost), "2");
@@ -63,10 +63,11 @@ test("borrow: limit, duration and deposit rules", async () => {
   await rejects(c.borrow(addr("bayo"), { amount: parseMec("1"), duration_seconds: 60 }), "DurationTooShort");
   // deposit 12 unlocks in 5 days: can't back a 7-day loan
   await rejects(c.borrow(addr("ada"), { amount: parseMec("1"), duration_seconds: 7 * DAY, fixed_deposit_id: 12 }), "DepositUnlocksTooEarly");
-  await c.borrow(addr("ada"), { amount: parseMec("18"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 });
+  await rejects(c.borrow(addr("ada"), { amount: parseMec("14.01"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
+  await c.borrow(addr("ada"), { amount: parseMec("14"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 });
   const loan = await c.loan("1000000000101");
   assert.equal(loan?.status, "open");
-  assert.equal(formatMec(loan!.fee), "0.36");
+  assert.equal(formatMec(loan!.fee), "0.28");
 });
 
 test("one open loan per ME ID: Ada's second wallet is refused", async () => {
