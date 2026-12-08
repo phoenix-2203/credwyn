@@ -28,12 +28,15 @@ _Last updated: 2026-12-08_
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- Waiting for PRODUCT review of #8 (interface), #9 (spikes), #12 (C3) and #14 (C4), #15 (C5, labelled `interface`: v1.1.0), #16 (C6) and the C7 PR.
+- C2–C7 are merged to main (Abayomi approved all 7, 2026-12-08).
+- PR #26: tests for fixed deposit id 0 and nanosecond timestamps (P05). The code already handled both.
+- PR #27: refuse deposits into a pool worth nothing (Q05, chose A). Also records P08 and the devnet reset OK.
+- Issue #28: Abayomi deploys to the devnet after the reset and posts `deployments/devnet.json`; CHAIN commits it.
 
 ## Next
-- Deploy to the shared devnet and commit `deployments/devnet.json` (QUESTIONS.md P08: not reachable from the cloud session).
-- C8 (Dec 15): public testnet deploy. Needs testnet RPC/REST in `scripts/deploy/networks.json` and a faucet-funded wallet.
-- Re-planned dates (5 days behind): C3 Dec 9, C4 Dec 11, C5 + C6 Dec 12, C7 deploy Dec 13, C8 Dec 15, C9 Dec 17. C10 only if ahead.
+- Commit `deployments/devnet.json` from #28. Confirm one boosted borrow with a real fixed deposit (P05).
+- C8 (Dec 15): public testnet deploy (testnet RPC/REST in `scripts/deploy/networks.json`, faucet wallet) + security pass.
+- Re-planned dates: C8 Dec 15, C9 Dec 17. C10 only if ahead.
 
 ## Blockers
 - Devnet can't issue KYC (issue #10, PRODUCT): blocks KYC'd test IDs and fixed deposits on a real chain.
