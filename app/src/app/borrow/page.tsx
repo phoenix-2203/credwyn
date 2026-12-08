@@ -73,6 +73,7 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
         {loan.status === "open" && <div><dt>Grace ends</dt><dd>{dayTime(loan.default_at)}</dd></div>}
       </dl>
       {otherWallet && <Notice>Opened from another wallet with the same ME ID. You can repay it from this one.</Notice>}
+      {loan.status === "open" && <Notice>One loan per ME ID: you can't open another, in this pool or any other Credwyn pool, until this one is repaid.</Notice>}
       {late && !defaultable && <Notice tone="warn" title="Repay before the grace period ends">A late repayment keeps your tier. After {dayTime(loan.default_at)} it becomes a default.</Notice>}
       {short && <Notice tone="warn">This wallet holds {mec(balance)}. Add MEC to repay {mec(owed)}.</Notice>}
       <button className="btn" disabled={pending || short} onClick={() => run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")}>

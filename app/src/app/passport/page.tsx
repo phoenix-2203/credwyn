@@ -110,16 +110,16 @@ export default function PassportPage() {
       </section>
 
       <section className="panel" aria-labelledby="partner-title">
-        <h2 id="partner-title">Use it in another ME app</h2>
+        <h2 id="partner-title">Trusted member badge</h2>
         <p className="lede">
-          A partner app reads this passport to unlock its features for tier 1 and above. It never sees amounts,
-          only your counts and tier.
+          A community app reads this passport and gives tier 1+ members a Trusted member badge. It sees only your counts
+          and tier, never amounts.
         </p>
         {partner.unlocked
-          ? <Notice tone="good" title="Unlocked in the partner app">It checked your passport and opened up for this ME ID, on every wallet you use.</Notice>
+          ? <Notice tone="good" title="Trusted member">The community app checked your passport and gave this ME ID the badge.</Notice>
           : partner.eligible
-            ? <button className="btn" disabled={pending} onClick={() => run(() => client.unlock(address), "Unlocked in the partner app.")}>Unlock the partner app</button>
-            : <Notice tone="warn" title="Not unlocked yet">{messageFor(partner.reason)}</Notice>}
+            ? <button className="btn" disabled={pending} onClick={() => run(() => client.unlock(address), "Badge claimed.")}>Claim the Trusted member badge</button>
+            : <Notice tone="warn" title="Not yet">{messageFor(partner.reason)}</Notice>}
       </section>
       {toast}
     </main>
