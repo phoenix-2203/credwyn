@@ -122,6 +122,11 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   (`{"FixedDeposit":{…,"start_time":"<RFC3339>",…}}`) is inferred from the encoding seen for `Query/Did`.
 - Answer: Seen from the CLI on a test chain with the #10 fix: `{"FixedDeposit":[{"id":"0","account":"me1…","principal":{"denom":"umec","amount":"4000000000"},"interest":{…},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.05…"}]}` (Abayomi, 2026-12-08). Note: **the first deposit's id is 0**, and timestamps have nanoseconds. Not yet seen through the contract's stargate query.
 - Follow-up: CHAIN: make sure `fixed_deposit_id: 0` works (not treated as "none") and RFC3339 with nanoseconds parses; confirm via the contract once the VPS devnet is reset.
+  CHAIN check (investorquab, 2026-12-08): both already work. The pool takes `fixed_deposit_id` as an optional number, so
+  `0` is a real id, and the request sends `id = 0` explicitly. The timestamp parser skips fractional seconds. The list
+  (`"FixedDeposit":[…]`) comes from `show-fixed-deposit-by-acct`. The query the pool uses (`Query/FixedDeposit`,
+  me-hub `proto/metaearth/wstaking/query.proto`) returns a single deposit, which matches our parser. Tests added for id 0
+  (me-query + pool) and for the real shape with nanoseconds. Still to do: one boosted borrow on the reset devnet.
 
 ### P04 · Devnet can't issue KYC (issue #10)
 - Raised: 2026-12-07 · investorquab · PRODUCT
