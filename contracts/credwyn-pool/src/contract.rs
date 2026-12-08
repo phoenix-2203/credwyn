@@ -220,7 +220,14 @@ fn deposit(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Respons
         .checked_sub(amount)
         .map_err(cosmwasm_std::StdError::from)?;
     let value_before = liquidity_before + t.outstanding;
-    let shares = if t.total_shares.is_zero() || value_before.is_zero() {
+    // Q05: shares exist but every umec behind them has defaulted. Minting 1:1 here would make the new lender
+    // share any later recovery with the old lenders, so refuse until a defaulter repays.
+    if !t.total_shares.is_zero() && value_before.is_zero() {
+        return Err(CredwynError::InvalidFunds {
+            reason: "pool has no value (all lent funds defaulted); deposits reopen when a default is repaid".into(),
+        });
+    }
+    let shares = if t.total_shares.is_zero() {
         amount
     } else {
         amount.multiply_ratio(t.total_shares, value_before)
