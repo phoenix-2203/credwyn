@@ -13,22 +13,24 @@ import {
   type Loan, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
 } from "./types";
 import { UMEC_PER_MEC, bps } from "./units";
+import cfgFile from "../../config/credwyn.default.json";
 
 const DAY = 86_400;
 const mec = (n: number) => (BigInt(Math.round(n * 1e4)) * UMEC_PER_MEC / 10_000n).toString();
 const PARTNER_MIN_TIER = 1;
 
+/** Pool settings from config/credwyn.default.json (CHAIN's file, the same one the deploy script reads). */
 export const DEFAULT_MOCK_CONFIG: PoolConfig = {
   admin: "me1mockadmin",
   passport: "me1mockpassport",
-  denom: "umec",
-  min_kyc_level: 2,
-  tier_limits: [mec(2), mec(5), mec(10), mec(25)],
-  fee_bps: 200,
-  grace_seconds: DAY,
-  min_duration_seconds: 600,
-  max_duration_seconds: 30 * DAY,
-  boost_bps: 2500,
+  denom: cfgFile.denom,
+  min_kyc_level: kycLevelFromName(cfgFile.min_kyc_level),
+  tier_limits: cfgFile.tier_limits_umec,
+  fee_bps: cfgFile.fee_bps,
+  grace_seconds: cfgFile.grace_seconds,
+  min_duration_seconds: cfgFile.min_duration_seconds,
+  max_duration_seconds: cfgFile.max_duration_seconds,
+  boost_bps: cfgFile.boost_bps,
   paused: false,
 };
 
@@ -88,7 +90,7 @@ function seedState(now: number): MockState {
     const due = opened + days * DAY;
     const closed = lateDays === null ? null : due + lateDays * DAY;
     return {
-      loan_id: id, did, borrower, amount: mec(amount), fee: bps(mec(amount), 200).toString(), boost: "0",
+      loan_id: id, did, borrower, amount: mec(amount), fee: bps(mec(amount), DEFAULT_MOCK_CONFIG.fee_bps).toString(), boost: "0",
       fixed_deposit_id: null, tier, opened_at: opened, due_at: due, default_at: due + DAY,
       status: closed === null ? "defaulted" : "repaid", on_time: closed === null ? null : lateDays! <= 0,
       closed_at: closed, cleared_at: null,
