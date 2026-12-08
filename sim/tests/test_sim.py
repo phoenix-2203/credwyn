@@ -77,3 +77,11 @@ def test_defaulter_locked_until_cleared(p):
     m = cs.simulate("flat", q, pop, np.random.default_rng(4))
     assert m["defaulted"] <= q.borrowers * q.flat_limit + 1e-6
     assert m["recovered"] == 0
+
+
+def test_boost_is_capped_at_the_tier_limit(p):
+    # everyone has a huge deposit: the boost can at most double the tier limit
+    q = cs.Params(**{**p.__dict__, "p_deposit": np.ones(3), "deposit_median": 1e6, "deposit_sigma": 0.01,
+                     "shares": np.array([0.0, 0.0, 1.0]), "fraud_impatient": 1.0})
+    m = one("tiers_boost", q)
+    assert m["defaulted"] <= q.borrowers * 2 * q.tier_limits[0] + 1e-6
