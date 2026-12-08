@@ -19,5 +19,8 @@ export function relative(target: number, now: number): string {
   return d >= 0 ? `in ${text}` : `${text} ago`;
 }
 
+const plural = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
 export const durationLabel = (seconds: number) =>
-  seconds >= 86_400 ? `${Math.round(seconds / 86_400)} days` : seconds >= 3_600 ? `${Math.round(seconds / 3_600)} hours` : `${Math.round(seconds / 60)} minutes`;
+  seconds >= 86_400 ? plural(Math.round(seconds / 86_400), "day")
+  : seconds >= 3_600 ? plural(Math.round(seconds / 3_600), "hour")
+  : plural(Math.round(seconds / 60), "minute");

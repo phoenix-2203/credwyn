@@ -6,7 +6,8 @@ import { day, dayTime, durationLabel, mec, relative } from "@/lib/format";
 import { messageFor } from "@/lib/messages";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 
-const DURATIONS = [600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
+// options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
+const DURATIONS = [600, 3_600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
 
 export default function BorrowPage() {
   const { address } = useSession();
