@@ -36,11 +36,16 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   until repaid. Rounding always favours the pool. Withdrawals can wait until loans are repaid (`InsufficientLiquidity`).
   If every umec lent has defaulted, the shares are worth nothing and new deposits are refused (`InvalidFunds`) until a
   defaulter repays, so a new lender never shares the old lenders' recovery (Q05).
+  The first deposit locks 1 000 shares (0.00001 MEC) in the pool for good, so nobody can inflate the share price
+  with a tiny first deposit and a direct transfer and skim the next lender's deposit.
 - **Admin:** can pause new deposits and loans and change settings for new loans. No power over any single loan;
   repay, withdraw and `mark_default` keep working while paused.
 
 - **Savings boost:** a borrower can name one of their ME fixed deposits that ends after the loan is due. The limit
-  rises by 25% of the deposit (by default), never by more than the tier's own limit. ME lets savers withdraw a fixed
+  rises by 25% of the deposit (by default), never by more than the tier's own limit.
+  **On the public testnet (me-hub v2.0.20) contracts only see deposits opened with
+  `MsgDoFixedDepositForSctPrompt` (`med tx wstaking deposit-fixed-for-sct-prompt`)**; ordinary fixed deposits
+  answer "not found" (`DepositNotOwned`). The pool queries the testnet's path and falls back to the devnet's. ME lets savers withdraw a fixed
   deposit early, so this is a **signal of commitment, not collateral**: the pool re-checks the deposit at repayment and
   records whether it was kept (`deposit_kept` in the repay event).
 
@@ -60,6 +65,28 @@ any ME app can read the same Passport and act on it.
 
 Tested with 5 cw-multi-test cases and on a local devnet: refused at tier 0 and with no ME ID, then after one on-time
 loan from the pool, the separate partner contract saw tier 1 and unlocked.
+
+## Security review (C8, 2026-12-08)
+Fixed:
+- Share inflation: 1 000 shares locked at the first deposit (test `share_inflation_does_not_pay`).
+- A failing fixed-deposit check can't block a repayment; `deposit_kept` is left out instead.
+- Durations and grace capped at 10 years, so due dates can't overflow.
+- Deposits refused while the pool is worth nothing (Q05).
+
+Checked, no change:
+- State is saved before any message is sent; the Passport write runs in the same transaction, so a refused write
+  undoes the borrow or repay.
+- Rounding: shares minted and umec paid out round down (the pool keeps the dust).
+- Funds: every message checks it gets exactly one umec coin, or none.
+- Admin: can pause and change settings for new loans only; repay, withdraw and `mark_default` work while paused.
+
+Trust assumptions (documented, not fixed):
+- The **Passport admin** can remove a pool as a writer. Then that pool's borrow, repay and `mark_default` fail until
+  it's added back, because each writes to the Passport in the same transaction.
+- Tiers grow with the **number** of on-time repays, not time or size. A patient fraudster can climb to the top tier
+  and then default. Tier limits were set with that in mind (Q02); the judge pool's minutes-long loans make the climb
+  faster (QUESTIONS.md Q09).
+- A fixed deposit can be withdrawn early, so the boost is a signal, not collateral (Q01).
 
 ## Building and deploying (C7)
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output). One command builds all three into

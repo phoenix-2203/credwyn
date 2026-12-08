@@ -49,12 +49,15 @@ Rules
   the way back: the default clears and the tier resets to 0.
 - Savings boost: `boost = deposit principal × boost_bps / 10 000`, **capped at the base limit**, for an ME umec fixed
   deposit the borrower owns, only if it ends **after** the loan's `due_at`. `boost_bps = 0` turns it off. ME lets a
-  depositor withdraw early, so the boost is a signal, not collateral (QUESTIONS.md Q01). Naming a deposit that doesn't
+  depositor withdraw early, so the boost is a signal, not collateral (QUESTIONS.md Q01). On the public testnet
+  (me-hub v2.0.20) only deposits opened with `MsgDoFixedDepositForSctPrompt` are visible to contracts (QUESTIONS.md P10). Naming a deposit that doesn't
   qualify makes `borrow` fail (`DepositNotOwned` / `DepositUnlocksTooEarly`); `limit` reports it as `boost_reason`.
 - Shares: pool value = `liquidity + outstanding`. Defaulted principal is written off (lenders take the loss) and
   returns to `liquidity` if the defaulter repays. Fees stay in the pool and raise the share value.
   If shares exist but the pool's value is 0 (everything lent has defaulted), `deposit` fails with `InvalidFunds`
-  until a defaulter repays (QUESTIONS.md Q05).
+  until a defaulter repays (QUESTIONS.md Q05). The first deposit into a pool locks 1 000 shares for good (anti share
+  inflation), so the first lender gets `amount - 1000` shares; later deposits mint at the share price.
+- `max_duration_seconds` and `grace_seconds` are at most 10 years (`InvalidConfig`).
 
 Execute
 | Message | Who | Notes |
@@ -116,7 +119,7 @@ Every event has `action` plus:
   `record_default` (`did, loan_id, writer`), `record_default_cleared` (`did, loan_id, writer`), `add_writer` / `remove_writer` (`addr`)
 - pool: `deposit` (`lender, amount, shares`), `withdraw` (`lender, shares, amount`),
   `borrow` (`did, borrower, loan_id, amount, fee, boost, tier, due_at`),
-  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default`, plus `deposit_kept` for boosted loans), `mark_default` (`did, loan_id, caller`)
+  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default`, plus `deposit_kept` for boosted loans, left out if the chain can't answer), `mark_default` (`did, loan_id, caller`)
 - partner-demo: `unlock` (`did, address, tier`)
 
 ## deployments/<network>.json (CHAIN writes, PRODUCT reads)
