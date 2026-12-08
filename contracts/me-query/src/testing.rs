@@ -11,7 +11,7 @@ use cosmwasm_std::{
 
 use crate::{
     kyc_level_name, DidInfo, FixedDeposit, QueryDidResponse, QueryFixedDepositResponse,
-    DID_QUERY_PATH, DID_STATUS_ACTIVE, FIXED_DEPOSIT_QUERY_PATH,
+    DID_QUERY_PATH, DID_STATUS_ACTIVE, FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH,
 };
 
 pub struct MeMockQuerier {
@@ -20,6 +20,9 @@ pub struct MeMockQuerier {
     pub dids: HashMap<String, DidInfo>,
     /// fixed deposit id -> deposit
     pub fixed_deposits: HashMap<u64, FixedDeposit>,
+    /// The one fixed-deposit path this mock chain lets contracts call (the testnet's by default);
+    /// the other is refused the way wasmd refuses it.
+    pub fixed_deposit_path: &'static str,
 }
 
 impl MeMockQuerier {
@@ -28,7 +31,14 @@ impl MeMockQuerier {
             base,
             dids: HashMap::new(),
             fixed_deposits: HashMap::new(),
+            fixed_deposit_path: FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH,
         }
+    }
+
+    /// Behave like a chain that allows only `path` for fixed deposits (e.g. the devnet's old path).
+    pub fn with_fixed_deposit_path(mut self, path: &'static str) -> Self {
+        self.fixed_deposit_path = path;
+        self
     }
 
     pub fn with_did(mut self, info: DidInfo) -> Self {
@@ -67,8 +77,13 @@ impl Querier for MeMockQuerier {
         };
         match &request {
             QueryRequest::Stargate { path, data } if path == DID_QUERY_PATH => self.did_query(data),
-            QueryRequest::Stargate { path, data } if path == FIXED_DEPOSIT_QUERY_PATH => {
+            QueryRequest::Stargate { path, data } if path == self.fixed_deposit_path => {
                 SystemResult::Ok(answer_fixed_deposit_query(&self.fixed_deposits, data).into())
+            }
+            QueryRequest::Stargate { path, .. } => {
+                SystemResult::Err(SystemError::UnsupportedRequest {
+                    kind: format!("'{path}' path is not allowed from the contract"),
+                })
             }
             _ => self.base.raw_query(bin_request),
         }
@@ -85,7 +100,7 @@ pub fn answer_did_query(dids: &HashMap<String, DidInfo>, data: &[u8]) -> Result<
     }
 }
 
-/// Answers `/metaearth.wstaking.Query/FixedDeposit` like the chain: by id only, ignoring the
+/// Answers the fixed-deposit query (either path) like the chain: by id only, ignoring the
 /// address (spike C1-4); `codespace: staking, code: 1115` when there is no such deposit.
 pub fn answer_fixed_deposit_query(
     deposits: &HashMap<u64, FixedDeposit>,
@@ -220,6 +235,44 @@ mod tests {
                 secs
             );
         }
+    }
+
+    #[test]
+    fn fixed_deposit_query_works_on_both_chain_versions() {
+        use crate::{query_fixed_deposit, FIXED_DEPOSIT_QUERY_PATH};
+        use cosmwasm_std::QuerierWrapper;
+        let fd = mock_fixed_deposit("me1alice", 2_000_000_000, 1_800_000_000);
+        for path in [
+            FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH,
+            FIXED_DEPOSIT_QUERY_PATH,
+        ] {
+            let q = MeMockQuerier::new(MockQuerier::new(&[]))
+                .with_fixed_deposit(0, fd.clone())
+                .with_fixed_deposit_path(path);
+            let w = QuerierWrapper::<Empty>::new(&q);
+            assert_eq!(
+                query_fixed_deposit(&w, "me1alice", 0).unwrap(),
+                Some(fd.clone()),
+                "{path}"
+            );
+            assert_eq!(
+                query_fixed_deposit(&w, "me1alice", 1).unwrap(),
+                None,
+                "{path}"
+            );
+        }
+    }
+
+    #[test]
+    fn fixed_deposit_query_fails_if_no_path_is_allowed() {
+        let q = MeMockQuerier::new(MockQuerier::new(&[])).with_fixed_deposit_path("/nothing");
+        let w = cosmwasm_std::QuerierWrapper::<Empty>::new(&q);
+        let err = crate::query_fixed_deposit(&w, "me1alice", 0).unwrap_err();
+        assert!(
+            err.to_string()
+                .contains("no fixed deposit query is allowed"),
+            "{err}"
+        );
     }
 
     #[test]

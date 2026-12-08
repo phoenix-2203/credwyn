@@ -8,7 +8,7 @@
 
 use cosmwasm_std::{
     from_json, to_json_vec, Binary, Coin, ContractResult, Empty, QuerierWrapper, QueryRequest,
-    StdError, StdResult, SystemResult,
+    StdError, StdResult, SystemError, SystemResult,
 };
 use serde::{Deserialize, Serialize};
 
@@ -126,7 +126,20 @@ pub fn proto_uint64_field(field: u32, v: u64) -> Vec<u8> {
 // Fixed deposits (savings boost)
 // ---------------------------------------------------------------------------------------------
 
+/// The fixed-deposit query contracts may call on me-hub @ 1e9eff8 (our devnet image).
 pub const FIXED_DEPOSIT_QUERY_PATH: &str = "/metaearth.wstaking.Query/FixedDeposit";
+/// The one contracts may call from me-hub v2.0.20 (d5d0e10, the public testnet in Dec 2026). Same request and
+/// response, but it only finds deposits opened with `MsgDoFixedDepositForSctPrompt` (`med tx wstaking
+/// deposit-fixed-for-sct-prompt`); other deposits answer "not found" (QUESTIONS.md P10).
+pub const FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH: &str =
+    "/metaearth.wstaking.Query/FixedDepositForSctPrompt";
+/// Tried in this order; a path the chain doesn't allow is skipped.
+pub const FIXED_DEPOSIT_QUERY_PATHS: [&str; 2] = [
+    FIXED_DEPOSIT_FOR_CONTRACTS_QUERY_PATH,
+    FIXED_DEPOSIT_QUERY_PATH,
+];
+/// wasmd's message for a Stargate path that isn't on the chain's allow-list.
+const PATH_NOT_ALLOWED: &str = "path is not allowed from the contract";
 /// Error the staking module returns when there is no deposit with that id.
 const FIXED_DEPOSIT_NOT_FOUND: &str = "codespace: staking, code: 1115";
 
@@ -156,7 +169,8 @@ impl FixedDeposit {
 }
 
 /// Fixed deposit `id`, or `None` if there is none. ME looks deposits up by id only and ignores
-/// `address` (spike C1-4), so callers must check `account` themselves.
+/// `address` (spike C1-4), so callers must check `account` themselves. Works on both chain versions:
+/// tries [`FIXED_DEPOSIT_QUERY_PATHS`] in order and skips a path the chain doesn't allow contracts to call.
 pub fn query_fixed_deposit(
     querier: &QuerierWrapper,
     address: &str,
@@ -164,24 +178,40 @@ pub fn query_fixed_deposit(
 ) -> StdResult<Option<FixedDeposit>> {
     let mut data = proto_string_field(1, address);
     data.extend(proto_uint64_field(2, id));
-    let request: QueryRequest<Empty> = QueryRequest::Stargate {
-        path: FIXED_DEPOSIT_QUERY_PATH.to_string(),
-        data: Binary(data),
-    };
-    let raw = to_json_vec(&request)?;
-    match querier.raw_query(&raw) {
-        SystemResult::Ok(ContractResult::Ok(bin)) => {
-            let resp: QueryFixedDepositResponse = from_json(&bin)?;
-            Ok(Some(resp.fixed_deposit))
+    let mut refused = Vec::new();
+    for path in FIXED_DEPOSIT_QUERY_PATHS {
+        let request: QueryRequest<Empty> = QueryRequest::Stargate {
+            path: path.to_string(),
+            data: Binary(data.clone()),
+        };
+        match querier.raw_query(&to_json_vec(&request)?) {
+            SystemResult::Ok(ContractResult::Ok(bin)) => {
+                let resp: QueryFixedDepositResponse = from_json(&bin)?;
+                return Ok(Some(resp.fixed_deposit));
+            }
+            SystemResult::Ok(ContractResult::Err(e)) if e.contains(FIXED_DEPOSIT_NOT_FOUND) => {
+                return Ok(None)
+            }
+            SystemResult::Err(SystemError::UnsupportedRequest { kind }) => refused.push(kind),
+            SystemResult::Ok(ContractResult::Err(e)) if e.contains(PATH_NOT_ALLOWED) => {
+                refused.push(e)
+            }
+            SystemResult::Ok(ContractResult::Err(e)) => {
+                return Err(StdError::generic_err(format!(
+                    "fixed deposit query failed: {e}"
+                )))
+            }
+            SystemResult::Err(e) => {
+                return Err(StdError::generic_err(format!(
+                    "fixed deposit query failed: {e:?}"
+                )))
+            }
         }
-        SystemResult::Ok(ContractResult::Err(e)) if e.contains(FIXED_DEPOSIT_NOT_FOUND) => Ok(None),
-        SystemResult::Ok(ContractResult::Err(e)) => Err(StdError::generic_err(format!(
-            "fixed deposit query failed: {e}"
-        ))),
-        SystemResult::Err(e) => Err(StdError::generic_err(format!(
-            "fixed deposit query failed: {e:?}"
-        ))),
     }
+    Err(StdError::generic_err(format!(
+        "no fixed deposit query is allowed on this chain: {}",
+        refused.join("; ")
+    )))
 }
 
 /// Parses `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)` to unix seconds (fraction dropped).
