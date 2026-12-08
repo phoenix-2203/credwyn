@@ -35,7 +35,7 @@ test("limit: tier limit, boost from a deposit that outlasts the loan, and refusa
   // deposit 12 unlocks in 5 days: no boost for the default (30-day) duration, but fine for 3 days
   assert.equal((await c.limit(addr("ada"), { fixed_deposit_id: 12 })).boost_reason, "DepositUnlocksTooEarly");
   assert.equal(formatMec((await c.limit(addr("ada"), { fixed_deposit_id: 12, duration_seconds: 3 * DAY })).boost), "2");
-  assert.equal((await c.limit(addr("chidi"))).reason, "NoMeId");
+  assert.equal((await c.limit(addr("efe2"))).reason, "NoMeId");
   assert.equal((await c.limit(addr("dami"))).reason, "KycTooLow");
   assert.equal((await c.limit(addr("efe"))).reason, "OpenLoanOrDefault");
   assert.equal((await c.limit(addr("bayo"), { fixed_deposit_id: 11 })).boost_reason, "DepositNotOwned");
@@ -70,10 +70,25 @@ test("borrow: limit, duration and deposit rules", async () => {
   assert.equal(formatMec(loan!.fee), "0.28");
 });
 
-test("one open loan per ME ID: Ada's second wallet is refused", async () => {
+test("one open loan per ME ID, and a defaulter's new wallet has no ME ID (Q03)", async () => {
   const c = mk();
   await c.borrow(addr("ada"), { amount: parseMec("2"), duration_seconds: 7 * DAY });
-  await rejects(c.borrow(addr("ada2"), { amount: parseMec("1"), duration_seconds: 7 * DAY }), "OpenLoanOrDefault");
+  await rejects(c.borrow(addr("ada"), { amount: parseMec("1"), duration_seconds: 7 * DAY }), "OpenLoanOrDefault");
+  await rejects(c.borrow(addr("efe2"), { amount: parseMec("1"), duration_seconds: 7 * DAY }), "NoMeId");
+  assert.equal((await c.limit(addr("efe2"))).reason, "NoMeId");
+});
+
+test("overdue loans: listed only after the grace period, gone once marked", async () => {
+  const c = mk();
+  await c.borrow(addr("bayo"), { amount: parseMec("1"), duration_seconds: DAY });
+  assert.equal((await c.overdueLoans()).length, 0);
+  c.advanceTime(DAY + 3600);
+  assert.equal((await c.overdueLoans()).length, 0); // late, still in grace
+  c.advanceTime(DAY);
+  const overdue = await c.overdueLoans();
+  assert.deepEqual(overdue.map(l => l.did), ["1000000000102"]);
+  await c.markDefault(addr("funmi"), overdue[0].did);
+  assert.equal((await c.overdueLoans()).length, 0);
 });
 
 test("on-time repay moves up a tier; late repay keeps the tier", async () => {
@@ -143,7 +158,7 @@ test("partner demo: unlock needs tier 1+ and no open default", async () => {
   assert.equal(errorCodeFrom((await c.isUnlocked(addr("efe"))).reason ?? ""), "PartnerLocked");
   await rejects(c.unlock(addr("efe")), "PartnerLocked");
   await c.unlock(addr("ada"));
-  assert.equal((await c.isUnlocked(addr("ada2"))).unlocked, true); // same ME ID, any wallet
+  assert.equal((await c.isUnlocked(addr("ada"))).unlocked, true);
 });
 
 test("snapshot round-trips the state", async () => {
