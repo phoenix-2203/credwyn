@@ -44,17 +44,17 @@ export default function Home() {
       <section aria-labelledby="why-title" className="panel">
         <h2 id="why-title">Why a new wallet doesn't help a defaulter</h2>
         <p>
-          The contracts check the borrower's ME ID on chain. One ME ID can hold one loan at a time, across all its
-          wallets, and an unpaid default blocks borrowing until it's repaid. Lenders are protected by the record,
-          not by trusting the borrower's wallet.
+          The contracts look up the borrower's ME ID on chain. Each ME ID borrows from one address and holds one loan at a
+          time, and an unpaid default blocks it until it's repaid. A fresh wallet has no ME ID, so it can't borrow, and
+          another ME ID means another KYC.
         </p>
       </section>
 
       <section aria-labelledby="apps-title" className="panel">
         <h2 id="apps-title">One record, every ME app</h2>
         <p>
-          The passport is public and holds counts only: loans, on time, late, defaults and tier. Any ME app can read
-          it. Our partner demo unlocks its features for tier 1 and above, without seeing a single amount.
+          The passport is public and holds counts only: loans, on time, late, defaults and tier. Any ME app can read it.
+          In our demo, a community app gives tier 1+ members a Trusted member badge, without seeing a single amount.
         </p>
       </section>
     </main>
