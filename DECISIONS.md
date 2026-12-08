@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+- 2026-12-08 · investorquab · **No deposits into a pool worth nothing (QUESTIONS.md Q05).** If shares exist and every umec lent
+  has defaulted, `deposit` fails with `InvalidFunds` until a defaulter repays. Same error code, so no interface version bump.
+- 2026-12-08 · investorquab · **Devnet: reset now; Abayomi deploys there (QUESTIONS.md P08).** CHAIN commits the
+  `deployments/devnet.json` he sends.
 - 2026-12-08 · investorquab · **Tier limits 2 / 4 / 7 / 10 MEC (QUESTIONS.md Q02, issue #5).** Lowered the top tier from 25 MEC.
   On the P2 simulation it was the only tested set whose simulated loss stayed below the 2% fee. Simulated, internal only.
 - 2026-12-08 · investorquab · **Judge mode = a second pool on the same Passport (QUESTIONS.md Q04).** Same pool code with

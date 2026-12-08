@@ -54,12 +54,13 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q05 · Depositing into a pool whose value is zero
 - Raised: 2026-12-07 · investorquab (C4) · CHAIN
-- Status: open
+- Status: answered
 - Context: if every lent umec defaults and liquidity is 0 while shares exist, a new deposit is minted 1:1. The new lender
   then shares any later recovery with the old lenders. Very unlikely in the demo, but it's a fairness edge case.
 - Options: A) refuse deposits while total value is 0 and shares exist. B) leave it, document it.
-- Answer:
-- Follow-up: C8 security pass.
+- Answer: **A**: refuse the deposit (`InvalidFunds`) while shares exist and the pool's value is 0; deposits reopen
+  once a defaulter repays. Chosen by investorquab, 2026-12-08.
+- Follow-up: done in branch `chain/C8-zero-value-deposit` (pool test `no_deposits_while_the_pool_is_worth_nothing`).
 
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
 - Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
@@ -73,15 +74,17 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P08 · This session can't reach the shared devnet, so `deployments/devnet.json` isn't written yet
 - Raised: 2026-12-08 · investorquab (C7) · BOTH
-- Status: open
+- Status: answered
 - Context: the deploy script (C7) works on a local copy of the devnet image (same chain id), but the cloud session it was
   written in can't reach `rpc.credwyn.104-251-218-80.sslip.io` (the environment tool refuses sslip.io hosts). So the
   devnet deployment the app needs (`deployments/devnet.json`) still has to be run from a machine that can reach it.
 - Options: A) investorquab runs `node scripts/deploy/deploy.mjs --network devnet --build` from a laptop and commits the
   JSON. B) Abayomi runs it on the VPS (`--network devnet` with RPC on localhost) and sends the JSON in an issue; CHAIN
   commits it. C) give the devnet a hostname the cloud environment can allow.
-- Answer:
-- Follow-up: needed before P6+ app work moves off the mock.
+- Answer: **B**: Abayomi runs the deploy on the VPS after the devnet reset and sends `deployments/devnet.json` in an
+  issue labelled `chain`; CHAIN commits it. Chosen by investorquab, 2026-12-08. Also OK'd: reset the VPS devnet now
+  (nothing of ours was deployed there yet).
+- Follow-up: steps in issue for Abayomi; then P7 can switch the app to the real contracts.
 
 ### P07 · Minimum fee of 10 000 umec per transaction
 - Raised: 2026-12-07 · investorquab (C4 devnet run) · PRODUCT
