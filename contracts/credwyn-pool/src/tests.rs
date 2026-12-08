@@ -610,6 +610,33 @@ fn repay_needs_the_full_amount_and_refunds_extra() {
 }
 
 #[test]
+fn no_deposits_while_the_pool_is_worth_nothing() {
+    // Q05: everything lent has defaulted, so the old lenders' shares are worth 0.
+    let mut s = Suite::new();
+    s.deposit(LENDER, 2 * MEC).unwrap();
+    s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    s.wait(2 * DAY + 1);
+    s.exec(
+        BOB,
+        &ExecuteMsg::MarkDefault {
+            did: ALICE_DID.into(),
+        },
+        &[],
+    )
+    .unwrap();
+    assert!(s.pool_state().total_value.is_zero());
+    assert_eq!(s.deposit(BOB, MEC).unwrap_err(), "InvalidFunds");
+
+    // The defaulter repays: the pool has value again and deposits reopen at the share price.
+    s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
+    s.deposit(BOB, MEC).unwrap();
+    assert!(
+        s.lender(BOB).shares < Uint128::new(MEC),
+        "fees raised the share price"
+    );
+}
+
+#[test]
 fn default_locks_then_the_way_back_resets_the_tier() {
     let mut s = Suite::funded();
     // Reach tier 1 first.
