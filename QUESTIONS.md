@@ -60,6 +60,16 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer:
 - Follow-up: C8 security pass.
 
+### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
+- Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
+- Status: open
+- Context: `sim/tests/test_sim.py::test_config_is_read` asserts tiers `[2, 5, 10, 25]`. C7 changed the config to
+  2/4/7/10 (Q02), so the `sim` job on PR #19 fails; the other 9 sim tests and every other check pass. `sim/` is PRODUCT's.
+  Issue #21.
+- Options: A) the test reads the expected values from the config file. B) update the literal to the new tiers.
+- Answer:
+- Follow-up: PRODUCT fixes in `sim/`; then the C7 PR is green.
+
 ### P08 · This session can't reach the shared devnet, so `deployments/devnet.json` isn't written yet
 - Raised: 2026-12-08 · investorquab (C7) · BOTH
 - Status: open
