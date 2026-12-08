@@ -2,7 +2,7 @@
 import { errorCodeFrom, isCredwynError, type ErrorCode } from "@credwyn/client";
 
 export const MESSAGES: Record<ErrorCode, string> = {
-  NoMeId: "This wallet has no ME ID. Get one in the ME Pass app, then come back to borrow.",
+  NoMeId: "This wallet has no ME ID, so it can't borrow. Credit is tied to ME IDs, and a new ME ID needs its own KYC in ME Pass.",
   DidInactive: "Your ME ID isn't active. Reactivate it in ME Pass to borrow.",
   KycTooLow: "Your ME ID needs KYC level 2 to borrow. Raise it in ME Pass.",
   OpenLoanOrDefault: "Your ME ID already has a loan open or an unpaid default. Repay it first, from any of your wallets.",
@@ -16,7 +16,7 @@ export const MESSAGES: Record<ErrorCode, string> = {
   InsufficientRepayment: "This wallet doesn't hold enough MEC to repay the loan and fee.",
   NotDue: "This loan can't be marked as defaulted yet. The grace period hasn't ended.",
   InsufficientShares: "You don't have that much in the pool.",
-  PartnerLocked: "The partner app needs tier 1 or above and no open default.",
+  PartnerLocked: "The Trusted member badge needs tier 1 or above and no open default.",
   Paused: "The pool is paused. Borrowing and deposits are off for now; repaying still works.",
   Unauthorized: "This wallet isn't allowed to do that.",
   InvalidFunds: "Enter an amount you hold in this wallet.",
