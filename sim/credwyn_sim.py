@@ -3,7 +3,7 @@
 Compares three lending policies on the same synthetic borrower population:
   flat         every borrower gets the same limit
   tiers        limit starts at tier 0 and climbs one tier per on-time repayment
-  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit
+  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit, capped at the tier limit
 
 Contract parameters (tier limits, fee, boost rate, tier rules) are read from
 config/credwyn.default.json, which the CHAIN lane owns. Behavioural assumptions
@@ -136,7 +136,8 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
         else:
             limit = p.tier_limits[tier]
             if policy == "tiers_boost":
-                limit = limit + deposit * p.boost_rate
+                # boost is capped at the base (tier) limit, as in the pool contract (C5, interface v1.1)
+                limit = limit + np.minimum(deposit * p.boost_rate, limit)
         can_grow = np.full(n, False) if policy == "flat" else tier < p.top_tier
 
         # 3. who borrows, and how much
