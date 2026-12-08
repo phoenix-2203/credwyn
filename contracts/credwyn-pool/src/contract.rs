@@ -31,6 +31,12 @@ pub const CONTRACT_NAME: &str = "crates.io:credwyn-pool";
 pub const CONTRACT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const DEFAULT_LOANS_LIMIT: u32 = 10;
+/// Shares locked forever at the first deposit (owned by no one). Without them, a first depositor of 1 umec
+/// who then sends MEC straight to the pool can make the next lender's shares round down to their own gain
+/// (the "share inflation" attack). 1 000 umec = 0.00001 MEC.
+pub const LOCKED_SHARES: Uint128 = Uint128::new(1_000);
+/// Upper bound for durations and grace (10 years), so `now + duration + grace` can never overflow.
+const MAX_SECONDS: u64 = 10 * 365 * 86_400;
 const MAX_LOANS_LIMIT: u32 = 30;
 
 type ContractResult<T> = Result<T, CredwynError>;
@@ -92,6 +98,11 @@ fn validate_config(c: &Config) -> ContractResult<()> {
     }
     if u128::from(c.fee_bps) > BPS_DENOMINATOR || u128::from(c.boost_bps) > BPS_DENOMINATOR {
         return Err(invalid("fee_bps and boost_bps must be at most 10000"));
+    }
+    if c.max_duration_seconds > MAX_SECONDS || c.grace_seconds > MAX_SECONDS {
+        return Err(invalid(
+            "max_duration_seconds and grace_seconds must be at most 10 years",
+        ));
     }
     if c.min_duration_seconds == 0 || c.min_duration_seconds > c.max_duration_seconds {
         return Err(invalid(
@@ -227,17 +238,24 @@ fn deposit(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Respons
             reason: "pool has no value (all lent funds defaulted); deposits reopen when a default is repaid".into(),
         });
     }
-    let shares = if t.total_shares.is_zero() {
+    let first = t.total_shares.is_zero();
+    let minted = if first {
         amount
     } else {
         amount.multiply_ratio(t.total_shares, value_before)
+    };
+    // The first deposit leaves LOCKED_SHARES in the pool for good; the lender gets the rest.
+    let shares = if first {
+        minted.saturating_sub(LOCKED_SHARES)
+    } else {
+        minted
     };
     if shares.is_zero() {
         return Err(CredwynError::InvalidFunds {
             reason: "deposit too small".into(),
         });
     }
-    t.total_shares += shares;
+    t.total_shares += minted;
     TOTALS.save(deps.storage, &t)?;
     SHARES.update(deps.storage, &info.sender, |s| -> StdResult<_> {
         Ok(s.unwrap_or_default() + shares)
@@ -605,10 +623,12 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
         .add_attribute("on_time", on_time.to_string())
         .add_attribute("new_tier", new_tier.to_string())
         .add_attribute("cleared_default", cleared_default.to_string());
-    // Savings boost re-check (QUESTIONS.md Q01): visible in the history, not enforced.
+    // Savings boost re-check (QUESTIONS.md Q01): visible in the history, not enforced. It must never block a
+    // repayment, so if the chain can't answer, the attribute is left out.
     if let Some(id) = loan.fixed_deposit_id {
-        let kept = deposit_kept(deps.as_ref(), loan.borrower.as_str(), id)?;
-        res = res.add_attribute("deposit_kept", kept.to_string());
+        if let Ok(kept) = deposit_kept(deps.as_ref(), loan.borrower.as_str(), id) {
+            res = res.add_attribute("deposit_kept", kept.to_string());
+        }
     }
     if !refund.is_zero() {
         res = res.add_message(BankMsg::Send {

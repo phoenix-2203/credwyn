@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
+use crate::contract::LOCKED_SHARES;
 use anyhow::Result as AnyResult;
 use cosmwasm_std::{coin, coins, Addr, Api, Binary, BlockInfo, Empty, Querier, Storage, Uint128};
 use credwyn_types::passport::{
@@ -321,15 +322,14 @@ fn wasm_attr(res: &cw_multi_test::AppResponse, action: &str, key: &str) -> Strin
 fn deposit_and_withdraw_at_share_value() {
     let mut s = Suite::new();
     let res = s.deposit(LENDER, 100 * MEC).unwrap();
-    assert_eq!(
-        wasm_attr(&res, "deposit", "shares"),
-        (100 * MEC).to_string()
-    );
+    // The first deposit locks LOCKED_SHARES (1 000 umec) in the pool for good.
+    let first = 100 * MEC - LOCKED_SHARES.u128();
+    assert_eq!(wasm_attr(&res, "deposit", "shares"), first.to_string());
     assert_eq!(
         s.lender(LENDER),
         LenderResponse {
-            shares: Uint128::new(100 * MEC),
-            value: Uint128::new(100 * MEC)
+            shares: Uint128::new(first),
+            value: Uint128::new(first)
         }
     );
 
@@ -343,6 +343,7 @@ fn deposit_and_withdraw_at_share_value() {
     .unwrap();
     assert_eq!(s.balance(LENDER), 940 * MEC);
     assert_eq!(s.pool_state().total_shares, Uint128::new(60 * MEC));
+    assert_eq!(s.lender(LENDER).shares, Uint128::new(first - 40 * MEC));
 
     let err = s
         .exec(
@@ -369,10 +370,15 @@ fn fees_raise_share_value_for_lenders() {
     s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
     let p = s.pool_state();
     assert_eq!(p.fees_earned, Uint128::new(fee(2 * MEC)));
+    // The lender owns all shares but the locked 1 000, so gets that share of the pool's value.
+    let lender = s.lender(LENDER);
     assert_eq!(
-        s.lender(LENDER).value,
-        Uint128::new(100 * MEC + fee(2 * MEC))
+        lender.value,
+        lender
+            .shares
+            .multiply_ratio(100 * MEC + fee(2 * MEC), p.total_shares)
     );
+    assert!(lender.value > Uint128::new(100 * MEC + fee(2 * MEC) - 2 * LOCKED_SHARES.u128()));
 
     // A later depositor buys in at the higher share price.
     s.deposit(BOB, 5 * MEC).unwrap();
@@ -385,18 +391,52 @@ fn fees_raise_share_value_for_lenders() {
 }
 
 #[test]
+fn share_inflation_does_not_pay() {
+    // Attacker deposits the smallest amount, then sends MEC straight to the pool to inflate the share price.
+    let mut s = Suite::new();
+    assert_eq!(
+        s.deposit(BOB, LOCKED_SHARES.u128()).unwrap_err(),
+        "InvalidFunds",
+        "the first deposit must be above the locked shares"
+    );
+    s.deposit(BOB, LOCKED_SHARES.u128() + 1).unwrap();
+    let pool = s.pool.clone();
+    s.app
+        .send_tokens(Addr::unchecked(BOB), pool, &coins(5 * MEC, "umec"))
+        .unwrap();
+    // The victim's deposit is either refused (rounds to 0 shares) or keeps almost all its value; the attacker
+    // can't take a meaningful part of it because most of the donation now belongs to the locked shares.
+    let bob_before = s.lender(BOB).value;
+    if s.deposit(LENDER, 15 * MEC).is_ok() {
+        let gain = s.lender(BOB).value.u128().saturating_sub(bob_before.u128());
+        assert!(gain < MEC / 100, "attacker gained {gain} umec");
+    }
+    assert!(
+        bob_before.u128() < MEC / 100,
+        "the donation went mostly to the locked shares"
+    );
+}
+
+#[test]
+fn durations_are_bounded() {
+    let mut s = Suite::new();
+    let mut bad = pool_init(&s.passport);
+    bad.max_duration_seconds = u64::MAX;
+    let err = s
+        .app
+        .instantiate_contract(s.pool_code, Addr::unchecked(ADMIN), &bad, &[], "bad", None)
+        .unwrap_err();
+    assert_eq!(code_of(&err), "InvalidConfig");
+}
+
+#[test]
 fn cannot_withdraw_what_is_lent_out() {
     let mut s = Suite::new();
     s.deposit(LENDER, 2 * MEC).unwrap();
     s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    let shares = s.lender(LENDER).shares;
     let err = s
-        .exec(
-            LENDER,
-            &ExecuteMsg::Withdraw {
-                shares: Uint128::new(2 * MEC),
-            },
-            &[],
-        )
+        .exec(LENDER, &ExecuteMsg::Withdraw { shares }, &[])
         .unwrap_err();
     assert_eq!(err, "InsufficientLiquidity");
 }
