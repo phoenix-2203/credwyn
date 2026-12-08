@@ -318,6 +318,33 @@ mod tests {
     }
 
     #[test]
+    fn parses_the_chains_real_fixed_deposit_shape() {
+        // P05: the shape Abayomi saw on a test chain (first deposit id 0, nanosecond timestamps),
+        // wrapped as QueryGetFixedDepositResponse (a single deposit, not the by-account list).
+        let raw = r#"{"FixedDeposit":{"id":"0","account":"me1alice","principal":{"denom":"umec","amount":"4000000000"},"interest":{"denom":"umec","amount":"16438356"},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.050000000000000000"}}"#;
+        let r: QueryFixedDepositResponse = from_json(raw.as_bytes()).unwrap();
+        assert_eq!(r.fixed_deposit.principal.amount.u128(), 4_000_000_000);
+        assert_eq!(
+            r.fixed_deposit.end_seconds().unwrap(),
+            parse_rfc3339_seconds("2027-01-06T23:39:52Z").unwrap()
+        );
+    }
+
+    #[test]
+    fn fixed_deposit_id_zero_is_sent_and_found() {
+        // proto3 would normally omit a zero field; we send it explicitly and the chain reads 0 either way.
+        let mut data = proto_string_field(1, "me1alice");
+        data.extend(proto_uint64_field(2, 0));
+        assert_eq!(data[data.len() - 2..], [0x10, 0x00]);
+        let q = MeMockQuerier::new(MockQuerier::new(&[])).with_fixed_deposit(
+            0,
+            crate::testing::mock_fixed_deposit("me1alice", 2_000_000_000, 1_800_000_000),
+        );
+        let w = QuerierWrapper::<Empty>::new(&q);
+        assert!(query_fixed_deposit(&w, "me1alice", 0).unwrap().is_some());
+    }
+
+    #[test]
     fn query_fixed_deposit_found_and_missing() {
         let q = MeMockQuerier::new(MockQuerier::new(&[])).with_fixed_deposit(
             7,
