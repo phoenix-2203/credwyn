@@ -53,6 +53,9 @@ export interface CredwynClient {
   /** Newest first. */
   loans(did: Did, limit?: number): Promise<Loan[]>;
   limit(address: string, args?: LimitArgs): Promise<LimitResponse>;
+  /** Open loans past their grace period, which anyone can mark as defaulted (QUESTIONS.md Q06).
+   *  Not a contract query: the real client builds it from borrow/repay/default events. */
+  overdueLoans(): Promise<Loan[]>;
   lender(address: string): Promise<LenderResponse>;
 
   // credwyn-pool executes (sender = the connected wallet)
