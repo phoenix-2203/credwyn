@@ -105,8 +105,12 @@ async function main() {
     throw new Error(`${out} exists; pass --force to deploy a fresh set and replace it`);
   }
 
-  const mnemonic = process.env.DEPLOYER_MNEMONIC;
-  if (!mnemonic) throw new Error("DEPLOYER_MNEMONIC is not set (put it in the repo's .env; see scripts/deploy/env.example)");
+  // A per-network key (e.g. DEPLOYER_MNEMONIC_TESTNET) wins over the shared DEPLOYER_MNEMONIC.
+  const perNetwork = `DEPLOYER_MNEMONIC_${args.network.toUpperCase()}`;
+  const mnemonic = process.env[perNetwork] || process.env.DEPLOYER_MNEMONIC;
+  if (!mnemonic) {
+    throw new Error(`${perNetwork} / DEPLOYER_MNEMONIC is not set (put it in the repo's .env; see scripts/deploy/env.example)`);
+  }
 
   if (args.build) execFileSync(join(HERE, "build.sh"), { stdio: "inherit" });
   for (const f of Object.values(WASM)) {
