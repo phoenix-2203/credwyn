@@ -1,6 +1,7 @@
 // In-memory stand-in for the Credwyn contracts + the ME Hub queries they use.
 // Follows INTERFACE.md v1.0.0 and config/credwyn.default.json:
-//   - one open loan per ME ID across all its wallets; an unpaid default also blocks borrowing
+//   - one open loan per ME ID; an unpaid default also blocks borrowing. Each ME ID has one address: ME's
+//     Query/Did doesn't resolve sub-accounts, so a second wallet has no ME ID (spike C1-2, QUESTIONS.md Q03)
 //   - on time (repaid at or before due_at) = tier + 1 (capped); late = same tier
 //   - after default_at = due_at + grace, anyone can mark_default; repaying later clears it and resets tier to 0
 //   - boost = deposit principal x boost_bps, capped at the base limit (v1.1), for a deposit the borrower owns
@@ -45,11 +46,10 @@ export interface DemoIdentity {
 
 export const DEMO_IDENTITIES: DemoIdentity[] = [
   { key: "ada", name: "Ada", address: "me1ada0demo0000000000000000000000000ada", shows: "Good history, tier 2, with savings that can raise her limit" },
-  { key: "ada2", name: "Ada's second wallet", address: "me1ada0demo0000000000000000000000000two", shows: "Same ME ID as Ada, so it's refused while Ada has a loan open" },
   { key: "bayo", name: "Bayo", address: "me1bayo0demo00000000000000000000000bayo", shows: "New borrower at tier 0" },
   { key: "efe", name: "Efe", address: "me1efe0demo00000000000000000000000000efe", shows: "Unpaid default, so borrowing is locked until she repays" },
+  { key: "efe2", name: "Efe's new wallet", address: "me1efe0demo0000000000000000000000000new", shows: "Efe tries a fresh wallet to get round her default. It has no ME ID, so it's refused" },
   { key: "dami", name: "Dami", address: "me1dami0demo00000000000000000000000dami", shows: "Has an ME ID, but KYC level 1 is too low" },
-  { key: "chidi", name: "Chidi", address: "me1chidi0demo0000000000000000000000chidi", shows: "No ME ID" },
   { key: "funmi", name: "Funmi", address: "me1funmi0demo0000000000000000000000funmi", shows: "Lender with 500 MEC in the pool" },
 ];
 
@@ -58,7 +58,7 @@ export interface MockState {
   height: number;
   nextLoanId: number;
   config: PoolConfig;
-  meIds: Record<string, MeIdInfo>; // by address (a second wallet maps to the same ME ID)
+  meIds: Record<string, MeIdInfo>; // by address (one address per ME ID, as on ME Hub)
   balances: Record<string, string>; // umec by address
   deposits: FixedDeposit[];
   passports: Record<Did, PassportResponse>;
@@ -103,16 +103,15 @@ function seedState(now: number): MockState {
     nextLoanId: 8,
     config: structuredClone(DEFAULT_MOCK_CONFIG),
     meIds: {
-      [a.ada]: me(ada, a.ada, "KYC_LEVEL_TWO", a.ada2),
-      [a.ada2]: me(ada, a.ada, "KYC_LEVEL_TWO", a.ada2),
+      [a.ada]: me(ada, a.ada, "KYC_LEVEL_TWO"),
       [a.bayo]: me("1000000000102", a.bayo, "KYC_LEVEL_TWO"),
       [a.efe]: me(efe, a.efe, "KYC_LEVEL_THREE"),
       [a.dami]: me("1000000000104", a.dami, "KYC_LEVEL_ONE"),
       [a.funmi]: me("1000000000105", a.funmi, "KYC_LEVEL_TWO"),
     },
     balances: {
-      [a.ada]: mec(40), [a.ada2]: mec(3), [a.bayo]: mec(5), [a.efe]: mec(20),
-      [a.dami]: mec(10), [a.chidi]: mec(10), [a.funmi]: mec(250),
+      [a.ada]: mec(40), [a.bayo]: mec(5), [a.efe]: mec(20), [a.efe2]: mec(10),
+      [a.dami]: mec(10), [a.funmi]: mec(250),
     },
     deposits: [
       { id: 11, account: a.ada, principal: mec(40), interest: mec(1.2), start_time: now - 20 * DAY, end_time: now + 70 * DAY },
@@ -236,6 +235,12 @@ export class MockClient implements CredwynClient {
   async loans(did: Did, limit = 10) {
     await this.wait();
     return structuredClone([...(this.s.loans[did] ?? [])].reverse().slice(0, Math.min(limit, 30)));
+  }
+
+  async overdueLoans(): Promise<Loan[]> {
+    await this.wait();
+    const now = this.t();
+    return structuredClone(Object.values(this.s.loans).flat().filter(l => l.status === "open" && now > l.default_at));
   }
 
   async limit(address: string, args: LimitArgs = {}): Promise<LimitResponse> {
