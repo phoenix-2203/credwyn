@@ -9,6 +9,7 @@ To answer: write the chosen answer and who chose it, then set the status to `ans
 Anyone can add an entry or an answer; if it changes a lane's code, that lane's owner makes the change.
 
 ```
+
 ### Q00 · Short title
 - Raised: YYYY-MM-DD · who · lane (CHAIN / PRODUCT / BOTH)
 - Status: open | answered | resolved | won't fix
@@ -22,34 +23,34 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q08 · What does the partner demo "unlock" in the story?
 - Raised: 2026-12-08 · investorquab (C6) · BOTH
-- Status: open
+- Status: answered
 - Context: `credwyn-partner-demo` works (tier ≥ 1 and no open default → `unlock`), but it unlocks an abstract flag. For
   judges it should read as a real second app using the same record.
 - Options: A) "verified member" badge in a community app. B) a bigger allowance in a second pool / rent deposit waiver.
   C) a MECircle-style perk, if that team agrees (DECISIONS stretch item).
-- Answer:
-- Follow-up: wording in the app (P5/P6) and the video script (P10); no contract change needed.
+- Answer: **A**: a "Trusted member" badge in a community app, given to tier 1+ ME IDs with no open default. Chosen by Abayomi, 2026-12-08.
+- Follow-up: PRODUCT updates the app wording (Passport, landing, judge mode) and the video script; no contract change.
 
 ### Q07 · Should withdrawing the boost deposit early cost the borrower anything?
 - Raised: 2026-12-08 · investorquab (C5) · BOTH
-- Status: open
+- Status: answered
 - Context: per Q01 the boost is a signal. C5 re-checks the deposit at repay and records `deposit_kept` on the repay
   event, but nothing else happens: a borrower who empties the deposit and repays on time still climbs a tier.
 - Options: A) leave it visible only (current). B) no tier climb on that repayment if `deposit_kept = false`. C) also
   show a "deposit withdrawn" stamp in the app's Passport view.
-- Answer:
-- Follow-up: B is a small pool change (no interface change); C is PRODUCT.
+- Answer: **C** (which includes A): repayment still counts and the tier still climbs, but the Passport view shows a "deposit withdrawn" mark on that loan, read from `deposit_kept` on the repay event. Chosen by Abayomi, 2026-12-08.
+- Follow-up: PRODUCT, in P7 (needs the real repay events); no contract change.
 
 ### Q06 · Who calls `mark_default`?
 - Raised: 2026-12-07 · investorquab (C4) · BOTH
-- Status: open
+- Status: answered
 - Context: anyone can mark a loan defaulted once `due_at + grace` has passed, but nothing calls it automatically. Until
   someone does, the loan stays "open"; if the borrower repays first, it counts as **late**, not a default. For the demo
   (P8 seed, C9 run records) and for real lenders, someone has to call it.
 - Options: A) a small keeper script (cron) that marks overdue loans. B) a "Mark default" button in the Lend view, anyone
   can press it. C) both.
-- Answer:
-- Follow-up: P8 / P6 (PRODUCT) or a script in `scripts/` (whoever owns it).
+- Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by Abayomi, 2026-12-08.
+- Follow-up: PRODUCT: Lend view now (on the mock); keeper script in `scripts/seed/` with P7/P8, once contracts are on the devnet.
 
 ### Q05 · Depositing into a pool whose value is zero
 - Raised: 2026-12-07 · investorquab (C4) · CHAIN
@@ -62,13 +63,13 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
 - Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
-- Status: open
+- Status: resolved
 - Context: `sim/tests/test_sim.py::test_config_is_read` asserts tiers `[2, 5, 10, 25]`. C7 changed the config to
   2/4/7/10 (Q02), so the `sim` job on PR #19 fails; the other 9 sim tests and every other check pass. `sim/` is PRODUCT's.
   Issue #21.
 - Options: A) the test reads the expected values from the config file. B) update the literal to the new tiers.
-- Answer:
-- Follow-up: PRODUCT fixes in `sim/`; then the C7 PR is green.
+- Answer: **A**: the test reads tiers, fee and boost from the config file (PR #22, Abayomi, 2026-12-08). Issue #21 closed.
+- Follow-up: none.
 
 ### P08 · This session can't reach the shared devnet, so `deployments/devnet.json` isn't written yet
 - Raised: 2026-12-08 · investorquab (C7) · BOTH
@@ -93,18 +94,17 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P06 · CI doesn't check that contracts build for the chain
 - Raised: 2026-12-07 · investorquab · CHAIN
-- Status: open
+- Status: resolved
 - Context: CI runs tests and clippy on stable Rust, but the chain only accepts wasm built with Rust 1.81 (P00). A
   dependency bump that needs newer Rust would pass CI and only fail at deploy.
 - Options: A) add a CI step that builds every contract with `cargo +1.81.0 … --target wasm32-unknown-unknown`.
   B) check by hand before deploys.
-- Answer: **A**, part of the user's "go with your defaults" (investorquab, 2026-12-08): a `wasm` CI job runs
-  `scripts/deploy/build.sh` with Rust 1.81. In the C7 PR; `.github/` is shared, so it waits for PRODUCT approval.
-- Follow-up: resolved once the C7 PR merges.
+- Answer: **A**, part of the user's "go with your defaults" (investorquab, 2026-12-08): a `wasm` CI job runs `scripts/deploy/build.sh` with Rust 1.81. Merged with the C7 stack, approved by Abayomi 2026-12-08.
+- Follow-up: none.
 
 ### Q03 · Second-wallet demo: what error should judges see?
 - Raised: 2026-12-07 · investorquab · BOTH
-- Status: open
+- Status: answered
 - Context: spike C1-2 showed each ME ID has one main address, and `Query/Did` doesn't resolve sub-accounts. So a
   second wallet is refused with `NoMeId` (it has no ME ID), not `OpenLoanOrDefault`. The plan's "refused second wallet"
   run record (C9) and seed story (P8) assumed the second.
@@ -112,26 +112,26 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   so a user's "ETH" address will also get `NoMeId` and must use the main (Cosmos) address to borrow.
 - Options: A) show `NoMeId` and explain "no ME ID, no loan; a new ME ID needs a new KYC". B) also show
   `OpenLoanOrDefault` by having the same ME ID try a second loan (e.g. from the judge pool).
-- Answer:
-- Follow-up: P8 seed story and C9 run records.
+- Answer: **B** (both stories). Judges see a defaulter's *new wallet* refused with `NoMeId` ("a new ME ID needs a new KYC"), and the *same* ME ID refused a second loan with `OpenLoanOrDefault` (e.g. from the judge pool while a main-pool loan is open). Chosen by Abayomi, 2026-12-08.
+- Follow-up: PRODUCT fixes the mock (its second wallet wrongly shared Ada's ME ID), judge steps and landing copy; P8 seed story and C9 run records use both cases.
 
 ### P05 · Fixed-deposit response format not yet seen on chain
 - Raised: 2026-12-07 · investorquab · CHAIN
 - Status: open
 - Context: spike C1-4 couldn't open a real fixed deposit on the devnet (needs a KYC record, see P04). The expected JSON
   (`{"FixedDeposit":{…,"start_time":"<RFC3339>",…}}`) is inferred from the encoding seen for `Query/Did`.
-- Answer:
-- Follow-up: confirm once P04 is fixed or on the public testnet, before C5 ships.
+- Answer: Seen from the CLI on a test chain with the #10 fix: `{"FixedDeposit":[{"id":"0","account":"me1…","principal":{"denom":"umec","amount":"4000000000"},"interest":{…},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.05…"}]}` (Abayomi, 2026-12-08). Note: **the first deposit's id is 0**, and timestamps have nanoseconds. Not yet seen through the contract's stargate query.
+- Follow-up: CHAIN: make sure `fixed_deposit_id: 0` works (not treated as "none") and RFC3339 with nanoseconds parses; confirm via the contract once the VPS devnet is reset.
 
 ### P04 · Devnet can't issue KYC (issue #10)
 - Raised: 2026-12-07 · investorquab · PRODUCT
-- Status: open
+- Status: answered
 - Context: `kyc approve` fails with `experience region not exist`; the image's genesis has no `experience_region`. Blocks
   KYC'd test ME IDs, fixed deposits and sub-accounts on the devnet. Issue #10.
 - Options: A) add the experience region at genesis (me-hub `scripts/setup_experience_region_node.sh`). B) use the
   public testnet for KYC'd identities.
-- Answer:
-- Follow-up: unblocks P8 seeding, P05, and the savings-boost demo.
+- Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
+- Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
 
 ### P03 · Simulation assumes fixed deposits stay locked
 - Raised: 2026-12-07 · investorquab · PRODUCT
