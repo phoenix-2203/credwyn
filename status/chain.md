@@ -28,15 +28,19 @@ _Last updated: 2026-12-08_
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- C2–C7 are merged to main (Abayomi approved all 7, 2026-12-08).
-- PR #26: tests for fixed deposit id 0 and nanosecond timestamps (P05). The code already handled both.
-- PR #27: refuse deposits into a pool worth nothing (Q05, chose A). Also records P08 and the devnet reset OK.
-- Issue #28: Abayomi deploys to the devnet after the reset and posts `deployments/devnet.json`; CHAIN commits it.
+- C2–C7 are merged to main (Abayomi approved all 7, 2026-12-08). #5 closed.
+- PR #26: tests for fixed deposit id 0 and nanosecond timestamps (P05).
+- PR #27: refuse deposits into a pool worth nothing (Q05).
+- C8 (branch `chain/C8-testnet`, stacked on #27): testnet endpoints checked live; the fixed-deposit query works on the
+  testnet's new path (P10); security pass (locked first shares, repay can't be blocked, duration bounds); docs.
+  Testnet deploy waits for the faucet to fund `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` and for Q09.
+- Issue #28: Abayomi deploys to the devnet after the reset and posts `deployments/devnet.json`.
 
 ## Next
-- Commit `deployments/devnet.json` from #28. Confirm one boosted borrow with a real fixed deposit (P05).
-- C8 (Dec 15): public testnet deploy (testnet RPC/REST in `scripts/deploy/networks.json`, faucet wallet) + security pass.
-- Re-planned dates: C8 Dec 15, C9 Dec 17. C10 only if ahead.
+- Testnet deploy: `node scripts/deploy/deploy.mjs --network testnet --build`, commit `deployments/testnet.json`,
+  then a borrow → repay run with a testnet ME ID (KYC 2) and one boosted loan on a "for contracts" deposit.
+- Commit `deployments/devnet.json` from #28.
+- C9 (Dec 17): run records for the submission.
 
 ## Blockers
 - Devnet can't issue KYC (issue #10, PRODUCT): blocks KYC'd test IDs and fixed deposits on a real chain.
@@ -44,6 +48,9 @@ _Last updated: 2026-12-08_
 - Savings boost decided (keep, capped at base limit, a signal: QUESTIONS.md Q01).
 
 ## Notes for PRODUCT lane
+- **P10:** on the testnet, contracts only see fixed deposits opened with `MsgDoFixedDepositForSctPrompt`; the app's
+  deposit step and P8 seeding must use it. Consider the devnet image at me-hub d5d0e10 to match the testnet.
+- First deposit into a pool now gets `amount - 1000` shares (1 000 locked for good). Your mock may assume 1:1.
 - P4 can start from `schema/*.json` on this branch now; field names won't change before merge unless you ask.
 - Errors: match the code before the first `: ` (table in INTERFACE.md). `reason` fields in queries use the same codes.
 - History for judge mode: `loans { did }` query (newest first) plus the event attributes in INTERFACE.md.
