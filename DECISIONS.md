@@ -1,5 +1,11 @@
 # Decisions (newest first)
 
+- 2026-12-08 · investorquab · **Public testnet runs me-hub v2.0.20, not 1e9eff8 (QUESTIONS.md P10).** Checked live:
+  `mechain_400-1`, RPC `https://beta-hub-26657.explorer-testnet.me`, REST `https://beta-hub-1317.explorer-testnet.me`,
+  wasmd 0.43.0, wasmvm 1.4.1, anyone may upload code, node min gas price 0.02umec. Contracts there can only query
+  fixed deposits opened with `MsgDoFixedDepositForSctPrompt`; the pool tries that path, then the old one.
+- 2026-12-08 · investorquab · **C8 security pass:** first deposit locks 1 000 shares (share inflation); repay can't be
+  blocked by the boost re-check; durations capped at 10 years. Trust assumptions listed in `docs/contracts.md`.
 - 2026-12-08 · investorquab · **No deposits into a pool worth nothing (QUESTIONS.md Q05).** If shares exist and every umec lent
   has defaulted, `deposit` fails with `InvalidFunds` until a defaulter repays. Same error code, so no interface version bump.
 - 2026-12-08 · investorquab · **Devnet: reset now; Abayomi deploys there (QUESTIONS.md P08).** CHAIN commits the

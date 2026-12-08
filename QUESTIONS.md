@@ -62,6 +62,33 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   once a defaulter repays. Chosen by investorquab, 2026-12-08.
 - Follow-up: done in branch `chain/C8-zero-value-deposit` (pool test `no_deposits_while_the_pool_is_worth_nothing`).
 
+### P10 · Public testnet only shows contracts the fixed deposits made "for contracts"
+- Raised: 2026-12-08 · investorquab (C8) · BOTH
+- Status: answered
+- Context: the public testnet (`mechain_400-1`, checked live 2026-12-08) runs me-hub **v2.0.20 (d5d0e10)**, not
+  1e9eff8. In it (`app/keepers/wasm_me_query.go`) contracts may no longer call `/metaearth.wstaking.Query/FixedDeposit`;
+  they get `/metaearth.wstaking.Query/FixedDepositForSctPrompt` instead (same request and response). That query only
+  finds deposits opened with the new `MsgDoFixedDepositForSctPrompt` (`med tx wstaking deposit-fixed-for-sct-prompt
+  [principal] [term]`); ordinary fixed deposits answer "not found". `Query/Did` is unchanged; wasmd 0.43.0 / wasmvm 1.4.1.
+- Options: A) pool tries the new path, falls back to the old one (works on testnet and devnet). B) make the path a
+  pool setting (interface change).
+- Answer: **A** (investorquab, 2026-12-08, C8 branch `chain/C8-testnet`). No interface change.
+- Follow-up: PRODUCT: the app's "open a fixed deposit" step must send `MsgDoFixedDepositForSctPrompt`
+  (type URL `/metaearth.wstaking.MsgDoFixedDepositForSctPrompt`, fields `account`, `principal`, `term`), and P8 seeding
+  likewise. Devnet: consider building the image at d5d0e10 so it matches the testnet (the reset is a good moment).
+
+### Q09 · The judge pool makes tiers fast to climb on the shared Passport
+- Raised: 2026-12-08 · investorquab (C8 security review) · BOTH
+- Status: open
+- Context: Q04 put the judge pool (60–600 s loans) on the same Passport as the main pool. Anyone can take three
+  60-second loans there, reach tier 3, then borrow the main pool's 10 MEC top tier and default. The main pool alone
+  allows the same climb in 3 hours (1-hour minimum), so it's faster, not new. Only test MEC at stake.
+- Options: A) keep it for the demo and say so in the docs (judges see tiers climb in minutes). B) judge pool on its
+  own Passport (Q04 option C): judges' tiers don't carry to the main pool or the partner demo. C) main pool ignores
+  tiers earned in the judge pool (needs a per-pool tier in the Passport: interface change).
+- Answer:
+- Follow-up: decide before the testnet deploy if possible; B only changes the deploy script.
+
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
 - Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
 - Status: resolved
