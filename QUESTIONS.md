@@ -87,7 +87,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   own Passport (Q04 option C): judges' tiers don't carry to the main pool or the partner demo. C) main pool ignores
   tiers earned in the judge pool (needs a per-pool tier in the Passport: interface change).
 - Answer:
-- Follow-up: decide before the testnet deploy if possible; B only changes the deploy script.
+- Follow-up: decide before the testnet deploy (team discussion in issue #31); B only changes the deploy script.
 
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
 - Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
