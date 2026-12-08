@@ -1,3 +1,4 @@
+import json
 import sys
 from pathlib import Path
 
@@ -19,9 +20,11 @@ def one(policy, p, seed=1):
 
 
 def test_config_is_read(p):
-    assert p.tier_limits.tolist() == [2.0, 5.0, 10.0, 25.0]
-    assert p.fee_rate == pytest.approx(0.02)
-    assert p.boost_rate == pytest.approx(0.25)
+    # compare with config/credwyn.default.json itself, so a tier change there doesn't break the test (#21)
+    cfg = json.loads(cs.DEFAULT_CONFIG.read_text())
+    assert p.tier_limits.tolist() == [int(x) / cs.UMEC_PER_MEC for x in cfg["tier_limits_umec"]]
+    assert p.fee_rate == pytest.approx(cfg["fee_bps"] / 10_000)
+    assert p.boost_rate == pytest.approx(cfg["boost_bps"] / 10_000)
 
 
 def test_deterministic(p):
