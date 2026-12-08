@@ -879,6 +879,20 @@ fn boost_raises_the_limit_by_a_share_of_the_deposit() {
 }
 
 #[test]
+fn boost_works_with_fixed_deposit_id_zero() {
+    // P05: the chain's first fixed deposit has id 0; it must not be read as "no deposit".
+    let mut s = Suite::funded();
+    s.add_deposit(0, ALICE, 4 * MEC, 60 * DAY);
+    assert_eq!(s.limit_with(ALICE, 0, Some(DAY)).boost, Uint128::new(MEC));
+    s.borrow_boosted(ALICE, 3 * MEC, DAY, 0).unwrap();
+    let loan = s.loan(ALICE_DID).unwrap();
+    assert_eq!(
+        (loan.boost, loan.fixed_deposit_id),
+        (Uint128::new(MEC), Some(0))
+    );
+}
+
+#[test]
 fn boost_is_capped_at_the_base_limit() {
     let mut s = Suite::funded();
     s.add_deposit(7, ALICE, 1_000 * MEC, 60 * DAY);
