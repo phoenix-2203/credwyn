@@ -109,7 +109,7 @@ def chart(base: dict, patience: list[dict]) -> None:
         b.plot(vals, ys, color=COLOR[pol], lw=2, marker="o", ms=6, label=LABEL[pol], zorder=2)
     b.set_xlabel("Share of fraudsters who default on their first loan (%)")
     b.set_ylabel("Net loss rate (% of amount lent)")
-    b.set_title("Tiers win only when most fraud is impatient", loc="left", color=INK)
+    b.set_title("Loss rate vs. how patient fraud is", loc="left", color=INK)
     b.legend(frameon=False, loc="upper right")
     b.set_xlim(vals[0] - 5, vals[-1] + 5)
     b.set_xticks(vals)
