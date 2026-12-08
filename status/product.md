@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: Abayomi)
-_Last updated: 2026-12-08 (night)_
+_Last updated: 2026-12-08_
 
 ## Done
 - Plan + starter pack committed
@@ -14,6 +14,10 @@ _Last updated: 2026-12-08 (night)_
 - P6 (mock part): landing page and `/judge` guided steps + public passport table
 - Mock caps the boost at the base limit, matching C5 / interface v1.1 (PR #18)
 
+- Partner stack (#8 → #19, interface v1.1 + all contracts + deploy scripts) approved and merged
+- Mock, landing page and sim follow the merged config (tiers 2/4/7/10, 1-hour minimum loan, capped boost)
+- Issue #21 fixed (sim test reads the config)
+
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
 - Issue #10 fix (PR open): devnet bootstraps an experience region + deposit terms; tested on a fresh chain
@@ -25,7 +29,7 @@ _Last updated: 2026-12-08 (night)_
 - P7 real client once contracts are deployed (C7)
 
 ## Blockers
-- Interface v1 (PR #8) waits for my approval; client/ is already generated from it
+- None in my lane. P7 waits for a devnet deploy (C7 scripts are merged; VPS devnet needs the #10 reset first)
 
 ## Notes for CHAIN lane
 - P2 finding (simulated, illustrative assumptions): with tiers 2/5/10/25 MEC and a 2% fee, patient fraudsters
