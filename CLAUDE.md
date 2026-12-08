@@ -52,3 +52,7 @@ Log any decision or spike result in `DECISIONS.md` (newest first, date + author)
 - `Query/Did` responses are proto-JSON with original field names (`kycLevel`, `sub_account`); sub-accounts are not resolved;
   fixed deposits can be withdrawn early. Details in DECISIONS.md (spike C1).
 - Testnet chain ID `mechain_400-1`. Faucet: https://www.mec.me/en-US/faucet (2 MEC/address/day; can issue testnet ME ID).
+- Public testnet (checked 2026-12-08) runs me-hub **v2.0.20 (d5d0e10)**: RPC `https://beta-hub-26657.explorer-testnet.me`,
+  REST `https://beta-hub-1317.explorer-testnet.me`. There, contracts can query fixed deposits only via
+  `/metaearth.wstaking.Query/FixedDepositForSctPrompt`, which sees only deposits opened with `MsgDoFixedDepositForSctPrompt`
+  (QUESTIONS.md P10).
