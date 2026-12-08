@@ -19,12 +19,12 @@ clients plus the signer and account parser proven in `spikes/wallet/`. The app p
 
 ```bash
 npm install
-npm test           # 11 tests: limits, boost, one loan per ME ID, tier moves, default + clear, history, lenders, partner
+npm test           # 12 tests: limits, boost, one loan per ME ID, tier moves, default + clear, history, lenders, partner
 npm run typecheck
 node codegen.mjs   # regenerate src/generated/ from ../schema (or SCHEMA_DIR=…)
 ```
 
 Mock-only choices (the contracts don't need to match these):
 - Demo ME IDs, balances, fixed deposits and seeded loan history.
-- `min_duration_seconds` is 600 so judges can try short loans.
+- Pool settings come from `config/credwyn.default.json` (the main pool, not the judge pool).
 - `fixedDeposits(address)` lists a wallet's deposits; on chain the app will look deposits up by id.
