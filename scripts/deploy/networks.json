@@ -1,5 +1,5 @@
 {
-  "_note": "Endpoints the deploy script uses. CHAIN owns this file. Fees: the chain wants at least 10000umec per tx (QUESTIONS.md P07).",
+  "_note": "Endpoints the deploy script uses. CHAIN owns this file. Fees: the chain wants at least 10000umec per tx (QUESTIONS.md P07). Testnet (me-hub v2.0.20) checked live 2026-12-08: wasmd 0.43.0, wasmvm 1.4.1, anyone may upload code.",
   "local": {
     "chain_id": "mechain_2404-1",
     "rpc": "http://127.0.0.1:36657",
@@ -18,9 +18,9 @@
   },
   "testnet": {
     "chain_id": "mechain_400-1",
-    "rpc": "TODO: public testnet RPC (C8)",
-    "rest": "TODO: public testnet REST (C8)",
-    "explorer": null,
+    "rpc": "https://beta-hub-26657.explorer-testnet.me",
+    "rest": "https://beta-hub-1317.explorer-testnet.me",
+    "explorer": "https://www.explorer-testnet.me",
     "gas_price": "0.1umec",
     "judge_pool": true
   }
