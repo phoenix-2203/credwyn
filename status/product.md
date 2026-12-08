@@ -17,6 +17,8 @@ _Last updated: 2026-12-08_
 - Partner stack (#8 → #19, interface v1.1 + all contracts + deploy scripts) approved and merged
 - Mock, landing page and sim follow the merged config (tiers 2/4/7/10, 1-hour minimum loan, capped boost)
 - Issue #21 fixed (sim test reads the config)
+- QUESTIONS.md answered (Abayomi): Q03 both stories, Q06 button + keeper, Q07 passport mark, Q08 Trusted member badge
+- Q03/Q06/Q08 done in the app on the mock: Efe's new wallet (no ME ID) refused, overdue list in Lend, badge wording
 
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
@@ -24,6 +26,8 @@ _Last updated: 2026-12-08_
   (KYC approve, fixed deposit, restarts). Live once the VPS devnet is reset (`devnet/README.md`).
 
 ## Next
+- Q07 "deposit withdrawn" mark and the Q06 keeper script: with P7 (need real events / devnet contracts)
+- P3 sensitivity (early deposit withdrawal) and P07 fee floor in the real client
 - Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
 - P6 on chain: explorer links + seeded testnet ME IDs in judge mode (after P8)
 - P7 real client once contracts are deployed (C7)
