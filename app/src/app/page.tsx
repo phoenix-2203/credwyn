@@ -1,4 +1,9 @@
 import Link from "next/link";
+import { formatMec } from "@credwyn/client";
+import cfg from "../../../config/credwyn.default.json";
+
+// Tier amounts come from the same config file the contracts are deployed with.
+const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 2));
 
 // Landing page (P6). Server component: no wallet needed to read it.
 export default function Home() {
@@ -13,12 +18,12 @@ export default function Home() {
         <div className="hero-book" aria-hidden="true">
           <div className="hero-cover">
             <span>Credit passport</span>
-            <b>Tier 3</b>
+            <b>Tier {tiers.length - 1}</b>
           </div>
           <ul className="stamps hero-stamps">
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-5deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">2 MEC</span></li>
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "4deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">5 MEC</span></li>
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-2deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">10 MEC</span></li>
+            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-5deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[0]} MEC</span></li>
+            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "4deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[1]} MEC</span></li>
+            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-2deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[2]} MEC</span></li>
           </ul>
         </div>
         <div className="cta-row">
@@ -30,8 +35,8 @@ export default function Home() {
       <section aria-labelledby="how-title" className="how">
         <h2 id="how-title">How your limit grows</h2>
         <ol className="steps">
-          <li><b>Start small.</b> Any ME ID with KYC level 2 can borrow up to 2 MEC.</li>
-          <li><b>Repay on time.</b> Each on-time repayment moves you up a tier: 5, 10, then 25 MEC.</li>
+          <li><b>Start small.</b> Any ME ID with KYC level 2 can borrow up to {tiers[0]} MEC.</li>
+          <li><b>Repay on time.</b> Each on-time repayment moves you up a tier: {tiers.slice(1, -1).join(", ")}, then {tiers[tiers.length - 1]} MEC.</li>
           <li><b>Use your savings.</b> A fixed deposit that stays locked past your due date raises your limit. It stays yours.</li>
         </ol>
       </section>
