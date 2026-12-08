@@ -2,7 +2,7 @@
 import { useMemo, useState } from "react";
 import { parseMec } from "@credwyn/client";
 import { useRead, useSession } from "@/lib/session";
-import { mec } from "@/lib/format";
+import { mec, relative } from "@/lib/format";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 
 export default function LendPage() {
@@ -67,6 +67,8 @@ export default function LendPage() {
         </p>
       </section>
 
+      <OverdueLoans />
+
       {!address ? <ConnectPrompt what="lend from it" /> : (
         <section className="panel" aria-labelledby="mine-title">
           <h2 id="mine-title">Your share</h2>
@@ -106,5 +108,41 @@ export default function LendPage() {
       )}
       {toast}
     </main>
+  );
+}
+
+/** Loans past their grace period. Anyone can mark them defaulted, which is how lenders are protected (Q06). */
+function OverdueLoans() {
+  const { client, address } = useSession();
+  const { run, pending, toast } = useTx();
+  const [data] = useRead(async s => ({ loans: await s.client.overdueLoans(), now: await s.client.now() }));
+  if (!data) return null;
+  return (
+    <section className="panel" aria-labelledby="overdue-title">
+      <h2 id="overdue-title">Overdue loans</h2>
+      {data.loans.length === 0
+        ? <p className="muted">None right now. When a loan passes its grace period without repayment, it shows up here and anyone can mark it as defaulted.</p>
+        : (
+          <>
+            <p className="muted">These passed their grace period. Marking one locks the borrower's ME ID until they repay, and writes the loss off.</p>
+            <ul className="overdue">
+              {data.loans.map(l => (
+                <li key={l.loan_id}>
+                  <div>
+                    <strong>{mec(l.amount, 2)}</strong> <span className="muted">ME ID <span className="mono-id">{l.did}</span></span>
+                    <span className="muted">Grace ended {relative(l.default_at, data.now)}</span>
+                  </div>
+                  <button className="btn danger" disabled={pending || !address}
+                    onClick={() => run(() => client.markDefault(address!, l.did), "Marked as defaulted.")}>
+                    Mark as defaulted
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {!address && <p className="muted">Connect any wallet to mark a loan.</p>}
+          </>
+        )}
+      {toast}
+    </section>
   );
 }
