@@ -34,6 +34,8 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   every Credwyn pool until it repays; repaying clears the lock, resets the tier to 0, and the default stays on record.
 - **Lenders:** shares are worth (money in the pool + money lent out) / shares. Fees raise the value; defaults lower it
   until repaid. Rounding always favours the pool. Withdrawals can wait until loans are repaid (`InsufficientLiquidity`).
+  If every umec lent has defaulted, the shares are worth nothing and new deposits are refused (`InvalidFunds`) until a
+  defaulter repays, so a new lender never shares the old lenders' recovery (Q05).
 - **Admin:** can pause new deposits and loans and change settings for new loans. No power over any single loan;
   repay, withdraw and `mark_default` keep working while paused.
 
@@ -42,7 +44,7 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   deposit early, so this is a **signal of commitment, not collateral**: the pool re-checks the deposit at repayment and
   records whether it was kept (`deposit_kept` in the repay event).
 
-Tested with 22 cw-multi-test cases (pool + Passport together, incl. 6 for the boost) and end to end on a local ME devnet: deposit, borrow,
+Tested with 23 cw-multi-test cases (pool + Passport together, incl. 6 for the boost) and end to end on a local ME devnet: deposit, borrow,
 repay on time (tier 0 → 1, limit 2 → 5 MEC, lender earned the fee), `NotDue`, default after the grace period, refused
 re-borrow, and the way back (default cleared, tier reset, principal and fee recovered). On the devnet the boost was
 only tested for a missing deposit (`DepositNotOwned`), because the devnet can't create fixed deposits yet (QUESTIONS P04).

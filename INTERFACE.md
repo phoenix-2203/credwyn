@@ -53,6 +53,8 @@ Rules
   qualify makes `borrow` fail (`DepositNotOwned` / `DepositUnlocksTooEarly`); `limit` reports it as `boost_reason`.
 - Shares: pool value = `liquidity + outstanding`. Defaulted principal is written off (lenders take the loss) and
   returns to `liquidity` if the defaulter repays. Fees stay in the pool and raise the share value.
+  If shares exist but the pool's value is 0 (everything lent has defaulted), `deposit` fails with `InvalidFunds`
+  until a defaulter repays (QUESTIONS.md Q05).
 
 Execute
 | Message | Who | Notes |
