@@ -1,0 +1,41 @@
+# Video script (draft, target 4 minutes, English)
+
+_Screen recording of the app on testnet, with voice-over. Times are a guide. Record judge mode so loans finish in
+minutes. Don't show recovery phrases on screen._
+
+## 0:00–0:30 · The problem
+**Screen:** landing page.
+**Say:** "If you've never borrowed, nobody will lend to you. And on most blockchains, if you've borrowed and didn't
+pay, you just make a new wallet and your history is gone. Credwyn fixes both, using ME ID."
+
+## 0:30–1:00 · The idea
+**Screen:** landing page tiers (2, 4, 7, 10 MEC), then the Passport page.
+**Say:** "You start with a small loan. Pay on time and your limit goes up. Your record isn't kept on your wallet,
+it's kept on your ME ID, the verified identity ME Network gives each person. So it follows you, and any ME app can
+read it."
+
+## 1:00–2:10 · Borrow and repay
+**Screen:** connect a wallet with an ME ID (KYC level 2) → Borrow → pick 2 MEC, short term → sign → Passport shows
+the open loan → Repay → stamp lands, tier 0 → tier 1.
+**Say:** "The contract asks ME Hub who owns this wallet and checks the KYC level. I borrow 2 MEC, which is tier 0.
+… I repay on time, and the passport moves me to tier 1. Next time I can borrow 4."
+
+## 2:10–2:40 · The record travels
+**Screen:** partner demo: claim the Trusted member badge.
+**Say:** "Here's a different app. It reads my Credwyn passport on chain and gives tier 1 members a badge. It sees
+counts and my tier, never amounts."
+
+## 2:40–3:20 · Defaults can't be escaped
+**Screen:** a loan past its grace → Lend page "Mark as defaulted" (or the keeper log) → passport shows the default →
+switch to a new wallet → borrow is refused (no ME ID) → back on the first wallet, borrowing is locked until repaid.
+**Say:** "If a loan isn't repaid, anyone can mark it as defaulted. Now this ME ID can't borrow until it pays. Trying
+from a fresh wallet doesn't help: it has no ME ID, so it's refused."
+
+## 3:20–3:45 · Lenders and the savings boost
+**Screen:** Lend page (deposit, shares, fee earned); Borrow page with a fixed deposit selected.
+**Say:** "Lenders fund the pool and earn the 2% fee. Borrowers with an ME fixed deposit get a bigger limit. Deposits
+can be withdrawn early on ME Hub, so we treat it as a signal, cap it, and the passport shows if it was withdrawn."
+
+## 3:45–4:00 · Close
+**Screen:** /judge page and repo link.
+**Say:** "Credwyn: credit that grows with you, kept on your ME ID. Try it yourself in experience mode at [APP URL]."
