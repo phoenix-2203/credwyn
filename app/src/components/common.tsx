@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { TxResult } from "@credwyn/client";
 import { explain } from "@/lib/messages";
+import { useSession } from "@/lib/session";
 
 export function ConnectPrompt({ what }: { what: string }) {
   return (
@@ -23,8 +24,9 @@ export function Notice({ tone = "info", title, children }: { tone?: "info" | "wa
 
 /** Runs a transaction, tracks pending state, and shows the outcome in a toast. */
 export function useTx() {
+  const { refresh, real } = useSession();
   const [pending, setPending] = useState(false);
-  const [toast, setToast] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [toast, setToast] = useState<{ text: string; bad?: boolean; link?: string | null } | null>(null);
 
   useEffect(() => {
     if (!toast) return;
@@ -36,7 +38,8 @@ export function useTx() {
     setPending(true);
     try {
       const r = await action();
-      setToast({ text: `${done} Transaction ${r.txHash.slice(0, 8)}…` });
+      setToast({ text: `${done} Transaction ${r.txHash.slice(0, 8)}…`, link: real?.explorerTx(r.txHash) ?? null });
+      refresh();
       return true;
     } catch (e) {
       setToast({ text: explain(e), bad: true });
@@ -44,8 +47,12 @@ export function useTx() {
     } finally {
       setPending(false);
     }
-  }, []);
+  }, [refresh, real]);
 
-  const node = toast ? <div className="toast" role="status" aria-live="polite">{toast.text}</div> : null;
+  const node = toast ? (
+    <div className="toast" role="status" aria-live="polite">
+      {toast.text}{toast.link && <> <a href={toast.link} target="_blank" rel="noreferrer">View on explorer</a></>}
+    </div>
+  ) : null;
   return { run, pending, toast: node };
 }
