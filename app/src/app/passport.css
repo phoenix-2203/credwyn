@@ -148,3 +148,7 @@
 .overdue li { display: grid; gap: 8px; border-top: 1px solid var(--rule); padding-top: 10px; }
 .overdue li > div { display: grid; gap: 2px; }
 .overdue .btn { min-height: 44px; }
+
+.phrase { width: 100%; border: 1.5px solid var(--rule); border-radius: var(--r-sm); padding: 10px; background: var(--page); font-size: 15px; resize: vertical; }
+.phrase:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
+.phrase-out { font-family: var(--display); font-weight: 600; word-spacing: 0.3em; margin-top: 8px; user-select: all; }
