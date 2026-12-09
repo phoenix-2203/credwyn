@@ -72,6 +72,27 @@ export default function JudgePage() {
     }
   };
 
+  // Real mode: the guided steps need demo wallets and a movable clock, which only the simulated pool has.
+  // Until judge mode runs on chain (QUESTIONS.md Q09), send judges to the demo build.
+  if (!mock) {
+    const demo = process.env.NEXT_PUBLIC_CREDWYN_DEMO_URL;
+    return (
+      <main className="screen">
+        <h1>Try it as a judge</h1>
+        <p className="lede">
+          This site runs on a live ME network, so every step needs a wallet with an ME ID and real loan times.
+        </p>
+        {demo
+          ? <p><a className="btn" href={`${demo.replace(/\/$/, "")}/judge/`}>Open the guided demo</a></p>
+          : null}
+        <p className="muted">
+          The guided demo has ready-made wallets and a clock you can move forward, so you can see a loan go from
+          borrowed to repaid, late or defaulted in a few minutes. It uses a simulated pool in your browser.
+        </p>
+      </main>
+    );
+  }
+
   return (
     <main className="screen">
       <div>
@@ -133,7 +154,9 @@ export default function JudgePage() {
           <button className="btn secondary" onClick={() => mock.reset()}>Reset the demo</button>
         </section>
       )}
-      <p className="muted">Everything here runs on a simulated pool in your browser. <Link href="/">What is Credwyn?</Link></p>
+      <p className="muted">Everything here runs on a simulated pool in your browser. {process.env.NEXT_PUBLIC_CREDWYN_LIVE_URL
+        ? <><a href={process.env.NEXT_PUBLIC_CREDWYN_LIVE_URL}>See it on a live ME network</a>. </>
+        : null}<Link href="/">What is Credwyn?</Link></p>
     </main>
   );
 }
