@@ -14,10 +14,12 @@ export default function PassportPage() {
     if (!s.address) return null;
     const meId = await s.client.meId(s.address);
     if (!meId) return { meId: null } as const;
-    const [passport, loans, config, partner] = await Promise.all([
+    const [passport, loans, config, partner, kept] = await Promise.all([
       s.client.passport(meId.did), s.client.loans(meId.did, 30), s.client.poolConfig(), s.client.isUnlocked(s.address),
+      // history only: if the event search fails, the stamps still show
+      s.client.depositKept(meId.did).catch(() => ({} as Record<number, boolean>)),
     ]);
-    return { meId, passport, loans, config, partner };
+    return { meId, passport, loans, config, partner, kept };
   });
   const { run, pending, toast } = useTx();
 
@@ -46,7 +48,7 @@ export default function PassportPage() {
     );
   }
 
-  const { meId, passport: p, loans, config, partner } = data;
+  const { meId, passport: p, loans, config, partner, kept } = data;
   const top = config.tier_limits.length - 1;
   const limitNow = config.tier_limits[p.tier];
   const next = p.tier < top ? config.tier_limits[p.tier + 1] : null;
@@ -103,7 +105,7 @@ export default function PassportPage() {
               {loans.map(l => {
                 const key = `${l.loan_id}:${l.status}`;
                 const fresh = !firstPaint.current && !seen.current.has(key);
-                return <Stamp key={key} loan={l} fresh={fresh} />;
+                return <Stamp key={key} loan={l} fresh={fresh} depositKept={kept[l.loan_id]} />;
               })}
             </ul>
           )}

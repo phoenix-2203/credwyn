@@ -74,6 +74,8 @@
 .stamp-title { font-family: var(--display); font-weight: 750; font-size: 16px; }
 .stamp-amount { font-weight: 700; font-size: 15px; }
 .stamp-date { font-size: 13px; }
+.stamp-note { font-size: 12px; line-height: 1.25; margin-top: 2px; padding-top: 4px; border-top: 1px dashed currentColor; color: var(--stamp-late); }
+.stamp-note.kept { color: var(--ink-soft); }
 .stamp-ontime { --c: var(--stamp-ontime); }
 .stamp-late { --c: var(--stamp-late); }
 .stamp-default { --c: var(--stamp-default); }
