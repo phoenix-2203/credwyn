@@ -1,18 +1,29 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
+import { connectKeplr, forgetTestWallet, keplrAvailable, newTestWallet, savedTestMnemonic, testWalletFrom } from "@/lib/wallets";
 
-/** Choose a wallet. On the mock these are demo wallets; on chain this becomes Keplr / ME wallet connect (P7). */
+/** Choose a wallet. Mock: demo wallets. Real chain: Keplr, or a test wallet kept for this tab. */
 export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { mock, address, connect, disconnect } = useSession();
+  const { mode, mock, real, address, connect, connectSigner, disconnect } = useSession();
   const ref = useRef<HTMLDialogElement>(null);
+  const [phrase, setPhrase] = useState("");
+  const [created, setCreated] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+    if (open) { setError(null); setCreated(null); }
   }, [open]);
+
+  const attempt = async (fn: () => Promise<void>) => {
+    setBusy(true); setError(null);
+    try { await fn(); } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  };
 
   return (
     <dialog ref={ref} className="sheet" onClose={onClose} aria-labelledby="wallet-title">
@@ -20,24 +31,69 @@ export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => v
         <h2 id="wallet-title">Choose a wallet</h2>
         <button className="btn quiet" onClick={onClose}>Close</button>
       </div>
-      {mock && (
-        <p className="muted">This is the demo. Each wallet shows a different situation, and nothing touches a real chain.</p>
+
+      {mode === "mock" && (
+        <>
+          <p className="muted">This is the demo. Each wallet shows a different situation, and nothing touches a real chain.</p>
+          <ul className="wallet-list">
+            {mock?.identities.map(id => (
+              <li key={id.key}>
+                <button className="wallet-choice" aria-pressed={address === id.address}
+                  onClick={() => { connect(id.address); onClose(); }}>
+                  <strong>{id.name}</strong>
+                  <span>{id.shows}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
-      <ul className="wallet-list">
-        {mock?.identities.map(id => (
-          <li key={id.key}>
-            <button
-              className="wallet-choice"
-              aria-pressed={address === id.address}
-              onClick={() => { connect(id.address); onClose(); }}
-            >
-              <strong>{id.name}</strong>
-              <span>{id.shows}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {address && <button className="btn secondary" onClick={() => { disconnect(); onClose(); }}>Disconnect</button>}
+
+      {mode === "real" && real && (
+        <>
+          <p className="muted">Connected to ME Hub {real.deployment.network} ({real.deployment.chain_id}).</p>
+          <button className="btn" disabled={busy || !keplrAvailable()}
+            onClick={() => attempt(async () => { await connectSigner(await connectKeplr(real.deployment), "keplr"); onClose(); })}>
+            Connect Keplr
+          </button>
+          {!keplrAvailable() && <p className="muted">Keplr isn't installed in this browser.</p>}
+
+          <div className="field">
+            <label htmlFor="test-phrase">Or use a test wallet</label>
+            <span className="hint">
+              Paste its recovery phrase. It stays in this tab only and is forgotten when you close it.
+              Use test wallets only, never one that holds real MEC.
+            </span>
+            <textarea id="test-phrase" className="phrase" rows={3} autoComplete="off" spellCheck={false}
+              value={phrase} onChange={e => setPhrase(e.target.value)} />
+            <div className="split">
+              <button className="btn secondary" disabled={busy || phrase.trim().split(/\s+/).length < 12}
+                onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(phrase), "test"); setPhrase(""); onClose(); })}>
+                Use this wallet
+              </button>
+              <button className="btn secondary" disabled={busy}
+                onClick={() => attempt(async () => { const w = await newTestWallet(); await connectSigner(w.signer, "test"); setCreated(w.mnemonic); })}>
+                Create one
+              </button>
+            </div>
+            {savedTestMnemonic() && !address && (
+              <button className="btn quiet" onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(savedTestMnemonic()!), "test"); onClose(); })}>
+                Reconnect this tab's test wallet
+              </button>
+            )}
+          </div>
+          {created && (
+            <div className="notice warn">
+              <strong>Write this recovery phrase down</strong>
+              It's the only way back into this test wallet. It needs MEC (and an ME ID to borrow) before it can do anything.
+              <p className="phrase-out">{created}</p>
+            </div>
+          )}
+        </>
+      )}
+
+      {error && <p className="notice bad" role="alert">{error}</p>}
+      {address && <button className="btn secondary" onClick={() => { disconnect(); forgetTestWallet(); onClose(); }}>Disconnect</button>}
     </dialog>
   );
 }
