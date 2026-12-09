@@ -40,6 +40,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   show a "deposit withdrawn" stamp in the app's Passport view.
 - Answer: **C** (which includes A): repayment still counts and the tier still climbs, but the Passport view shows a "deposit withdrawn" mark on that loan, read from `deposit_kept` on the repay event. Chosen by Abayomi, 2026-12-08.
 - Follow-up: PRODUCT, in P7 (needs the real repay events); no contract change.
+- Done 2026-12-09 (PR #36): `depositKept(did)` in the client reads `deposit_kept` from repay events; stamps say "Savings deposit kept" / "withdrawn early". Mock demo panel can withdraw a deposit early.
 
 ### Q06 · Who calls `mark_default`?
 - Raised: 2026-12-07 · investorquab (C4) · BOTH
@@ -51,6 +52,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   can press it. C) both.
 - Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by Abayomi, 2026-12-08.
 - Follow-up: PRODUCT: Lend view now (on the mock); keeper script in `scripts/seed/` with P7/P8, once contracts are on the devnet.
+- Done 2026-12-09 (PR #35): `scripts/seed/keeper.mjs --network devnet [--judge]`, tested on devnet (marked a judge-pool loan). Cron line in the script header.
 
 ### Q05 · Depositing into a pool whose value is zero
 - Raised: 2026-12-07 · investorquab (C4) · CHAIN
