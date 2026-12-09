@@ -155,8 +155,8 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
         <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
           <legend>Savings boost</legend>
           <span className="hint">
-            A fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to your limit.
-            The deposit stays yours and isn't touched.
+            A fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to your limit,
+            up to your tier limit again. The deposit stays yours and isn't touched.
           </span>
           <ul className="deposits">
             <li>
@@ -167,11 +167,14 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
             </li>
             {deposits.map(d => {
               const usable = d.end_time > dueAt;
+              // the pool caps the boost at the tier (base) limit (C5, interface v1.1)
+              const rawBoost = bps(d.principal, config.boost_bps);
+              const shownBoost = rawBoost < BigInt(limit.base_limit) ? rawBoost : BigInt(limit.base_limit);
               return (
                 <li key={d.id}>
                   <label className={`deposit-choice${usable ? "" : " unusable"}`}>
                     <input type="radio" name="deposit" checked={depositId === d.id} onChange={() => setDepositId(d.id)} />
-                    <span>{mec(d.principal, 2)} deposit, +{mec(bps(d.principal, config.boost_bps), 2)}</span>
+                    <span>{mec(d.principal, 2)} deposit, +{mec(shownBoost, 2)}</span>
                     <span className="sub">{usable ? `Unlocks ${day(d.end_time)}` : `Unlocks ${day(d.end_time)}, before this loan is due`}</span>
                   </label>
                 </li>
