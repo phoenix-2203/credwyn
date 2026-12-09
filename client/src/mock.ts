@@ -66,6 +66,7 @@ export interface MockState {
   pool: { liquidity: string; outstanding: string; totalShares: string; defaultedPrincipal: string; feesEarned: string; loansMade: number };
   shares: Record<string, string>; // lender shares by address
   unlocked: Record<Did, boolean>;
+  depositKept: Record<number, boolean>; // by loan id, set at repayment for boosted loans
 }
 
 export interface MockOptions {
@@ -128,6 +129,7 @@ function seedState(now: number): MockState {
     pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(5), feesEarned: mec(0.28), loansMade: 5 },
     shares: { [a.funmi]: mec(500) },
     unlocked: {},
+    depositKept: {},
   };
 }
 
@@ -152,6 +154,14 @@ export class MockClient implements CredwynClient {
   get identities(): DemoIdentity[] { return DEMO_IDENTITIES; }
   /** Move chain time forward (to make a loan due, late, or defaultable). */
   advanceTime(seconds: number) { this.s.clockOffset += seconds; this.s.height += Math.ceil(seconds / 5); this.emit(); }
+  /** Demo control: the owner takes a fixed deposit out early (ME Hub allows this; QUESTIONS.md Q07). */
+  withdrawFixedDeposit(address: string, id: number) {
+    const i = this.s.deposits.findIndex(d => d.id === id && d.account === address);
+    if (i < 0) throw new CredwynError("DepositNotOwned");
+    const [d] = this.s.deposits.splice(i, 1);
+    this.setBal(address, this.bal(address) + big(d.principal));
+    this.emit();
+  }
   reset() { this.s = seedState(this.base); this.emit(); }
   snapshot(): MockState { return structuredClone(this.s); }
   /** Called after every state change (for persisting or re-rendering). */
@@ -266,6 +276,12 @@ export class MockClient implements CredwynClient {
     }
   }
 
+  async depositKept(did: Did): Promise<Record<number, boolean>> {
+    await this.wait();
+    const ids = new Set((this.s.loans[did] ?? []).map(l => l.loan_id));
+    return Object.fromEntries(Object.entries(this.s.depositKept).filter(([id]) => ids.has(Number(id)))) as Record<number, boolean>;
+  }
+
   async lender(address: string): Promise<LenderResponse> {
     await this.wait();
     const shares = big(this.s.shares[address] ?? "0");
@@ -330,6 +346,9 @@ export class MockClient implements CredwynClient {
       this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) - big(loan.amount)).toString();
       Object.assign(p, { open_default: false, tier: 0 });
       Object.assign(loan, { status: "repaid", on_time: false, closed_at: now, cleared_at: now });
+    }
+    if (loan.fixed_deposit_id != null) {
+      this.s.depositKept[loan.loan_id] = this.s.deposits.some(d => d.id === loan.fixed_deposit_id && d.account === sender);
     }
     this.s.pool.liquidity = (big(this.s.pool.liquidity) + owed).toString();
     this.s.pool.feesEarned = (big(this.s.pool.feesEarned) + big(loan.fee)).toString();
