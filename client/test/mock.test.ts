@@ -167,3 +167,21 @@ test("snapshot round-trips the state", async () => {
   const c2 = new MockClient({ latencyMs: 0, startTime: 1_800_000_000, state: c.snapshot() });
   assert.equal((await c2.loan("1000000000102"))?.status, "open");
 });
+
+test("deposit kept (Q07): stamp records whether the boost deposit was there at repayment", async () => {
+  const c = mk();
+  const ada = addr("ada");
+  const did = (await c.meId(ada))!.did;
+  await c.borrow(ada, { amount: "100000000", duration_seconds: 3600, fixed_deposit_id: 11 });
+  await c.repay(ada);
+  const first = (await c.loans(did, 1))[0].loan_id;
+  assert.equal((await c.depositKept(did))[first], true);
+
+  await c.borrow(ada, { amount: "100000000", duration_seconds: 3600, fixed_deposit_id: 11 });
+  c.withdrawFixedDeposit(ada, 11);
+  await c.repay(ada);
+  const second = (await c.loans(did, 1))[0].loan_id;
+  assert.equal((await c.depositKept(did))[second], false);
+  assert.ok(!(await c.fixedDeposits(ada)).some(d => d.id === 11));
+  assert.throws(() => c.withdrawFixedDeposit(addr("bayo"), 12), (e: unknown) => e instanceof CredwynError && e.code === "DepositNotOwned");
+});
