@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: Abayomi)
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09_
 
 ## Done
 - Plan + starter pack committed
@@ -26,19 +26,26 @@ _Last updated: 2026-12-08_
 - P8 started: `scripts/seed/seed.mjs wallet` (funded, KYC'd test borrower with an SCT-prompt deposit)
 - P05 answered on chain: fixed deposit id 0 works as a boost; nanosecond timestamps parse
 
+- P8 (PR #35): `seed.mjs story` seeds 7 demo people on devnet (Ada tier 2, Funmi lender, Bayo new, Chika and Efe
+  borrowed for late/default, Efe2 no ME ID, Dami KYC 1); one step per run
+- Q06 keeper (PR #35): `scripts/seed/keeper.mjs`, tested on devnet
+- Q07 (PR #36): passport stamps show whether the savings deposit was kept, real + mock
+- P10 drafts (PR #37): description, how Credwyn uses ME, video script
+
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
 - Issue #10 fix (PR open): devnet bootstraps an experience region + deposit terms; tested on a fresh chain
   (KYC approve, fixed deposit, restarts). Live once the VPS devnet is reset (`devnet/README.md`).
 
 ## Next
-- Q07 "deposit withdrawn" mark and the Q06 keeper script: with P7 (need real events / devnet contracts)
+- Story: run `node scripts/seed/seed.mjs story` after 18:14 UTC Dec 9 (Chika repays late) and Dec 10 (Efe defaults)
+- Keeper cron on the VPS (needs KEEPER_MNEMONIC in the VPS `.env`)
 - P3 sensitivity (early deposit withdrawal) and P07 fee floor in the real client
 - Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
 - P6 on chain: explorer links + seeded testnet ME IDs in judge mode (after P8)
-- P7: judge mode on chain (after CHAIN's Q09 deploy change), Q07 deposit-withdrawn mark
+- P7: judge mode on chain (after CHAIN's Q09 deploy change: judge_passport + judge_partner_demo)
 - P8: seed the demo story (several ME IDs, on-time/late/default history) on devnet, then testnet
-- P9 real users + quotes; P10 submission pack
+- P9 real users + quotes; P10: fill placeholders, record video, testnet run records
 
 ## Blockers
 - Testnet MEC: faucet 2 MEC/address/day; asked the organisers for more (pending)
