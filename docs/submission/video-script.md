@@ -38,4 +38,4 @@ can be withdrawn early on ME Hub, so we treat it as a signal, cap it, and the pa
 
 ## 3:45–4:00 · Close
 **Screen:** /judge page and repo link.
-**Say:** "Credwyn: credit that grows with you, kept on your ME ID. Try it yourself in experience mode at [APP URL]."
+**Say:** "Credwyn: credit that grows with you, kept on your ME ID. Try it yourself at demo.credwyn.104-251-218-80.sslip.io/judge."
