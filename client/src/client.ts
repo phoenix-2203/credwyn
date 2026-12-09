@@ -57,6 +57,9 @@ export interface CredwynClient {
    *  Not a contract query: the real client builds it from borrow/repay/default events. */
   overdueLoans(): Promise<Loan[]>;
   lender(address: string): Promise<LenderResponse>;
+  /** For repaid loans that used a savings boost: loan id -> whether the fixed deposit was still there at repayment
+   *  (QUESTIONS.md Q07). Loans the chain couldn't answer for are left out. Built from `repay` events, not a query. */
+  depositKept(did: Did): Promise<Record<number, boolean>>;
 
   // credwyn-pool executes (sender = the connected wallet)
   borrow(sender: string, args: BorrowArgs): Promise<TxResult>;
