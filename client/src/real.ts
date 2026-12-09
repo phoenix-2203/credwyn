@@ -200,6 +200,19 @@ export class RealClient implements CredwynClient {
     return loans.filter((l): l is Loan => !!l && l.status === "open" && now > l.default_at);
   }
 
+  async depositKept(did: Did): Promise<Record<number, boolean>> {
+    const txs = await this.query.searchTx(`wasm._contract_address='${this.poolAddr}' AND wasm.action='repay' AND wasm.did='${did}'`);
+    const out: Record<number, boolean> = {};
+    for (const tx of txs) for (const ev of tx.events) {
+      if (!ev.type.startsWith("wasm")) continue;
+      const get = (k: string) => ev.attributes.find(a => a.key === k)?.value;
+      if (get("_contract_address") !== this.poolAddr || get("action") !== "repay" || get("did") !== did) continue;
+      const kept = get("deposit_kept");
+      if (kept === "true" || kept === "false") out[Number(get("loan_id"))] = kept === "true";
+    }
+    return out;
+  }
+
   // ---------- pool executes ----------
   borrow(sender: string, a: BorrowArgs) {
     return this.exec(sender, this.poolAddr, { borrow: { amount: a.amount, duration_seconds: a.duration_seconds, fixed_deposit_id: a.fixed_deposit_id ?? null } });
