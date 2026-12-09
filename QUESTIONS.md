@@ -79,15 +79,15 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q09 · The judge pool makes tiers fast to climb on the shared Passport
 - Raised: 2026-12-08 · investorquab (C8 security review) · BOTH
-- Status: open
+- Status: answered
 - Context: Q04 put the judge pool (60–600 s loans) on the same Passport as the main pool. Anyone can take three
   60-second loans there, reach tier 3, then borrow the main pool's 10 MEC top tier and default. The main pool alone
   allows the same climb in 3 hours (1-hour minimum), so it's faster, not new. Only test MEC at stake.
 - Options: A) keep it for the demo and say so in the docs (judges see tiers climb in minutes). B) judge pool on its
   own Passport (Q04 option C): judges' tiers don't carry to the main pool or the partner demo. C) main pool ignores
   tiers earned in the judge pool (needs a per-pool tier in the Passport: interface change).
-- Answer:
-- Follow-up: decide before the testnet deploy (team discussion in issue #31); B only changes the deploy script.
+- Answer: **B**: the judge pool gets its own Passport, plus a judge-mode partner demo (Trusted member badge) reading it, so judges still see a tier climb and the badge in minutes, while judge-mode tiers can't be used to borrow from the main pool. Protects the main pool's scarce test MEC. Chosen by Abayomi, 2026-12-09.
+- Follow-up: CHAIN updates the deploy script (judge Passport + judge partner demo, both in `deployments/<network>.json`). PRODUCT's judge mode reads them; the main app shows the main Passport only.
 
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
 - Raised: 2026-12-08 · investorquab (C7 CI) · PRODUCT
