@@ -20,6 +20,12 @@ _Last updated: 2026-12-08_
 - QUESTIONS.md answered (Abayomi): Q03 both stories, Q06 button + keeper, Q07 passport mark, Q08 Trusted member badge
 - Q03/Q06/Q08 done in the app on the mock: Efe's new wallet (no ME ID) refused, overdue list in Lend, badge wording
 
+- Devnet reset onto me-hub d5d0e10 (matches the testnet); KYC + both deposit kinds tested
+- Devnet deploy done from this session (P08); `deployments/devnet.json` handed to CHAIN to commit (#28)
+- P7: `RealClient` + app real mode (Keplr / test wallet), tested in the browser on the devnet
+- P8 started: `scripts/seed/seed.mjs wallet` (funded, KYC'd test borrower with an SCT-prompt deposit)
+- P05 answered on chain: fixed deposit id 0 works as a boost; nanosecond timestamps parse
+
 ## In progress
 - P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
 - Issue #10 fix (PR open): devnet bootstraps an experience region + deposit terms; tested on a fresh chain
@@ -30,10 +36,12 @@ _Last updated: 2026-12-08_
 - P3 sensitivity (early deposit withdrawal) and P07 fee floor in the real client
 - Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
 - P6 on chain: explorer links + seeded testnet ME IDs in judge mode (after P8)
-- P7 real client once contracts are deployed (C7)
+- P7: judge mode on chain (after CHAIN's Q09 deploy change), Q07 deposit-withdrawn mark
+- P8: seed the demo story (several ME IDs, on-time/late/default history) on devnet, then testnet
+- P9 real users + quotes; P10 submission pack
 
 ## Blockers
-- None in my lane. P7 waits for a devnet deploy (C7 scripts are merged; VPS devnet needs the #10 reset first)
+- Testnet MEC: faucet 2 MEC/address/day; asked the organisers for more (pending)
 
 ## Notes for CHAIN lane
 - P2 finding (simulated, illustrative assumptions): with tiers 2/5/10/25 MEC and a 2% fee, patient fraudsters
