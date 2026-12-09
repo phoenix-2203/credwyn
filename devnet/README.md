@@ -2,9 +2,10 @@
 
 A single-node ME Hub chain on Abayomi's VPS, served over HTTPS by the VPS's existing Caddy, so both lanes
 can deploy and test without the public testnet. It runs MetaEarth's own private-network image
-(`openmetaearth/me-hub`, `docker/Dockerfile`) at commit **1e9eff8** (wasmd v0.43.0, wasmvm v1.4.1,
-Cosmos SDK 0.47). GitHub Actions builds that image (`.github/workflows/devnet-image.yml`) and publishes it to
-`ghcr.io/phoenix-2203/credwyn-devnet:1e9eff8`; the VPS only pulls it, because the build needs 10+ GB of disk.
+(`openmetaearth/me-hub`, `docker/Dockerfile`) at commit **d5d0e10** (me-hub v2.0.20, the version the public
+testnet runs; wasmd v0.43.0, wasmvm v1.4.1, Cosmos SDK 0.47). GitHub Actions builds that image
+(`.github/workflows/devnet-image.yml`) and publishes it to `ghcr.io/phoenix-2203/credwyn-devnet:d5d0e10`; the VPS
+only pulls it, because the build needs 10+ GB of disk. (An older `:1e9eff8` image also exists.)
 
 ## Endpoints
 
@@ -13,6 +14,7 @@ Cosmos SDK 0.47). GitHub Actions builds that image (`.github/workflows/devnet-im
 | RPC (CosmJS) | `https://rpc.credwyn.104-251-218-80.sslip.io` |
 | REST / LCD | `https://api.credwyn.104-251-218-80.sslip.io` |
 | Chain ID | `mechain_2404-1` (public testnet is `mechain_400-1`) |
+| me-hub | d5d0e10 (v2.0.20), same as the public testnet |
 | Denom | `umec`; 1 MEC = 10^8 umec (genesis denom metadata, exponent 8) |
 
 Only RPC and REST are public. gRPC, JSON-RPC and P2P stay inside the VPS.
@@ -40,7 +42,10 @@ Only RPC and REST are public. gRPC, JSON-RPC and P2P stay inside the VPS.
   $C exec chain med tx kyc approve <new-13-digit-did> me_earth <address> '<pubkey json>' 2 uri hash \
     me139mq752delxv78jvtmwxhasyrycufsvr0mue6u --from global_dao --keyring-backend test --gas 1000000 --fees 1000000umec -y
   ```
-  Then the wallet can open a fixed deposit: `med tx staking deposit-fixed 2000000000umec 30 --from <key> …`.
+  Then the wallet can open a fixed deposit. For the savings boost use the testnet-style message, which contracts can
+  read on d5d0e10 (#30): `med tx staking deposit-fixed-for-sct-prompt 2000000000umec 30 --from <key> …`.
+  (Plain `deposit-fixed` also works but contracts on the testnet don't see it.) Tested on a fresh d5d0e10 chain:
+  KYC approve, both deposit messages, restarts.
 - **Pre-funded accounts:** `global_dao`, `pools`, `user` (1e24 umec each) and `sequencer`. The
   `global_dao` mnemonic is the public one in me-hub's `docker/QUICKSTART.md`. We don't copy it here:
   keep it in your local `.env` only, per CLAUDE.md.
