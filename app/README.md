@@ -34,6 +34,21 @@ wallet (no ME ID, refused), switch back to Ada, move the clock 14 days + 1 day, 
 Borrow, or from the Overdue list in Lend), repay it, then open Passport: "Default cleared" stamp, tier back to 0,
 Trusted member badge locked.
 
+## On the real chain (P7)
+
+```bash
+# deployments/<network>.json must exist (CHAIN commits it after a deploy)
+NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=devnet npm run dev
+```
+
+- **Connect** with Keplr (the app suggests the ME Hub chain to it, coin type 118), or a **test wallet**: paste a
+  recovery phrase or create one. It's kept in this tab only (sessionStorage) and forgotten when the tab closes.
+- To borrow on the devnet, a wallet needs an ME ID: `node scripts/seed/seed.mjs wallet --name ada --deposit 40`
+  makes a funded, KYC'd test wallet with a savings deposit, and saves its phrase to `.env.seed` (git-ignored).
+- Screens re-read after every transaction and every 15 seconds. The demo clock and demo wallets only exist on the mock.
+- Tested on the devnet in Chromium at 390px: deposit as a lender; borrow 3 MEC with a savings deposit as the boost
+  (deposit id 0), repay on time, tier 1 → 2, Passport stamps update; "no ME ID" wallets are refused.
+
 ## How it's built
 
 - `src/lib/session.tsx`: one `CredwynClient` for the app, the connected wallet, and a version number that bumps on
@@ -45,5 +60,5 @@ Trusted member badge locked.
 ## Next
 
 - P6 on chain: judge mode lists the seeded testnet ME IDs (P8) with explorer links.
-- P7: `RealClient` (CosmJS + generated clients + the wallet spike's signer), Keplr connect,
-  `NEXT_PUBLIC_CREDWYN_CLIENT=real`, reading `deployments/<network>.json`.
+- P7 left: judge mode on chain (judge pool + judge Passport after the Q09 deploy change), Q07 "deposit withdrawn"
+  mark from repay events, ME-wallet (eth_secp256k1) signing in the browser.
