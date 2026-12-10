@@ -4,7 +4,8 @@
 //
 //   node scripts/seed/testnet.mjs prepare    make the demo wallets (once); prints what to claim for each
 //   node scripts/seed/testnet.mjs status     balance, ME ID and KYC level of each wallet, and what's still missing
-//   node scripts/seed/testnet.mjs deposit    Ada: open a small "for contracts" fixed deposit for the savings boost
+//   node scripts/seed/testnet.mjs deposit    Ada: open a small "for contracts" fixed deposit (1 day) for the boost;
+//                                            run it again on the day of the story
 //   node scripts/seed/testnet.mjs story      move the story one step (run again later: late and default need time)
 //
 // Wallets (plain secp256k1 test wallets) are kept in .env.testnet-seed, which git ignores. Amounts are small:
@@ -107,14 +108,15 @@ async function deposit() {
   const [a] = await w.getAccounts();
   const amount = Number(process.argv[3] ?? 1);
   const gas = 400_000;
-  // "for contracts" kind: the only deposits contracts can see on the testnet (QUESTIONS.md P10). Term 30 days.
+  // "for contracts" kind: the only deposits contracts can see on the testnet (QUESTIONS.md P10). The testnet offers
+  // one term, 1 day (fixed_deposit_cfg, region me_earth), which still outlasts the story's 1-hour loans.
   // Signed here and sent over REST: the testnet RPC refuses POST (QUESTIONS.md P11).
   const sc = await SigningStargateClient.offline(w, { registry });
   const acc = (await (await fetch(`${REST()}/cosmos/auth/v1beta1/accounts/${a.address}`)).json()).account;
   const baseAcc = acc.base_account ?? acc;
   const signed = await sc.sign(a.address, [{
     typeUrl: "/metaearth.wstaking.MsgDoFixedDepositForSctPrompt",
-    value: { account: a.address, principal: { denom: "umec", amount: String(Math.round(amount * 1e8)) }, term: 30 },
+    value: { account: a.address, principal: { denom: "umec", amount: String(Math.round(amount * 1e8)) }, term: 1 },
   }], { amount: [{ denom: "umec", amount: String(gas / 10) }], gas: String(gas) }, "",
     { accountNumber: Number(baseAcc.account_number), sequence: Number(baseAcc.sequence), chainId: "mechain_400-1" });
   const res = await (await fetch(`${REST()}/cosmos/tx/v1beta1/txs`, { method: "POST", headers: { "content-type": "application/json" },
@@ -124,8 +126,9 @@ async function deposit() {
   await new Promise(ok => setTimeout(ok, 8000));
   const list = await (await fetch(`${REST()}/metaearth/wstaking/fixed_deposit_by_acct/${a.address}/ALL_STATE`)).json();
   const id = list.FixedDeposit?.at(-1)?.id ?? "";
+  if (id === "") throw new Error(`deposit sent (tx ${r.transactionHash}) but not listed yet; run status in a minute`);
   appendFileSync(FILE, `ADA_DEPOSIT_ID="${id}"\n`, { mode: 0o600 });
-  console.log(`Ada: ${amount} MEC fixed deposit for 30 days, id ${id}, tx ${r.transactionHash}`);
+  console.log(`Ada: ${amount} MEC fixed deposit for 1 day, id ${id}, tx ${r.transactionHash}`);
 }
 
 async function story() {
