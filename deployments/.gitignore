@@ -1,1 +1,3 @@
 local.json
+# Run records from a local devnet are throwaway; devnet/testnet records are committed (C9).
+runs/local-*
