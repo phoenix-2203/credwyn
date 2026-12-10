@@ -21,6 +21,22 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P13 · Testnet run records need three testnet ME IDs and about 5 MEC
+- Raised: 2026-12-10 · investorquab (C9) · BOTH
+- Status: open
+- Context: `scripts/deploy/run-records.mjs` (C9) passed every step on a local d5d0e10 devnet with throwaway ME IDs it
+  issues itself. On the public testnet we can't issue ME IDs, so it needs real ones: a **borrower** and a
+  **defaulter** at KYC level 2 (Advanced Verification, Q11) and a **KYC level 1** wallet (face scan only). Each must be a
+  plain secp256k1 wallet (coin type 118) so CosmJS can sign (P02), and its mnemonic goes in the runner's `.env`. With the
+  smallest amounts (`--lend 3 --loan 1 --fd 1`), the testnet run needs about 3 MEC in the judge pool and about 1.5 MEC
+  in the borrower's wallet for the deposit, fees and gas. Each actor also needs a little MEC for gas. The faucet gives
+  2 MEC per address per day, and the deploy wallet has about 1.95 MEC left.
+- Options: A) make three new test wallets for the run, verify them at the faucet (two with Advanced Verification) and
+  claim the faucet on each. B) use PRODUCT's demo borrowers (Ada etc.), with Abayomi running the script with their keys.
+  C) record only the stories the existing wallets allow.
+- Answer:
+- Follow-up: the run is idempotent per actor only once: after `climb` the borrower is at tier 1, so a second full run
+  needs new ME IDs or `--only boost,default`.
 ### P12 · With Q09 = B, a main-pool loan no longer blocks a judge-pool loan (Q03 example)
 - Raised: 2026-12-10 · investorquab · BOTH
 - Status: answered
