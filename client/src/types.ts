@@ -37,6 +37,7 @@ export const ERROR_CODES = [
   "DurationTooShort", "DurationTooLong", "DepositNotOwned", "DepositUnlocksTooEarly",
   "InsufficientLiquidity", "NoOpenLoan", "InsufficientRepayment", "NotDue", "InsufficientShares",
   "PartnerLocked", "Paused", "Unauthorized", "InvalidFunds", "InvalidConfig",
+  "BoostLocked", // v1.2.0
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
