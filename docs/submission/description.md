@@ -21,12 +21,13 @@ happen at all.
   start again at tier 0.
 - **The record belongs to your ME ID, not your wallet.** The contracts ask ME Hub which ME ID owns the wallet that is
   borrowing. Loans, tiers and defaults are recorded against that ME ID. A defaulter who moves to a new wallet is
-  refused, because the new wallet has no ME ID of its own. One person has one open loan at a time.
+  refused, because the new wallet has no ME ID of its own. One person has one open loan at a time in each pool.
 - **Only verified people borrow.** Borrowing needs ME ID KYC level 2. A wallet with no ME ID, or a lower level, is
   turned away with a plain reason.
-- **Savings boost.** A borrower who holds an ME Hub fixed deposit that stays locked past the due date gets a higher
-  limit. ME Hub lets people withdraw deposits early, so we treat the boost as a sign of commitment, not as security:
-  it is capped, and the deposit is checked again at repayment. The passport shows whether it was kept.
+- **Savings boost.** From tier 1, a borrower who holds an ME Hub fixed deposit that stays locked past the due date
+  gets a higher limit, by up to half the tier limit. ME Hub lets people withdraw deposits early, so we treat the boost
+  as a sign of commitment, not as security: it starts only after one on-time repayment, it is capped, and the deposit
+  is checked again at repayment. The passport shows whether it was kept.
 - **Lenders earn the fee.** Lenders put MEC into a shared pool and get pool shares. Borrowers pay a 2% fee, which goes
   to the pool. Anyone can mark a loan as defaulted once its grace period ends; a small keeper script does this
   automatically.
@@ -36,19 +37,33 @@ happen at all.
 
 ## Try it (experience mode)
 
-- **Guided demo, no wallet needed:** https://demo.credwyn.104-251-218-80.sslip.io/judge/ walks through the whole loop with ready-made ME IDs and a clock you
-  can move forward, on a simulated pool in the browser.
-- **Live app:** https://app.credwyn.104-251-218-80.sslip.io runs the same app against the Credwyn contracts on ME Hub [devnet now; switch to testnet
-  before submitting]. Judge mode on chain uses a separate judge pool with very short loans (1 to 10 minutes), so you
-  can see a tier change and a default without waiting days.
+- **Guided demo, no wallet needed:** https://demo.credwyn.104-251-218-80.sslip.io/judge/ walks through the whole loop
+  with ready-made ME IDs and a clock you can move forward, on a simulated pool in the browser. Every rule it shows is
+  the contracts' rule.
+- **Live on ME's public testnet (`mechain_400-1`):** https://app.credwyn.104-251-218-80.sslip.io runs the same app
+  against the Credwyn contracts on ME Hub. Anyone can open a real passport there without a wallet, for example
+  [LOOKUP LINK for the demo borrower]. To borrow, connect Keplr or a test wallet whose ME ID is at KYC level 2.
+- **Run records:** every story below was played on the public testnet on 10 December 2026, against the judge set
+  (loans of 1 to 10 minutes), and every step did what the rules say. Each line links to the transaction.
 
-1. Connect a test wallet with an ME ID.
-2. Borrow at tier 0.
-3. Repay on time and watch the passport move to tier 1.
-4. Claim the Trusted member badge in the partner app.
-5. Borrow again and let it run late; mark it as defaulted; see the new wallet trick fail.
+| Story | What happened on chain | Transaction |
+|---|---|---|
+| Lender | 3 MEC deposited into the pool | [B40A7CCF…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B40A7CCF1DF052C5A412D9D96D32E4A6063B01137836D6F32AAE9A9DC595CCB5) |
+| KYC | A KYC level 1 ME ID is refused (`KycTooLow`) | [7671FF6D…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7671FF6D42A521628E0C66FBB94EDF284254E31F73850118C8CBFE114A936600) |
+| Climb | The partner app refuses tier 0 (`PartnerLocked`) | [A24C0C13…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/A24C0C13590EE1F4E8D4927BCEFD07FEB7CD5E01D0C16F8C196ACCD9B66D185A) |
+| Climb | Borrow 1 MEC | [9A8D2384…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/9A8D2384E44901D9D0C3F513022F183AE4C8F8499D384F6DCB4D1D647A2A006B) |
+| Climb | A second loan for the same ME ID is refused (`OpenLoanOrDefault`) | [42A42D41…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/42A42D41202264AC36D19D3CC08BDC0752915D10C3046824F50FC1D54F33EF1D) |
+| Climb | Repaid on time: tier 0 → 1 | [3B80B404…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/3B80B4047EC6A01AB747621114BE2243E62EBE217F37CB3C08CCBD1187FDF6AB) |
+| Climb | The partner app reads the passport and lets the member in | [92456406…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/92456406B059D016BE7916E344118906395358E2EED0404286936AF67E33BEBC) |
+| Boost | Boosted loan after a fixed deposit | [C9DD4D0A…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/C9DD4D0A066E9555D1213C25971D6DF51CEC16ED2259D7441012D26D1E5E34B4) |
+| Boost | Repaid; the event records the deposit was kept | [AB027FC8…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/AB027FC8C85DA90613A83A33058D548FDE4572715B2DF81B6D130BDFFDB2A392) |
+| Default | Marking a default before the grace period ends is refused (`NotDue`) | [F1E6A6DE…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F1E6A6DE4E6113B1DF5DE828B2324991513DE714E43286EB8BD7F5A5674F34C8) |
+| Default | Anyone marks the missed loan defaulted | [6FDFCC36…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/6FDFCC3616C9EB8F3A0EFA8E4459BEC8E727AAC9DBD7C3FE5D3493701CBA74B5) |
+| Default | The same ME ID is refused (`OpenLoanOrDefault`) | [42354086…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/42354086FC9DD62C9A3E91A581ECA2F4679B13B7D66071F18A9FC8DA463E212A) |
+| Default | A brand-new wallet is refused (`NoMeId`) | [38B09208…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/38B09208BCF98994B584914B5326C5B4CED3188A7CC2E81672997C19B7724E9F) |
+| Default | Repaying the default is the way back (tier 0) | [D8CD8988…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/D8CD898807B7BF67F3E059A2F69247053960D0DAD907293CAF7605AA8B848F20) |
 
-[Confirm the final steps once judge mode is deployed on testnet.]
+Full record with every step and the state before and after: `deployments/runs/` in the repo [path once committed].
 
 ## Built with
 
@@ -57,7 +72,12 @@ happen at all.
 - The contracts read ME ID and fixed deposits directly from ME Hub with on-chain queries (no oracle, no off-chain
   list of users).
 - Next.js web app with CosmJS; Keplr or a browser test wallet.
-- Run records: [testnet contract addresses and example transactions, from deployments/testnet.json].
+- Testnet contracts (`mechain_400-1`, interface v1.2.0): Passport `me1z53w2gvlw82x2fqzxqstc4e8x8zdqkhrz8rv597zajpryj783cxq4rfekf`,
+  pool `me1ee0lrwuxm8cvm4nk7v4tam3kaqru5sfh9vgl59fhnachv6zt6htsxck0dl`, partner demo
+  `me1pkzzlx3qwsawcmszp08ep3x9pfgtt99wv2ryxvltcxnyak93e7jsjcq56k`; judge set: Passport
+  `me1njeekrlc6dcavuvq63y37lv8lgnphpt3jlzt8sz7lvmpwecudyuqz646md`, pool
+  `me178y9634dnhlplues7vp69ftauzzfw4jfu74xxnx48gjy8q94gudqe7pq7x`, partner demo
+  `me1da49s7asexwuesmnu0pcprw0vpzdt4985wafxkczrylxdthkyv3quqml3l`.
 
 ## Team
 
@@ -67,6 +87,6 @@ happen at all.
 ## Links
 
 - Repo: https://github.com/phoenix-2203/credwyn
-- Live app: https://app.credwyn.104-251-218-80.sslip.io
+- Live app (ME public testnet): https://app.credwyn.104-251-218-80.sslip.io
 - Guided demo: https://demo.credwyn.104-251-218-80.sslip.io
 - Video: [VIDEO URL]
