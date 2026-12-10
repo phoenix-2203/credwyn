@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+- 2026-12-10 · investorquab · **Security pass (QUESTIONS.md P15, P16).** Interface v1.3.0: a tier step needs a loan
+  of at least half its tier limit, held at least `min_duration_seconds`. A repay never lowers the Passport tier, and the
+  Passport accepts only the same tier or one step up. Recovery capture after a default is a documented limit for the
+  hackathon (P16 = A); a recovery index is the first change after it.
 - 2026-12-10 · investorquab · **A loan's `boost` is what the deposit added to the limit (QUESTIONS.md P14 = A).** No
   contract change. The app calls a loan "boosted" only when its amount is above the tier's base limit. The C9 run records
   passed on the public testnet (Abayomi ran them, P13 = B; CHAIN checked all 16 transactions on chain).

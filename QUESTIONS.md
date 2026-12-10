@@ -21,6 +21,36 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P16 · A defaulter (or a friend with capital) can buy back most of a default's recovery
+- Raised: 2026-12-10 · investorquab (security pass) · BOTH
+- Status: answered
+- Context: defaulted principal is written off, and a later repayment goes to whoever holds shares at that moment.
+  In one transaction someone can deposit D, repay the default and withdraw. Their deposit buys
+  `D / (pool value + D)` of the pool at the written-down price, so they get that share of the repayment back. The
+  default is cleared for a fraction of the debt, and the earlier lenders lose the recovery they carried.
+- Options: A) document it as a known limit for the hackathon (pools are small and run by us). B) refuse deposits while
+  any default is open (pools could freeze for good if a default is never repaid). C) a recovery index: give recoveries
+  only to shares that existed at the default (the right fix; more code, tests and a redeploy).
+- Answer: **A** for the hackathon, **C** noted as the first post-hackathon change. Chosen by investorquab, 2026-12-10 (the
+  user's "go with your recommendation"). Written up in `docs/contracts.md` (Security pass).
+- Follow-up: the app's Lend view could say "repaid defaults are shared by the lenders at the time of repayment".
+
+### P15 · Security pass: dust loans climbed to the top tier; a pool could demote borrowers
+- Raised: 2026-12-10 · investorquab (security pass) · BOTH
+- Status: open (needs Abayomi: interface v1.3.0 + redeploy)
+- Context: (1) a 1 umec loan has no fee and repaying at once counted as on time, so three dust loans took a fresh
+  KYC-2 ME ID to the top tier for gas alone, and every ME app reading the Passport saw a "trusted" record.
+  (2) A pool with fewer tiers on the same Passport wrote a lower tier on repay (tier 3 → 1). (3) The Passport accepted
+  any `new_tier` from a writer. Proven with attack tests that failed before the fix.
+- Options: A) fix in the contracts (interface v1.3.0): a tier step needs a loan ≥ half its tier limit held ≥
+  `min_duration_seconds`; the repay never lowers the tier; the Passport accepts only the same tier or one step up.
+  Then redeploy the testnet and the devnet (new addresses) and re-run the C9 records. B) document only.
+- Answer: proposed **A** by investorquab (PR `chain/C10-security-pass`). Needs Abayomi's approval (interface).
+- Follow-up: PRODUCT: mock, sim and app copy ("loans under half your limit, or repaid within the first hour, don't move
+  your tier"); the guided demo on chain must hold a loan for `min_duration_seconds` (60 s in judge mode) before
+  repaying. The main pool's 1-hour `min_duration_seconds` still allows a climb in about 3 hours for fees of about 0.13 MEC; the real
+  limit stays one KYC'd identity per person (Q02).
+
 ### P14 · A loan's `boost` shows what the deposit added to the limit, even when the loan didn't need it
 - Raised: 2026-12-10 · investorquab (C9 testnet record) · BOTH
 - Status: answered
