@@ -59,14 +59,16 @@ export async function advance(person, w, pool, passport, did) {
       await exec(c, address, pool, { repay: {} }, [{ denom: "umec", amount: String(BigInt(open.amount) + BigInt(open.fee)) }]);
       return `repaid on time (loan ${open.loan_id})`;
     }
-    const deposits = person.depositId != null ? { fixed_deposit_id: person.depositId } : {};
+    // the savings boost starts at tier 1 (interface v1.2.0, QUESTIONS.md Q10)
+    const boosted = person.depositId != null && p.tier >= 1;
+    const deposits = boosted ? { fixed_deposit_id: person.depositId } : {};
     const lim = await q(c, pool, { limit: { address, duration_seconds: HOUR, ...deposits } });
     const cap = BigInt(Math.round((person.maxBorrow ?? 3) * 1e8));
     const amount = BigInt(lim.total_limit) < cap ? lim.total_limit : cap.toString();
     await exec(c, address, pool, { borrow: { amount, duration_seconds: HOUR, ...deposits } });
     const l = await q(c, pool, { loan: { did } });
     await exec(c, address, pool, { repay: {} }, [{ denom: "umec", amount: String(BigInt(l.amount) + BigInt(l.fee)) }]);
-    return `borrowed ${Number(amount) / 1e8} MEC${person.depositId != null ? " with savings boost" : ""} and repaid on time`;
+    return `borrowed ${Number(amount) / 1e8} MEC${boosted ? " with savings boost" : ""} and repaid on time`;
   }
   if (person.late) {
     if (p.repaid_late >= person.late) return `done: ${p.repaid_late} late, tier ${p.tier}`;
