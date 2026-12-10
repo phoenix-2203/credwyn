@@ -48,13 +48,17 @@ _Last updated: 2026-12-10_
 - Passport lookup (PR #54): any passport read-only via `?address=`, judge set via `&set=judge`
 - Testnet main-pool story started: Funmi lent 2, Ada tier 2 (boosted), Chika and Efe have loans open
 - Drafts (PR #37) updated: testnet addresses, linked run-record transactions, lookup links, ME Hub notes
+- v1.3.0 (P17, all six steps): devnet redeployed (checksums = testnet), testnet run records redone (all as expected),
+  old v1.2.0 testnet loan repaid and deposits withdrawn, product side in #58 (mock, ledger, Borrow timing, landing,
+  sim, story, #56 wording, P16 Lend note, badge shown as not eligible after a default), #57 reviewed
+- Drafts (PR #37) on v1.3.0: new run-record table, addresses, tier rule, security pass; video script shows the hold
 
 ## In progress
-- Testnet story: Chika repays late after 16:09 UTC Dec 10; Efe's default can be marked after 16:09 UTC Dec 11
-  (reminders set). Devnet: same for the new contracts (15:50 UTC Dec 10 / Dec 11).
+- Stories on v1.3.0 (devnet and testnet main pool): on-time loans are held an hour before repaying, so they advance
+  over several runs tonight (scheduled); Efe's defaults after ~23:00 UTC Dec 11 (devnet) and ~00:00 UTC Dec 12 (testnet)
 
 ## Next
-- Switch the live site to the testnet: `NETWORK=testnet bash app/deploy/setup.sh` on the VPS
+- Switch the live site to the testnet: `git pull && NETWORK=testnet bash app/deploy/setup.sh` on the VPS (v1.3.0)
 - Video (3–5 min) from the script in `docs/submission/video-script.md`
 - P9: two or three real users try the testnet app; short quotes for the submission
 - Fill the last [brackets] in the drafts (video URL, run-record path once CHAIN commits it), merge #37
@@ -85,3 +89,5 @@ _Last updated: 2026-12-10_
   Abayomi. Please commit `deployments/devnet.json` from #28 and the run record into `deployments/runs/`.
 - The deploy script has no REST fallback; if the testnet RPC refuses POST again, `client/src/rest.ts` and
   `scripts/seed/lib/rest-client.mjs` have the sign + broadcast + wait code.
+- 2026-12-10 evening: P17 done (see QUESTIONS.md). Please commit `deployments/devnet.json` (v1.3.0, on #57) and
+  `deployments/runs/testnet-judge-20261210T215011Z.{md,json}` (the .md is on #57; Abayomi has the .json).
