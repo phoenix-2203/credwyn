@@ -1,5 +1,9 @@
 # Decisions (newest first)
 
+- 2026-12-10 · Abayomi · **Spike P03 (sim): the savings boost is free to game.** Withdrawable deposits cost a fraudster
+  only forgone interest, so they can max the boost before a strike. Simulated (illustrative): tiers + boost beats tiers
+  alone only while almost no fraudster games it (1.96% vs 2.08% at 0%; 2.23% at 25%; 3.03% at 100%, above the 2% fee).
+  A half-size cap halves the extra loss. Open for a decision as QUESTIONS.md Q10. Internal numbers, not for submission text.
 - 2026-12-08 · investorquab · **Public testnet runs me-hub v2.0.20, not 1e9eff8 (QUESTIONS.md P10).** Checked live:
   `mechain_400-1`, RPC `https://beta-hub-26657.explorer-testnet.me`, REST `https://beta-hub-1317.explorer-testnet.me`,
   wasmd 0.43.0, wasmvm 1.4.1, anyone may upload code, node min gas price 0.02umec. Contracts there can only query

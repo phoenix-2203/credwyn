@@ -21,6 +21,22 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q10 · The savings boost costs a fraudster nothing, and in the sim it raises losses once they use it
+- Raised: 2026-12-10 · Abayomi (P03 sim) · BOTH (contract/config change is CHAIN's)
+- Status: open
+- Context: P03 (`sim/results/results.md`, last table). A fixed deposit can be withdrawn early, so opening one costs only
+  the interest given up. A fraudster can open one just big enough to max the boost (capped at the tier limit), strike,
+  and take it back. **Simulated, illustrative assumptions, internal only:** with no fraudster gaming it, tiers + boost
+  loses 1.96% vs 2.08% for tiers alone; with 25% gaming it, 2.23%; with all of them, 3.03%, above the 2% fee.
+  Capping the boost at half the tier limit: 1.99% / 2.12% / 2.53%. The cross-over is low (between 0% and 25%), and since
+  gaming is nearly free we should expect it.
+- Options: A) keep as is and say plainly in the submission that the boost is a small signal (current text already
+  does). B) cap the boost at half the tier limit (config + C5 cap; sim says it halves the damage). C) count only
+  deposits opened before a set age (e.g. ≥ 7 days before the borrow, from `start_time`), so gaming needs planning; not
+  simulated yet. D) boost only from tier 1 up, so impatient fraud can't use it. E) drop the boost.
+- Answer:
+- Follow-up: CHAIN decides (contract/config). PRODUCT can simulate C or D on request.
+
 ### Q08 · What does the partner demo "unlock" in the story?
 - Raised: 2026-12-08 · investorquab (C6) · BOTH
 - Status: answered
@@ -169,16 +185,6 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   public testnet for KYC'd identities.
 - Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
 - Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
-
-### P03 · Simulation assumes fixed deposits stay locked
-- Raised: 2026-12-07 · investorquab · PRODUCT
-- Status: open
-- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumes the deposit stays locked past each
-  due date.
-- Answer:
-- Follow-up: a sensitivity run where some boosted borrowers withdraw early.
-
-## Answered / resolved
 
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
 - Raised: 2026-12-07 · investorquab · BOTH
