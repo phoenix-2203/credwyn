@@ -23,7 +23,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
 - Raised: 2026-12-10 · Abayomi · BOTH
-- Status: open
+- Status: resolved
 - Context: `https://beta-hub-26657.explorer-testnet.me` answers GET (`/status` 200) but every JSON-RPC POST gets the server's
   own "503 Service Temporarily Unavailable" page (5 tries over 30 s, 11:45 Lagos). CosmJS connects by POST, so
   `CosmWasmClient.connect`, the app's real mode, `scripts/deploy/deploy.mjs` and the seed scripts all fail on the testnet.
@@ -36,6 +36,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   CHAIN, 2026-12-10 ~13:00 UTC: JSON-RPC POST worked from the cloud session (3/3 `abci_info`), and
   `scripts/deploy/deploy.mjs --network testnet` deployed all six contracts over RPC (`deployments/testnet.json`).
   So it looks intermittent; the deploy script still has no REST fallback.
+- Answer: **A + C**: it was temporary (POST worked again from 15:40 Lagos, 3/3 from the cloud session and the VPS
+  path), and the app's client and the seed scripts now fall back to REST by themselves (PR #45). Abayomi, 2026-12-10.
 
 ### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
 - Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
