@@ -21,6 +21,30 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
+- Raised: 2026-12-10 · Abayomi · BOTH
+- Status: open
+- Context: `https://beta-hub-26657.explorer-testnet.me` answers GET (`/status` 200) but every JSON-RPC POST gets the server's
+  own "503 Service Temporarily Unavailable" page (5 tries over 30 s, 11:45 Lagos). CosmJS connects by POST, so
+  `CosmWasmClient.connect`, the app's real mode, `scripts/deploy/deploy.mjs` and the seed scripts all fail on the testnet.
+  REST (`beta-hub-1317`) works for GET and POST: a transfer signed offline and sent to `POST /cosmos/tx/v1beta1/txs`
+  went through (tx D8DE430098AB…).
+- Options: A) wait and retry (may be temporary). B) ask the organisers. C) send transactions through REST: sign offline,
+  broadcast via `/cosmos/tx/v1beta1/txs`, read contracts via `/cosmwasm/wasm/v1/contract/{addr}/smart/{base64}`.
+- Answer:
+- Follow-up: PRODUCT can add a REST fallback to the client if it stays down.
+
+### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
+- Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
+- Status: open
+- Context: two demo wallets got testnet ME IDs through the faucet's "Real-Person Verification" (face scan). Both came
+  back `KYC_LEVEL_ONE`, so the pool refuses them (`KycTooLow`). "Advanced Verification" is the other option; its level
+  isn't known yet.
+- Options: A) get level 2 through Advanced Verification for each borrower. B) deploy the testnet pool with
+  `min_kyc_level` 1 and say so in the submission. C) both: try A first, fall back to B.
+- Answer:
+- Follow-up: the level-1 wallet can show the "KYC too low" refusal on the testnet (Dami's role).
+
 ### Q08 · What does the partner demo "unlock" in the story?
 - Raised: 2026-12-08 · investorquab (C6) · BOTH
 - Status: answered
