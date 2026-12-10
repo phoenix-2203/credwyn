@@ -29,3 +29,14 @@
 | 4 | 2.14% | 2.08% | 1.96% |
 | 7 | 2.31% | 2.08% | 1.96% |
 | 10 | 2.53% | 2.08% | 1.96% |
+
+## Sensitivity: fraudsters who game the savings boost (P03)
+
+ME Hub lets a fixed deposit be withdrawn early, so a deposit costs a fraudster only the interest given up. These fraudsters open one just big enough to max out the boost before they strike, and take it back after. The boost is never collateral, so every extra MEC it lends them is lost.
+
+| Fraudsters who game it | Flat | Tiers | Tiers + boost | Extra loss from the boost | Boost capped at half the tier limit |
+|---|---|---|---|---|---|
+| 0% | 2.53% | 2.08% | 1.96% | -0.12% | 1.99% |
+| 25% | 2.53% | 2.08% | 2.23% | 0.15% | 2.12% |
+| 50% | 2.53% | 2.08% | 2.49% | 0.41% | 2.26% |
+| 100% | 2.53% | 2.08% | 3.03% | 0.95% | 2.53% |
