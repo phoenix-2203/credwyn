@@ -6,6 +6,17 @@
 - 2026-12-10 · investorquab · **Judge set on its own Passport (Q09 = B, chosen by Abayomi 2026-12-09).** The deploy script
   instantiates judge Passport + judge pool + judge partner demo; `deployments/<network>.json` lists `judge_passport` and
   `judge_partner_demo` (v1.2.0). Each pool is the only writer of its Passport.
+- 2026-12-08 · Abayomi · **Devnet can issue KYC and fixed deposits now (issue #10, PR #17).** A second genesis validator
+  doesn't work (creating a region needs the global DAO's signature), so `devnet/image/bootstrap.sh` runs
+  `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms of
+  1/7/30/90 days at 5% (terms are in days). The offline experience validator has 1% power; downtime jailing and block
+  sync are off so the single node keeps making blocks. Live on the VPS after a devnet reset.
+- 2026-12-08 · Abayomi · **Wallet signing (P1 spike 3): CosmJS works for both ME account kinds.** Plain secp256k1
+  (coin 118) with the stock client; eth_secp256k1 (coin 60, Ethermint) with a small custom signer
+  (`client/spikes/wallet/`). Clients must pass an `accountParser` for `EthAccount` and an explicit fee. App connects
+  via Keplr + a devnet key wallet until the Meta Earth Wallet extension's API is known. "No ME ID" = HTTP 500, did code 111.
+- 2026-12-08 · Abayomi · **P2 re-run with tiers 2/4/7/10 and the capped boost:** tiers now lose less than a flat 10 MEC limit
+  (≈2.1% vs 2.5% of the amount lent; ≈1.9% with the boost). Simulated with illustrative assumptions, internal only.
 - 2026-12-08 · investorquab · **Public testnet runs me-hub v2.0.20, not 1e9eff8 (QUESTIONS.md P10).** Checked live:
   `mechain_400-1`, RPC `https://beta-hub-26657.explorer-testnet.me`, REST `https://beta-hub-1317.explorer-testnet.me`,
   wasmd 0.43.0, wasmvm 1.4.1, anyone may upload code, node min gas price 0.02umec. Contracts there can only query
@@ -56,7 +67,13 @@
   the image's genesis doesn't create (me-hub's `scripts/setup_experience_region_node.sh` adds one via a second gentx).
   Without it we can't create KYC'd test ME IDs, open fixed deposits or bind sub-accounts. Genesis already has two KYC-level-2
   ME IDs (`0000000000001` = `global_dao`, `0000000000002`). `did create-did` (no KYC) still works for `KycTooLow` tests.
-
+- 2026-12-07 · Abayomi · **Shared devnet on the VPS (P3):** me-hub @ 1e9eff8 single-node image, built by GitHub Actions
+  (upstream Dockerfile needs a Go 1.24 builder) and pulled from GHCR. RPC `https://rpc.credwyn.104-251-218-80.sslip.io`,
+  chain `mechain_2404-1`. Devnet `global_dao` is a KYC issuer, so we can create test ME IDs at KYC level 2.
+- 2026-12-07 · Abayomi · **Key types:** `med` keys default to eth_secp256k1 on coin type 60, not 118; both kinds are valid on
+  chain (now also in CLAUDE.md). 1 MEC = 10^8 umec confirmed (genesis denom exponent 8).
+- 2026-12-06 · Abayomi · **P2 simulation (illustrative assumptions):** with the first tiers 2/5/10/25 MEC, patient fraud made
+  tiers lose more than a flat 10 MEC limit. Raised as issue #5; led to tiers 2/4/7/10 (QUESTIONS.md Q02).
 - 2026-11-30 · Abayomi · Product name is **Credwyn** (Ladder dropped: registered trademarks in finance). Contract names `credwyn-*`.
 - 2026-11-30 · Abayomi · Build: core + savings boost, partner-demo contract, judge mode + seeded history, simulation, community test users.
   Stretch: opt-in auto-repay via authz (needs reward-claim grant + capped SendAuthorization), MECircle as Passport writer.
@@ -68,4 +85,4 @@
 - C1: Fixed-deposit response seen on chain (CHAIN, needs a devnet that can issue KYC)
 - C10: authz from a contract (CHAIN, spike 5, stretch)
 - P1: Testnet status + bulk test MEC (PRODUCT, spike 0)
-- P1: ME browser extension signing vs Keplr fallback (PRODUCT, spike 3)
+- P1: Meta Earth Wallet extension dApp API (PRODUCT, follow-up to spike 3; signing itself is answered)
