@@ -41,7 +41,7 @@ _Last updated: 2026-12-10_
   `deployments/devnet.json` committed (Abayomi's redeploy; checksums match our build). P14 raised (loan `boost` field). Testnet main pool funded with 2 MEC (tx AD18B793…).
 
 ## Next
-- Testnet run: borrow → repay with a KYC-2 testnet ME ID; one boosted loan on a "for contracts" deposit (1-day term, #47).
+- Testnet: one loan above the base limit with the boost (needs more than 4 MEC of judge-pool liquidity).
 - P14 answer → maybe a small pool change (only the boost actually used goes on the loan).
 - Security pass on the contracts before the submission.
 
