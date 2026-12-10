@@ -389,7 +389,7 @@ async function main() {
         if (BigInt(l.boost ?? 0) > 0n) {
           const amount = l.total_limit;
           if (BigInt(amount) <= BigInt(l.base_limit)) note("pool liquidity caps the loan at the base limit; the boost shows in the limit only");
-          await exec(b, `boosted loan ${fmt(amount)}`, C.pool, { borrow: { amount, duration_seconds: dur, fixed_deposit_id: fdId } });
+          await exec(b, `${BigInt(amount) > BigInt(l.base_limit) ? "boosted loan" : "loan with the deposit"} ${fmt(amount)}`, C.pool, { borrow: { amount, duration_seconds: dur, fixed_deposit_id: fdId } });
           const loan = await q(C.pool, { loan: { did: l.did } });
           const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
           const rep = await exec(b, `repay ${fmt(owed)} before due`, C.pool, { repay: {} }, { funds: [{ denom: DENOM, amount: owed }] });
