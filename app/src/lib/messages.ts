@@ -29,10 +29,20 @@ export function messageFor(code: string | null | undefined): string {
   return c ? MESSAGES[c] : code;
 }
 
+/** Errors from the chain or the wallet rather than from Credwyn. */
+const CHAIN_ERRORS: [RegExp, string][] = [
+  [/insufficient funds|insufficient fee|smaller than/i, "This wallet doesn't have enough MEC for this, including the small network fee. Add MEC and try again."],
+  [/account .* (does not exist|not found)|does not exist on chain/i, "This wallet has never held MEC, so the chain doesn't know it yet. Send it some MEC first."],
+  [/request rejected|rejected by (the )?user|user denied/i, "You cancelled it in your wallet. Nothing was sent."],
+  [/failed to fetch|network ?error|timed? ?out|ECONNREFUSED|socket hang up/i, "Couldn't reach the ME network. Check your connection and try again."],
+];
+
 /** Turn anything thrown by the client into one sentence for the screen. */
 export function explain(e: unknown): string {
   if (isCredwynError(e)) return MESSAGES[e.code];
   const msg = e instanceof Error ? e.message : String(e);
   const code = errorCodeFrom(msg);
-  return code ? MESSAGES[code] : msg;
+  if (code) return MESSAGES[code];
+  for (const [pattern, text] of CHAIN_ERRORS) if (pattern.test(msg)) return text;
+  return msg;
 }

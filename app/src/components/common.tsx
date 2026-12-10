@@ -30,7 +30,7 @@ export function useTx() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), toast.bad ? 7000 : 4000);
+    const t = setTimeout(() => setToast(null), toast.bad || toast.link ? 8000 : 4000);
     return () => clearTimeout(t);
   }, [toast]);
 

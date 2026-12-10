@@ -125,6 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       <div className="shell"><main className="screen">
         <h1>Credwyn</h1>
         <p className="notice bad" role="alert">Can't reach the {NETWORK} chain. {error}</p>
+        <button className="btn" onClick={() => window.location.reload()}>Try again</button>
       </main></div>
     );
   }
