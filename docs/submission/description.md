@@ -16,9 +16,10 @@ happen at all.
 
 ## What Credwyn does
 
-- **Borrow small, then more.** Everyone starts at tier 0 (2 MEC). Each on-time repayment moves you up a tier:
-  2, 4, 7, then 10 MEC. A late repayment keeps your tier. A default locks borrowing until you repay it, then you
-  start again at tier 0.
+- **Borrow small, then more.** Everyone starts at tier 0 (2 MEC). Each on-time repayment of a real loan moves you up
+  a tier: 2, 4, 7, then 10 MEC. To count, a loan must be at least half your tier limit and kept for the pool's minimum
+  time, so nobody can climb with tiny loans repaid at once. A late repayment keeps your tier. A default locks
+  borrowing until you repay it, then you start again at tier 0.
 - **The record belongs to your ME ID, not your wallet.** The contracts ask ME Hub which ME ID owns the wallet that is
   borrowing. Loans, tiers and defaults are recorded against that ME ID. A defaulter who moves to a new wallet is
   refused, because the new wallet has no ME ID of its own. One person has one open loan at a time in each pool.
@@ -35,6 +36,10 @@ happen at all.
   defaults, tier), no amounts and no personal data. To show this working, a second app (a community demo) reads the
   passport on chain and gives tier 1+ members a Trusted member badge.
 
+- **Checked before we shipped.** Our own security pass found that three tiny loans could take a new ME ID to the top
+  tier, and that a second pool could lower a borrower's tier. Both are fixed in the contracts (v1.3.0) and covered
+  by attack tests; the known limits that remain are written up in `docs/contracts.md`.
+
 ## Try it (experience mode)
 
 - **Guided demo, no wallet needed:** https://demo.credwyn.104-251-218-80.sslip.io/judge/ walks through the whole loop
@@ -46,27 +51,30 @@ happen at all.
   (https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) or, in the
   judge set used for the run records below, the borrower's
   (https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1ule9a4as636cme7exz4y76m9c927gdxsvt75fc&set=judge). To borrow, connect Keplr or a test wallet whose ME ID is at KYC level 2.
-- **Run records:** every story below was played on the public testnet on 10 December 2026, against the judge set
-  (loans of 1 to 10 minutes), and every step did what the rules say. Each line links to the transaction.
+- **Run records:** every story below was played on the public testnet on 10 December 2026 (contracts v1.3.0, after
+  our security pass), against the judge set (loans of 1 to 10 minutes, held at least 1 minute to earn a tier step).
+  Every step did what the rules say. Each line links to the transaction.
 
 | Story | What happened on chain | Transaction |
 |---|---|---|
-| Lender | 3 MEC deposited into the pool | [B40A7CCF…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B40A7CCF1DF052C5A412D9D96D32E4A6063B01137836D6F32AAE9A9DC595CCB5) |
-| KYC | A KYC level 1 ME ID is refused (`KycTooLow`) | [7671FF6D…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/7671FF6D42A521628E0C66FBB94EDF284254E31F73850118C8CBFE114A936600) |
-| Climb | The partner app refuses tier 0 (`PartnerLocked`) | [A24C0C13…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/A24C0C13590EE1F4E8D4927BCEFD07FEB7CD5E01D0C16F8C196ACCD9B66D185A) |
-| Climb | Borrow 1 MEC | [9A8D2384…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/9A8D2384E44901D9D0C3F513022F183AE4C8F8499D384F6DCB4D1D647A2A006B) |
-| Climb | A second loan for the same ME ID is refused (`OpenLoanOrDefault`) | [42A42D41…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/42A42D41202264AC36D19D3CC08BDC0752915D10C3046824F50FC1D54F33EF1D) |
-| Climb | Repaid on time: tier 0 → 1 | [3B80B404…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/3B80B4047EC6A01AB747621114BE2243E62EBE217F37CB3C08CCBD1187FDF6AB) |
-| Climb | The partner app reads the passport and lets the member in | [92456406…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/92456406B059D016BE7916E344118906395358E2EED0404286936AF67E33BEBC) |
-| Boost | Boosted loan after a fixed deposit | [C9DD4D0A…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/C9DD4D0A066E9555D1213C25971D6DF51CEC16ED2259D7441012D26D1E5E34B4) |
-| Boost | Repaid; the event records the deposit was kept | [AB027FC8…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/AB027FC8C85DA90613A83A33058D548FDE4572715B2DF81B6D130BDFFDB2A392) |
-| Default | Marking a default before the grace period ends is refused (`NotDue`) | [F1E6A6DE…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/F1E6A6DE4E6113B1DF5DE828B2324991513DE714E43286EB8BD7F5A5674F34C8) |
-| Default | Anyone marks the missed loan defaulted | [6FDFCC36…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/6FDFCC3616C9EB8F3A0EFA8E4459BEC8E727AAC9DBD7C3FE5D3493701CBA74B5) |
-| Default | The same ME ID is refused (`OpenLoanOrDefault`) | [42354086…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/42354086FC9DD62C9A3E91A581ECA2F4679B13B7D66071F18A9FC8DA463E212A) |
-| Default | A brand-new wallet is refused (`NoMeId`) | [38B09208…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/38B09208BCF98994B584914B5326C5B4CED3188A7CC2E81672997C19B7724E9F) |
-| Default | Repaying the default is the way back (tier 0) | [D8CD8988…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/D8CD898807B7BF67F3E059A2F69247053960D0DAD907293CAF7605AA8B848F20) |
+| Lender | 3 MEC deposited into the pool | [FDD76D00…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/FDD76D00C83B0E55EB54C54CCCE867F314B32467C99B5AA0BBA7CB1BCADA0062) |
+| Kyc | A KYC level 1 ME ID is refused (`KycTooLow`) | [FE4E2D1E…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/FE4E2D1EA0FC0805AC5322688F546B154179F2C5CDF8305CF08B4302DAFEA613) |
+| Climb | The partner app refuses tier 0 (`PartnerLocked`) | [156A9C25…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/156A9C25F51DA7752CB2A78867767E7F439E1B4E7AFC245F1744385A363B1E6B) |
+| Climb | Borrow 1 MEC (half the tier limit) | [74FC9D43…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/74FC9D439F44A8BEB4A5D79506B047F1D4EB7085D9BC575B28F896045FF3D9EC) |
+| Climb | A second loan for the same ME ID is refused (`OpenLoanOrDefault`) | [1F6735BD…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1F6735BDA721A39DE8063C7AE3542D1D5EBABD6049EC621B540292A906D2C3F4) |
+| Climb | Held the minimum time, repaid on time: tier 0 → 1 (`tier_credit: true`) | [1C14B429…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1C14B4298CD7C46CF121B75E26F89CD628F2532EE7E2D7D2A8C224C33F374232) |
+| Climb | The partner app reads the passport and lets the member in | [EECBB5BC…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EECBB5BC6EE3DD4BDF6501BFCE87105641BF27BFF3E72855D285A8789A60A260) |
+| Boost | Fixed deposit opened (the kind contracts can read) | [B4DAF020…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/B4DAF0201E58AAD3F8C57AA09FA49A6ACC3EADBD4AB66DF1676D0B3040D296EE) |
+| Boost | Boosted loan: 4.25 MEC against a 4 MEC tier limit | [8CEF38EE…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8CEF38EE5116142F80EE1B0A8A9AB0E81353528AA545235F1F3A77E16AE237E6) |
+| Boost | Repaid; the event records the deposit was kept | [10050A2A…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/10050A2A618BCDA82257AB7E4970A07D1E40ABE97412F0BFE9D80A96502BB24B) |
+| Default | Borrow 1 MEC | [EF9574A0…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EF9574A0745C9D3A64363843DF7ACD8E481A785EF2BE2AD1F542E40F2E10714D) |
+| Default | Marking a default before the grace period ends is refused (`NotDue`) | [52E98631…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/52E986312E2780D632DB779B3846E54C857A49036E4495977AF7019BECA9F471) |
+| Default | Anyone marks the missed loan defaulted | [BA6ADCA6…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/BA6ADCA6414EC7E1132AD8E3847C4A79BBE105737A633A3777C4B033D5EDD463) |
+| Default | The same ME ID is refused (`OpenLoanOrDefault`) | [2319FFB6…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/2319FFB69E5AF7A7EE74DC677D41050162AAF96CE856776CE837A6617BE9509C) |
+| Default | A brand-new wallet is refused (`NoMeId`) | [8AAF1288…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8AAF12881FAE9E4C9AFEACB864B64C4DA8E6C806485883A48E5F7FCF1527C8BC) |
+| Default | Repaying the default is the way back (tier 0) | [00644ED6…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/00644ED60B588C839614650FDCC23CF41CE18DDF82F1EFE97CDC59A5D9D3D2A3) |
 
-Full record with every step and the state before and after: `deployments/runs/` in the repo [path once committed].
+Full record with every step and the state before and after: `deployments/runs/testnet-judge-20261210T215011Z.md` in the repo [once CHAIN commits it].
 
 ## Built with
 
@@ -75,12 +83,12 @@ Full record with every step and the state before and after: `deployments/runs/` 
 - The contracts read ME ID and fixed deposits directly from ME Hub with on-chain queries (no oracle, no off-chain
   list of users).
 - Next.js web app with CosmJS; Keplr or a browser test wallet.
-- Testnet contracts (`mechain_400-1`, interface v1.2.0): Passport `me1z53w2gvlw82x2fqzxqstc4e8x8zdqkhrz8rv597zajpryj783cxq4rfekf`,
-  pool `me1ee0lrwuxm8cvm4nk7v4tam3kaqru5sfh9vgl59fhnachv6zt6htsxck0dl`, partner demo
-  `me1pkzzlx3qwsawcmszp08ep3x9pfgtt99wv2ryxvltcxnyak93e7jsjcq56k`; judge set: Passport
-  `me1njeekrlc6dcavuvq63y37lv8lgnphpt3jlzt8sz7lvmpwecudyuqz646md`, pool
-  `me178y9634dnhlplues7vp69ftauzzfw4jfu74xxnx48gjy8q94gudqe7pq7x`, partner demo
-  `me1da49s7asexwuesmnu0pcprw0vpzdt4985wafxkczrylxdthkyv3quqml3l`.
+- Testnet contracts (`mechain_400-1`, interface 1.3.0): Passport `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya`,
+  pool `me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn`, partner demo
+  `me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh`; judge set: Passport
+  `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7`, pool
+  `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v`, partner demo
+  `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t`.
 
 ## Team
 
