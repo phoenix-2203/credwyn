@@ -42,7 +42,8 @@ _Last updated: 2026-12-10_
 
 - Security pass (branch `chain/C10-security-pass`, interface v1.3.0): dust-loan tier climb fixed, no demotion by a
   pool with fewer tiers, Passport accepts one tier step at most. 30 pool + 11 Passport tests; full C9 run on a fresh
-  local devnet passed. Recovery capture documented (P16). Needs Abayomi's approval, then testnet + devnet redeploy.
+  local devnet passed. Recovery capture documented (P16). Needs Abayomi's approval. **Public testnet redeployed with v1.3.0** (codes 105–107; main and judge
+  pool funded 2 MEC each). Devnet redeploy and testnet run records are PRODUCT's (QUESTIONS.md P17).
 
 ## Next
 - Testnet: one loan above the base limit with the boost (needs more than 4 MEC of judge-pool liquidity).
