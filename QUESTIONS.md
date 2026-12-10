@@ -21,6 +21,32 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P17 · v1.3.0 needs the devnet redeployed by PRODUCT and the testnet run records redone
+- Raised: 2026-12-10 · investorquab (security pass, PR #57) · BOTH
+- Status: open (waiting for Abayomi)
+- Context: the security fixes (P15) change the contracts, and deployed contracts aren't upgraded in place, so every
+  network needs new contracts. CHAIN redeployed the **public testnet** on 2026-12-10 from `chain/C10-security-pass`
+  (codes 105–107, interface 1.3.0, checksums match `scripts/deploy/build.sh`). The main and judge pools hold 2 MEC each,
+  from the deploy wallet. New addresses are in `deployments/testnet.json`:
+  passport `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya`, pool `me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn`, partner `me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh`,
+  judge passport `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7`, judge pool `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v`,
+  judge partner `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t`.
+  CHAIN **can't reach the devnet** from its session (the host is blocked), so only PRODUCT can redeploy it.
+- What PRODUCT needs to do (Abayomi, please check each):
+  1. **Devnet:** after #57 merges, `node scripts/deploy/deploy.mjs --network devnet --force` from main (build with
+     `scripts/deploy/build.sh` first). Post the new `deployments/devnet.json` on #57 or an issue; CHAIN commits it.
+  2. **Testnet run records:** re-run `node scripts/deploy/run-records.mjs --network testnet --lend 3 --loan 1 --fd 1
+     --fd-term 1` with the P13 wallets (Bayo, Efe, Funmi) and post the `.md` and `.json`. The script now waits for the
+     minimum holding time before each repay, so it takes a few minutes longer. Passports start empty, so everyone is
+     back at tier 0. The old record (`testnet-judge-20261210T145147Z`) stays as the v1.2.0 run.
+  3. **Old testnet contracts (v1.2.0):** they still work. The old main pool has **one open 2 MEC loan** from a demo
+     wallet: repay it there before the app switches addresses, or it will default unseen. Funmi's lender deposits in the
+     old main pool (2 MEC) and old judge pool (3 MEC) can be withdrawn with `withdraw`. CHAIN already took its own 2 MEC out.
+  4. **App, mock and sim:** apply the v1.3.0 rule (tier step needs ≥ half the tier limit, held ≥ `min_duration_seconds`;
+     repay event `tier_credit`), and make the guided on-chain demo wait 60 s before repaying in judge mode.
+- Answer:
+- Follow-up: CHAIN commits the devnet file and the new run records when posted.
+
 ### P16 · A defaulter (or a friend with capital) can buy back most of a default's recovery
 - Raised: 2026-12-10 · investorquab (security pass) · BOTH
 - Status: answered
