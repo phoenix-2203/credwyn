@@ -186,6 +186,15 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
 - Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
 
+### P03 · Simulation assumes fixed deposits stay locked
+- Raised: 2026-12-07 · investorquab · PRODUCT
+- Status: resolved
+- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumed the deposit stays locked.
+- Answer: in the sim the boost never covered losses, so a withdrawal alone changes nothing; the real risk is that a
+  refundable deposit is free for fraudsters to game. Added `fraud_games_boost` (and a `boost_cap` option) and a
+  sensitivity table. Result and options in Q10. Abayomi, 2026-12-10.
+- Follow-up: Q10.
+
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
 - Raised: 2026-12-07 · investorquab · BOTH
 - Status: answered
