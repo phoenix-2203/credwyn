@@ -61,7 +61,8 @@ export async function advance(person, w, pool, passport, did) {
     }
     const deposits = person.depositId != null ? { fixed_deposit_id: person.depositId } : {};
     const lim = await q(c, pool, { limit: { address, duration_seconds: HOUR, ...deposits } });
-    const amount = BigInt(lim.total_limit) < 300000000n ? lim.total_limit : "300000000";
+    const cap = BigInt(Math.round((person.maxBorrow ?? 3) * 1e8));
+    const amount = BigInt(lim.total_limit) < cap ? lim.total_limit : cap.toString();
     await exec(c, address, pool, { borrow: { amount, duration_seconds: HOUR, ...deposits } });
     const l = await q(c, pool, { loan: { did } });
     await exec(c, address, pool, { repay: {} }, [{ denom: "umec", amount: String(BigInt(l.amount) + BigInt(l.fee)) }]);
