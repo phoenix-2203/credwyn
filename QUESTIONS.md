@@ -36,14 +36,15 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
 - Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
-- Status: open
+- Status: answered
 - Context: two demo wallets got testnet ME IDs through the faucet's "Real-Person Verification" (face scan). Both came
   back `KYC_LEVEL_ONE`, so the pool refuses them (`KycTooLow`). "Advanced Verification" is the other option; its level
   isn't known yet.
 - Options: A) get level 2 through Advanced Verification for each borrower. B) deploy the testnet pool with
   `min_kyc_level` 1 and say so in the submission. C) both: try A first, fall back to B.
-- Answer:
-- Follow-up: the level-1 wallet can show the "KYC too low" refusal on the testnet (Dami's role).
+- Answer: **A**: Advanced Verification gives `KYC_LEVEL_TWO` (Ada's wallet, 2026-12-10). The pool keeps level 2.
+  Abayomi, 2026-12-10.
+- Follow-up: Funmi (lender) stays at level 1 and shows the "KYC too low" refusal on the testnet (Dami's role).
 
 ### Q08 · What does the partner demo "unlock" in the story?
 - Raised: 2026-12-08 · investorquab (C6) · BOTH
