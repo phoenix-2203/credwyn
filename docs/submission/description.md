@@ -74,7 +74,7 @@ happen at all.
 | Default | A brand-new wallet is refused (`NoMeId`) | [8AAF1288…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8AAF12881FAE9E4C9AFEACB864B64C4DA8E6C806485883A48E5F7FCF1527C8BC) |
 | Default | Repaying the default is the way back (tier 0) | [00644ED6…](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/00644ED60B588C839614650FDCC23CF41CE18DDF82F1EFE97CDC59A5D9D3D2A3) |
 
-Full record with every step and the state before and after: `deployments/runs/testnet-judge-20261210T215011Z.md` in the repo [once CHAIN commits it].
+Full record with every step and the state before and after: `deployments/runs/testnet-judge-20261210T215011Z.md` in the repo; every transaction in it was checked on chain.
 
 ## Built with
 
