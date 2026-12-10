@@ -21,6 +21,9 @@ const mec = (n: number) => (BigInt(Math.round(n * 1e4)) * UMEC_PER_MEC / 10_000n
 const PARTNER_MIN_TIER = 1;
 /** Shares the pool locks forever at its first deposit (credwyn-pool LOCKED_SHARES, C8). */
 const LOCKED_SHARES = 1_000n;
+/** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
+const BOOST_MIN_TIER = 1;
+const BOOST_CAP_BPS = 5_000;
 
 /** Pool settings from config/credwyn.default.json (CHAIN's file, the same one the deploy script reads). */
 export const DEFAULT_MOCK_CONFIG: PoolConfig = {
@@ -203,12 +206,13 @@ export class MockClient implements CredwynClient {
   private poolTier(passportTier: number) { return Math.min(passportTier, this.s.config.tier_limits.length - 1); }
 
   /** Boost for a deposit (capped at the base limit, interface v1.1), or a reason code why there's none. */
-  private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number, baseLimit: bigint): { boost: bigint; reason: string | null } {
+  private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number, baseLimit: bigint, tier: number): { boost: bigint; reason: string | null } {
     if (fixedDepositId == null || this.s.config.boost_bps === 0) return { boost: 0n, reason: null };
+    if (tier < BOOST_MIN_TIER) return { boost: 0n, reason: "BoostLocked" };
     const d = this.s.deposits.find(x => x.id === fixedDepositId);
     if (!d || d.account !== address) return { boost: 0n, reason: "DepositNotOwned" };
     if (d.end_time <= dueAt) return { boost: 0n, reason: "DepositUnlocksTooEarly" };
-    return { boost: minBig(bps(d.principal, this.s.config.boost_bps), baseLimit), reason: null };
+    return { boost: minBig(bps(d.principal, this.s.config.boost_bps), bps(baseLimit, BOOST_CAP_BPS)), reason: null };
   }
 
   // ---------- ME Hub ----------
@@ -273,7 +277,7 @@ export class MockClient implements CredwynClient {
     try {
       if (c.paused) return res(false, "Paused");
       this.requireBorrower(address);
-      const b = this.boost(address, args.fixed_deposit_id, dueAt, base);
+      const b = this.boost(address, args.fixed_deposit_id, dueAt, base, tier);
       return res(true, null, b.boost, b.reason);
     } catch (e) {
       if (e instanceof CredwynError) return res(false, e.code);
@@ -309,8 +313,8 @@ export class MockClient implements CredwynClient {
     const p = this.passportFor(id.did);
     const tier = this.poolTier(p.tier);
     const base = big(c.tier_limits[tier]);
-    const b = this.boost(sender, args.fixed_deposit_id, dueAt, base);
-    if (b.reason) throw new CredwynError(b.reason as "DepositNotOwned" | "DepositUnlocksTooEarly");
+    const b = this.boost(sender, args.fixed_deposit_id, dueAt, base, tier);
+    if (b.reason) throw new CredwynError(b.reason as "BoostLocked" | "DepositNotOwned" | "DepositUnlocksTooEarly");
     if (amount > base + b.boost) throw new CredwynError("ExceedsLimit");
     if (amount > big(this.s.pool.liquidity)) throw new CredwynError("InsufficientLiquidity");
 

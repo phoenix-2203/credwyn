@@ -29,31 +29,40 @@ test("limit: tier limit, boost from a deposit that outlasts the loan, and refusa
   assert.equal(ada.tier, 2);
   assert.equal(ada.kyc_level, 2);
   assert.equal(formatMec(ada.total_limit), "7"); // tiers 2/4/7/10 (config/credwyn.default.json)
-  const boosted = await c.limit(addr("ada"), { fixed_deposit_id: 11 }); // 40 MEC deposit x 25% = 10, capped at base 7
-  assert.equal(formatMec(boosted.boost), "7");
-  assert.equal(formatMec(boosted.total_limit), "14");
+  const boosted = await c.limit(addr("ada"), { fixed_deposit_id: 11 }); // 40 MEC deposit x 25% = 10, capped at half of base 7
+  assert.equal(formatMec(boosted.boost), "3.5");
+  assert.equal(formatMec(boosted.total_limit), "10.5");
   // deposit 12 unlocks in 5 days: no boost for the default (30-day) duration, but fine for 3 days
   assert.equal((await c.limit(addr("ada"), { fixed_deposit_id: 12 })).boost_reason, "DepositUnlocksTooEarly");
   assert.equal(formatMec((await c.limit(addr("ada"), { fixed_deposit_id: 12, duration_seconds: 3 * DAY })).boost), "2");
   assert.equal((await c.limit(addr("efe2"))).reason, "NoMeId");
   assert.equal((await c.limit(addr("dami"))).reason, "KycTooLow");
   assert.equal((await c.limit(addr("efe"))).reason, "OpenLoanOrDefault");
-  assert.equal((await c.limit(addr("bayo"), { fixed_deposit_id: 11 })).boost_reason, "DepositNotOwned");
+  // Bayo is tier 0: the boost is locked before ownership is checked (contract order, v1.2.0)
+  assert.equal((await c.limit(addr("bayo"), { fixed_deposit_id: 11 })).boost_reason, "BoostLocked");
 });
 
-test("boost is capped at the base limit (interface v1.1)", async () => {
+test("boost starts at tier 1 and adds at most half the tier limit (interface v1.2.0, Q10)", async () => {
   const c = mk();
   const ada = addr("ada");
-  // after a default is cleared Ada is at tier 0 (2 MEC); her 40 MEC deposit would add 10, capped to 2
+  // after a default is cleared Ada is back at tier 0: the boost is locked
   await c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY });
   c.advanceTime(3 * DAY);
   await c.markDefault(addr("bayo"), "1000000000101");
   await c.repay(ada);
   const l = await c.limit(ada, { fixed_deposit_id: 11 });
   assert.equal(formatMec(l.base_limit), "2");
-  assert.equal(formatMec(l.boost), "2");
-  assert.equal(formatMec(l.total_limit), "4");
-  await rejects(c.borrow(ada, { amount: parseMec("4.01"), duration_seconds: DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
+  assert.equal(formatMec(l.boost), "0");
+  assert.equal(l.boost_reason, "BoostLocked");
+  assert.equal(formatMec(l.total_limit), "2");
+  await rejects(c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY, fixed_deposit_id: 11 }), "BoostLocked");
+  // one on-time repayment later (tier 1, 4 MEC): 40 MEC x 25% = 10, capped at half of 4
+  await c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY });
+  await c.repay(ada);
+  const l1 = await c.limit(ada, { fixed_deposit_id: 11 });
+  assert.equal(formatMec(l1.boost), "2");
+  assert.equal(formatMec(l1.total_limit), "6");
+  await rejects(c.borrow(ada, { amount: parseMec("6.01"), duration_seconds: DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
 });
 
 test("borrow: limit, duration and deposit rules", async () => {
@@ -63,11 +72,11 @@ test("borrow: limit, duration and deposit rules", async () => {
   await rejects(c.borrow(addr("bayo"), { amount: parseMec("1"), duration_seconds: 60 }), "DurationTooShort");
   // deposit 12 unlocks in 5 days: can't back a 7-day loan
   await rejects(c.borrow(addr("ada"), { amount: parseMec("1"), duration_seconds: 7 * DAY, fixed_deposit_id: 12 }), "DepositUnlocksTooEarly");
-  await rejects(c.borrow(addr("ada"), { amount: parseMec("14.01"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
-  await c.borrow(addr("ada"), { amount: parseMec("14"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 });
+  await rejects(c.borrow(addr("ada"), { amount: parseMec("10.51"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 }), "ExceedsLimit");
+  await c.borrow(addr("ada"), { amount: parseMec("10.5"), duration_seconds: 7 * DAY, fixed_deposit_id: 11 });
   const loan = await c.loan("1000000000101");
   assert.equal(loan?.status, "open");
-  assert.equal(formatMec(loan!.fee), "0.28");
+  assert.equal(formatMec(loan!.fee), "0.21");
 });
 
 test("one open loan per ME ID, and a defaulter's new wallet has no ME ID (Q03)", async () => {
