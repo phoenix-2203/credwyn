@@ -15,8 +15,10 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DirectSecp256k1HdWallet, Registry } from "@cosmjs/proto-signing";
 import { SigningStargateClient, defaultRegistryTypes } from "@cosmjs/stargate";
-import { advance, borrowerClient } from "./lib/story.mjs";
+import { advance } from "./lib/story.mjs";
+import { restClient } from "./lib/rest-client.mjs";
 import { ME_TYPES } from "./lib/me-msgs.mjs";
+import { TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx.js";
 
 const registry = new Registry([...defaultRegistryTypes, ...ME_TYPES]);
 
@@ -48,8 +50,6 @@ const deployment = () => {
 };
 const REST = () => (existsSync(resolve(ROOT, "deployments/testnet.json")) ? deployment().rest
   : JSON.parse(readFileSync(resolve(ROOT, "scripts/deploy/networks.json"), "utf8")).testnet.rest).replace(/\/$/, "");
-const RPC = () => (existsSync(resolve(ROOT, "deployments/testnet.json")) ? deployment().rpc
-  : JSON.parse(readFileSync(resolve(ROOT, "scripts/deploy/networks.json"), "utf8")).testnet.rpc);
 
 async function meId(address) {
   const r = await fetch(`${REST()}/metaearth/did/did?address=${address}`);
@@ -106,14 +106,22 @@ async function deposit() {
   const w = await DirectSecp256k1HdWallet.fromMnemonic(m, { prefix: "me" });
   const [a] = await w.getAccounts();
   const amount = Number(process.argv[3] ?? 1);
-  const sc = await SigningStargateClient.connectWithSigner(RPC(), w, { registry });
   const gas = 400_000;
   // "for contracts" kind: the only deposits contracts can see on the testnet (QUESTIONS.md P10). Term 30 days.
-  const r = await sc.signAndBroadcast(a.address, [{
+  // Signed here and sent over REST: the testnet RPC refuses POST (QUESTIONS.md P11).
+  const sc = await SigningStargateClient.offline(w, { registry });
+  const acc = (await (await fetch(`${REST()}/cosmos/auth/v1beta1/accounts/${a.address}`)).json()).account;
+  const baseAcc = acc.base_account ?? acc;
+  const signed = await sc.sign(a.address, [{
     typeUrl: "/metaearth.wstaking.MsgDoFixedDepositForSctPrompt",
     value: { account: a.address, principal: { denom: "umec", amount: String(Math.round(amount * 1e8)) }, term: 30 },
-  }], { amount: [{ denom: "umec", amount: String(gas / 10) }], gas: String(gas) });
+  }], { amount: [{ denom: "umec", amount: String(gas / 10) }], gas: String(gas) }, "",
+    { accountNumber: Number(baseAcc.account_number), sequence: Number(baseAcc.sequence), chainId: "mechain_400-1" });
+  const res = await (await fetch(`${REST()}/cosmos/tx/v1beta1/txs`, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ tx_bytes: Buffer.from(TxRaw.encode(signed).finish()).toString("base64"), mode: "BROADCAST_MODE_SYNC" }) })).json();
+  const r = { code: res.tx_response?.code, rawLog: res.tx_response?.raw_log, transactionHash: res.tx_response?.txhash };
   if (r.code !== 0) throw new Error(`deposit failed (code ${r.code}): ${r.rawLog}`);
+  await new Promise(ok => setTimeout(ok, 8000));
   const list = await (await fetch(`${REST()}/metaearth/wstaking/fixed_deposit_by_acct/${a.address}/ALL_STATE`)).json();
   const id = list.FixedDeposit?.at(-1)?.id ?? "";
   appendFileSync(FILE, `ADA_DEPOSIT_ID="${id}"\n`, { mode: 0o600 });
@@ -126,7 +134,10 @@ async function story() {
   for (const p of TESTNET_STORY) {
     const m = have[`${p.name}_MNEMONIC`];
     if (!m) { console.log(`${p.name.padEnd(6)} no wallet: run prepare`); continue; }
-    const w = await borrowerClient(dep.rpc, m);
+    // the testnet RPC refuses POST (QUESTIONS.md P11), so the story runs over REST
+    const wallet = await DirectSecp256k1HdWallet.fromMnemonic(m, { prefix: "me" });
+    const [{ address }] = await wallet.getAccounts();
+    const w = { client: restClient(dep.rest, dep.chain_id, wallet), address };
     const id = p.meId ? await meId(w.address) : null;
     const depositId = p.name === "ADA" && have.ADA_DEPOSIT_ID !== undefined && have.ADA_DEPOSIT_ID !== "" ? Number(have.ADA_DEPOSIT_ID) : null;
     try {
