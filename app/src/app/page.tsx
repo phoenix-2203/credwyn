@@ -1,61 +1,109 @@
 import Link from "next/link";
 import { formatMec } from "@credwyn/client";
 import cfg from "../../../config/credwyn.default.json";
+import { LimitDemo } from "@/components/LimitDemo";
+import { LiveProof } from "@/components/LiveProof";
 
-// Tier amounts come from the same config file the contracts are deployed with.
-const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 2));
+// Tier amounts and the fee come from the same config file the contracts are deployed with.
+const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 0));
+const fee = `${cfg.fee_bps / 100}%`;
+const days = (s: number) => `${s / 86_400} day${s === 86_400 ? "" : "s"}`;
 
-// Landing page (P6). Server component: no wallet needed to read it.
+const FAQ: [string, string][] = [
+  ["What is an ME ID?", "The verified identity ME Network gives each person, through the ME Pass app. Credwyn needs KYC level 2. Each ME ID has one main wallet address, and the Credwyn contracts look it up on chain every time you borrow."],
+  ["What does a loan cost?", `A ${fee} fee on the amount, paid with the repayment, plus the network's small transaction fee. There is no interest that grows over time. The fee goes to the lenders in the pool.`],
+  ["What if I repay late?", `Within the grace period (${days(cfg.grace_seconds)} on the main pool), a late repayment is stamped late and your tier stays where it is. After it, anyone can mark the loan defaulted.`],
+  ["What happens after a default?", "Your ME ID can't borrow, from any wallet, until you repay. Then the default is marked repaid on your passport and you start again at tier 0. The default stays on your record."],
+  ["Is my savings deposit collateral?", "No. A fixed deposit that stays locked past your due date raises your limit a little, as a sign of commitment. ME Hub lets you withdraw it early, so Credwyn never touches it; if you do, your passport says so."],
+  ["Who can see my passport?", "Anyone: it is public on ME Hub, keyed by your ME ID. It holds counts only (loans, on time, late, defaults, tier). No amounts, no name, no personal data."],
+  ["Is this real money?", "Not yet. Credwyn runs on ME's test networks with test MEC, for the HARBOR hackathon."],
+];
+
 export default function Home() {
   return (
-    <main className="screen landing">
-      <section className="hero" aria-labelledby="hero-title">
-        <h1 id="hero-title">Credit that follows your ME ID, not your wallet.</h1>
-        <p className="lede">
-          Credwyn lends small amounts of MEC. Each loan you repay on time raises your limit, and the record lives
-          on your ME ID, so it comes with you to every wallet and every ME app.
-        </p>
-        <div className="hero-book" aria-hidden="true">
-          <div className="hero-cover">
-            <span>Credit passport</span>
-            <b>Tier {tiers.length - 1}</b>
+    <main className="landing">
+      <section className="lhero" aria-labelledby="hero-title">
+        <div className="lhero-copy">
+          <h1 id="hero-title">Show them you&apos;re good for it.</h1>
+          <p className="lede">
+            Credwyn lends small amounts of MEC to anyone with a verified ME ID. Repay on time and your limit climbs from
+            {" "}{tiers[0]} to {tiers[tiers.length - 1]} MEC. Your record stays with your ME ID, so every ME app can see you kept your word.
+          </p>
+          <div className="cta-row">
+            <Link className="btn auto" href="/judge">Try it as a judge</Link>
+            <Link className="btn secondary auto" href="#how">See how your limit grows</Link>
           </div>
-          <ul className="stamps hero-stamps">
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-5deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[0]} MEC</span></li>
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "4deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[1]} MEC</span></li>
-            <li className="stamp stamp-ontime" style={{ ["--tilt" as string]: "-2deg" }}><span className="stamp-title">On time</span><span className="stamp-amount">{tiers[2]} MEC</span></li>
-          </ul>
         </div>
-        <div className="cta-row">
-          <Link className="btn" href="/judge">Try it as a judge</Link>
-          <Link className="btn secondary" href="/passport">Open the app</Link>
+        <div className="lhero-book on-indigo" aria-label="Example passport: Ada, tier 2">
+          <div className="pp-meta"><span>Example: Ada</span><span className="mono">ME ID 1000000000101</span></div>
+          <div className="lhero-tier">
+            <span className="lhero-label">Tier</span>
+            <span className="lhero-num" aria-hidden="true">2</span>
+            <span className="lhero-line"><b>{tiers[2]} MEC</b> today. {tiers[3]} MEC after one more on-time repayment.</span>
+          </div>
+          <ol className="ladder" aria-label="Tiers">
+            {tiers.map((t, i) => <li key={t} className={i === 2 ? "current" : i < 2 ? "reached" : ""}>{t} MEC</li>)}
+          </ol>
         </div>
       </section>
 
-      <section aria-labelledby="how-title" className="how">
-        <h2 id="how-title">How your limit grows</h2>
-        <ol className="steps">
-          <li><b>Start small.</b> Any ME ID with KYC level 2 can borrow up to {tiers[0]} MEC.</li>
-          <li><b>Repay on time.</b> Each on-time repayment moves you up a tier: {tiers.slice(1, -1).join(", ")}, then {tiers[tiers.length - 1]} MEC.</li>
-          <li><b>Use your savings.</b> A fixed deposit that stays locked past your due date raises your limit. It stays yours.</li>
+      <section id="how" className="lsec" aria-labelledby="how-title">
+        <div className="lsec-head">
+          <h2 id="how-title">Every repayment is stamped. Your limit follows the line.</h2>
+          <p className="lede">Try it with Ada. She has repaid three loans, two on time and one late.</p>
+        </div>
+        <LimitDemo />
+      </section>
+
+      <section className="lsec" aria-labelledby="steps-title">
+        <h2 id="steps-title">How it works</h2>
+        <ol className="lsteps">
+          <li><h3>Borrow {tiers[0]} MEC</h3><p>Connect a wallet with an ME ID at KYC level 2. Pick an amount and a time to repay, up to {days(cfg.max_duration_seconds)}. The MEC arrives in the same transaction.</p></li>
+          <li><h3>Repay on time</h3><p>Pay back the amount plus the {fee} fee before the due date. The pool writes an on-time stamp into your passport.</p></li>
+          <li><h3>Borrow more next time</h3><p>Each on-time stamp moves you up a tier: {tiers.slice(1).join(", ")} MEC. A late stamp keeps your tier. A default locks your ME ID until you repay.</p></li>
         </ol>
       </section>
 
-      <section aria-labelledby="why-title" className="panel">
-        <h2 id="why-title">Why a new wallet doesn't help a defaulter</h2>
-        <p>
-          The contracts look up the borrower's ME ID on chain. Each ME ID borrows from one address and holds one loan at a
-          time, and an unpaid default blocks it until it's repaid. A fresh wallet has no ME ID, so it can't borrow, and
-          another ME ID means another KYC.
-        </p>
+      <section className="lsec" aria-labelledby="who-title">
+        <h2 id="who-title">Who it&apos;s for</h2>
+        <div className="lwho">
+          <div><h3>Borrowers</h3><p>People with no credit history who want to build one. Start small, prove it, borrow more. The record moves with you to any wallet you link to your ME ID.</p><Link href="/borrow">Borrow</Link></div>
+          <div><h3>Lenders</h3><p>Put MEC in the pool and earn the fees. Limits start at {tiers[0]} MEC and grow only with on-time repayment, and a defaulter can&apos;t come back with a new wallet.</p><Link href="/lend">Lend</Link></div>
+          <div><h3>ME apps</h3><p>Read any ME ID&apos;s passport on chain with one query. Our demo community app gives tier 1+ members a Trusted member badge without seeing a single amount.</p><Link href="/passport">See a passport</Link></div>
+        </div>
       </section>
 
-      <section aria-labelledby="apps-title" className="panel">
-        <h2 id="apps-title">One record, every ME app</h2>
-        <p>
-          The passport is public and holds counts only: loans, on time, late, defaults and tier. Any ME app can read it.
-          In our demo, a community app gives tier 1+ members a Trusted member badge, without seeing a single amount.
-        </p>
+      <LiveProof />
+
+      <section className="lsec" aria-labelledby="cmp-title">
+        <h2 id="cmp-title">Why the record lives on your ME ID</h2>
+        <div className="table-wrap">
+          <table className="ledger cmp">
+            <thead><tr><th scope="col"></th><th scope="col">Credwyn</th><th scope="col">Collateral lending</th><th scope="col">A score tied to a wallet</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Borrow without locking up assets first</th><td>Yes</td><td>No: you post more than you borrow</td><td>Depends on the lender</td></tr>
+              <tr><th scope="row">Your good record follows you to a new wallet</th><td>Yes, it&apos;s on your ME ID</td><td>No record kept</td><td>No, it stays with the old wallet</td></tr>
+              <tr><th scope="row">A defaulter can start fresh with a new wallet</th><td>No: no ME ID, no loan</td><td>Not relevant: the collateral covers it</td><td>Yes</td></tr>
+              <tr><th scope="row">Other apps can check your record</th><td>Yes, one on-chain query</td><td>No</td><td>Sometimes</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="lsec" aria-labelledby="faq-title">
+        <h2 id="faq-title">Questions</h2>
+        <div className="faq">
+          {FAQ.map(([q, a]) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+        </div>
+      </section>
+
+      <section className="lclose on-indigo" aria-labelledby="close-title">
+        <h2 id="close-title">Start your passport with {tiers[0]} MEC.</h2>
+        <p>Judges: the guided demo walks through every rule in a few minutes, with ready-made wallets and a clock you can move.</p>
+        <div className="cta-row">
+          <Link className="btn palm auto" href="/judge">Try it as a judge</Link>
+          <Link className="btn secondary auto lclose-2" href="/borrow">Borrow</Link>
+        </div>
       </section>
     </main>
   );
