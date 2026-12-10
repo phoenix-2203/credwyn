@@ -11,7 +11,18 @@ export interface Entry {
   limitAfter: bigint | null;
   /** Tilt for the ink stamp, stable per loan. */
   tilt: number;
+  /** On-time loans only: whether it earned a tier step (v1.3.0, QUESTIONS.md P15). */
+  stepped: boolean | null;
+  /** The loan named a savings deposit; `boosted` when it also borrowed above the tier limit (issue #56, P14). */
+  deposit: "boosted" | "with" | null;
 }
+
+/** A tier step needs a loan of at least half its tier limit (TIER_CREDIT_MIN_BPS, interface v1.3.0)... */
+export const TIER_CREDIT_MIN_BPS = 5_000;
+export const tierLimitOf = (l: Loan, c: PoolConfig) => BigInt(c.tier_limits[Math.min(l.tier, c.tier_limits.length - 1)]);
+export const bigEnoughForStep = (l: Loan, c: PoolConfig) => BigInt(l.amount) * 10_000n >= tierLimitOf(l, c) * BigInt(TIER_CREDIT_MIN_BPS);
+/** ...held for at least min_duration_seconds: the earliest repay that can move the tier. */
+export const stepFrom = (l: Loan, c: PoolConfig) => l.opened_at + c.min_duration_seconds;
 
 const LABEL: Record<EntryKind, string> = { ontime: "On time", late: "Late", default: "Default", cleared: "Default repaid", open: "Open" };
 
@@ -29,11 +40,15 @@ export function ledger(loans: Loan[], config: PoolConfig): Entry[] {
   const lim = (t: number) => BigInt(config.tier_limits[Math.max(0, Math.min(t, top))]);
   return [...loans].sort((a, b) => a.loan_id - b.loan_id).map(loan => {
     const kind = entryKind(loan);
-    const limitAfter = kind === "ontime" ? lim(loan.tier + 1)
+    const stepped = kind === "ontime"
+      ? bigEnoughForStep(loan, config) && (loan.closed_at ?? 0) >= stepFrom(loan, config)
+      : null;
+    const deposit = loan.fixed_deposit_id == null ? null : BigInt(loan.amount) > tierLimitOf(loan, config) ? "boosted" : "with";
+    const limitAfter = kind === "ontime" ? lim(stepped ? loan.tier + 1 : loan.tier)
       : kind === "late" ? lim(loan.tier)
       : kind === "default" ? 0n
       : kind === "cleared" ? lim(0)
       : null;
-    return { loan, kind, label: LABEL[kind], limitAfter, tilt: ((loan.loan_id * 37) % 9) - 4 };
+    return { loan, kind, label: LABEL[kind], limitAfter, tilt: ((loan.loan_id * 37) % 9) - 4, stepped, deposit };
   });
 }

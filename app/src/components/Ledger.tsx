@@ -58,8 +58,15 @@ export function LedgerPage({ entries, tiers, kept, fresh, title = "Ledger", next
                     <td className="date">{day(e.loan.closed_at ?? e.loan.due_at)}</td>
                     <td className="amt">
                       {formatMec(e.loan.amount, 2)} MEC
-                      {k === true && <span className="note">Savings deposit kept</span>}
-                      {k === false && <span className="note withdrawn">Savings deposit withdrawn early</span>}
+                      {e.deposit && (
+                        <span className={`note${k === false ? " withdrawn" : ""}`}>
+                          {e.deposit === "boosted" ? "Boosted by a savings deposit" : "With a savings deposit"}
+                          {k === true ? ", kept" : k === false ? ", withdrawn early" : ""}
+                        </span>
+                      )}
+                      {!e.deposit && k === true && <span className="note">Savings deposit kept</span>}
+                      {!e.deposit && k === false && <span className="note withdrawn">Savings deposit withdrawn early</span>}
+                      {e.stepped === false && <span className="note">Too small or too short to move the tier</span>}
                       {e.kind === "open" && <span className="note">Due {day(e.loan.due_at)}</span>}
                     </td>
                     <td className="mark"><Stamp kind={e.kind} label={e.label} tilt={e.tilt} fresh={fresh?.has(key)} /></td>

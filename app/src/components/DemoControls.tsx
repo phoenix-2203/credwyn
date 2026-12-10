@@ -28,7 +28,7 @@ export function DemoControls() {
           </div>
           {address && deposits && deposits.length > 0 && (
             <>
-              <p className="muted">Take a savings deposit out early. A loan it boosted still gets repaid, but its stamp says the deposit was withdrawn.</p>
+              <p className="muted">Take a savings deposit out early. A loan that named it still gets repaid, but its stamp says the deposit was withdrawn.</p>
               <div className="demo-row">
                 {deposits.map(d => (
                   <button key={d.id} className="btn secondary" onClick={() => mock.withdrawFixedDeposit(address, d.id)}>
