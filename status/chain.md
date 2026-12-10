@@ -40,6 +40,10 @@ _Last updated: 2026-12-10_
   steps as expected; CHAIN checked all 16 txs on chain** (`deployments/runs/testnet-judge-20261210T145147Z.md`).
   `deployments/devnet.json` committed (Abayomi's redeploy; checksums match our build). P14 raised (loan `boost` field). Testnet main pool funded with 2 MEC (tx AD18B793…).
 
+- Security pass (branch `chain/C10-security-pass`, interface v1.3.0): dust-loan tier climb fixed, no demotion by a
+  pool with fewer tiers, Passport accepts one tier step at most. 30 pool + 11 Passport tests; full C9 run on a fresh
+  local devnet passed. Recovery capture documented (P16). Needs Abayomi's approval, then testnet + devnet redeploy.
+
 ## Next
 - Testnet: one loan above the base limit with the boost (needs more than 4 MEC of judge-pool liquidity).
 - P14 = A: no contract change (PRODUCT adjusts the "boosted" wording).
