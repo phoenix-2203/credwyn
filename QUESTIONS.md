@@ -23,7 +23,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P17 · v1.3.0 needs the devnet redeployed by PRODUCT and the testnet run records redone
 - Raised: 2026-12-10 · investorquab (security pass, PR #57) · BOTH
-- Status: open (waiting for Abayomi)
+- Status: resolved
 - Context: the security fixes (P15) change the contracts, and deployed contracts aren't upgraded in place, so every
   network needs new contracts. CHAIN redeployed the **public testnet** on 2026-12-10 from `chain/C10-security-pass`
   (codes 105–107, interface 1.3.0, checksums match `scripts/deploy/build.sh`). The main and judge pools hold 2 MEC each,
@@ -49,9 +49,12 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
      you disagree with as a new question.
   6. **Also open for PRODUCT:** issue #56 (call a loan "boosted" only above the base limit, P14 = A), and the P16
      follow-up (Lend view: "repaid defaults are shared by the lenders at the time of repayment").
-- Answer:
-- Follow-up: CHAIN commits the devnet file and the new run records when posted. Tick the steps here (or on #57) as
-  they're done.
+- Answer: all six done by PRODUCT on 2026-12-10 (Abayomi): 1) devnet redeployed with v1.3.0, checksums equal to the
+  testnet's code 105–107, file posted on #57; 2) run records redone on the testnet judge set with the P13 wallets, all
+  steps as expected (`testnet-judge-20261210T215011Z`, posted on #57); 3) old v1.2.0 testnet: Efe's open loan repaid,
+  Funmi's old deposits withdrawn; 4) mock, app, sim and story on the v1.3.0 rule (#58); 5) #57 reviewed, no
+  disagreement (notes on #57; badge display fixed in #58); 6) #56 and the P16 Lend note done (#58).
+- Follow-up: CHAIN commits the devnet file and the new run records when posted.
 
 ### P16 · A defaulter (or a friend with capital) can buy back most of a default's recovery
 - Raised: 2026-12-10 · investorquab (security pass) · BOTH
