@@ -2,15 +2,19 @@
   "name": "@credwyn/deploy",
   "version": "0.1.0",
   "private": true,
-  "description": "Uploads and instantiates the Credwyn contracts and writes deployments/<network>.json (C7)",
+  "description": "Deploys the Credwyn contracts (C7) and records demo runs on chain (C9)",
   "type": "module",
   "scripts": {
-    "deploy": "node deploy.mjs"
+    "deploy": "node deploy.mjs",
+    "run-records": "node run-records.mjs"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "@cosmjs/cosmwasm-stargate": "^0.32.4",
     "@cosmjs/proto-signing": "^0.32.4",
-    "@cosmjs/stargate": "^0.32.4"
+    "@cosmjs/stargate": "^0.32.4",
+    "cosmjs-types": "^0.9.0"
   }
 }
