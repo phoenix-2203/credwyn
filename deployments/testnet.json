@@ -4,30 +4,30 @@
   "rpc": "https://beta-hub-26657.explorer-testnet.me",
   "rest": "https://beta-hub-1317.explorer-testnet.me",
   "explorer": "https://www.explorer-testnet.me",
-  "interface_version": "1.2.0",
+  "interface_version": "1.3.0",
   "passport": {
-    "code_id": 101,
-    "address": "me1z53w2gvlw82x2fqzxqstc4e8x8zdqkhrz8rv597zajpryj783cxq4rfekf"
+    "code_id": 105,
+    "address": "me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya"
   },
   "pool": {
-    "code_id": 102,
-    "address": "me1ee0lrwuxm8cvm4nk7v4tam3kaqru5sfh9vgl59fhnachv6zt6htsxck0dl"
+    "code_id": 106,
+    "address": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn"
   },
   "partner_demo": {
-    "code_id": 103,
-    "address": "me1pkzzlx3qwsawcmszp08ep3x9pfgtt99wv2ryxvltcxnyak93e7jsjcq56k"
+    "code_id": 107,
+    "address": "me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh"
   },
   "judge_pool": {
-    "code_id": 102,
-    "address": "me178y9634dnhlplues7vp69ftauzzfw4jfu74xxnx48gjy8q94gudqe7pq7x"
+    "code_id": 106,
+    "address": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
   },
   "judge_passport": {
-    "code_id": 101,
-    "address": "me1njeekrlc6dcavuvq63y37lv8lgnphpt3jlzt8sz7lvmpwecudyuqz646md"
+    "code_id": 105,
+    "address": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7"
   },
   "judge_partner_demo": {
-    "code_id": 103,
-    "address": "me1da49s7asexwuesmnu0pcprw0vpzdt4985wafxkczrylxdthkyv3quqml3l"
+    "code_id": 107,
+    "address": "me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t"
   },
-  "deployed_at": 1796907722
+  "deployed_at": 1796938258
 }
