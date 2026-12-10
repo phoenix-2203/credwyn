@@ -126,10 +126,10 @@ function seedState(now: number): MockState {
       [efe]: passport(efe, { loans_taken: 2, repaid_on_time: 1, defaults: 1, open_default: true, tier: 1, updated_at: now - 9 * DAY }),
     },
     loans: {
-      [ada]: [past(1, ada, a.ada, 2, 0, 80, 14, -2), past(3, ada, a.ada, 5, 1, 50, 14, 0), past(5, ada, a.ada, 5, 2, 25, 14, 3)],
-      [efe]: [past(2, efe, a.efe, 2, 0, 60, 14, -1), past(7, efe, a.efe, 5, 1, 30, 14, null)],
+      [ada]: [past(1, ada, a.ada, 2, 0, 80, 14, -2), past(3, ada, a.ada, 4, 1, 50, 14, 0), past(5, ada, a.ada, 7, 2, 25, 14, 3)],
+      [efe]: [past(2, efe, a.efe, 2, 0, 60, 14, -1), past(7, efe, a.efe, 4, 1, 30, 14, null)],
     },
-    pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(5), feesEarned: mec(0.28), loansMade: 7 },
+    pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(4), feesEarned: mec(0.3), loansMade: 7 },
     shares: { [a.funmi]: mec(500) },
     unlocked: {},
     depositKept: {},
