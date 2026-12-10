@@ -8,6 +8,7 @@ import { connectComet, type CometClient } from "@cosmjs/tendermint-rpc";
 import { BaseAccount } from "cosmjs-types/cosmos/auth/v1beta1/auth";
 import { BinaryReader } from "cosmjs-types/binary";
 import type { Any } from "cosmjs-types/google/protobuf/any";
+import { RestChain, type TxEvent } from "./rest";
 import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
 import {
   errorCodeFrom, type Did, type FixedDeposit, type LenderResponse, type LimitResponse, type Loan, type LoansResponse,
@@ -35,6 +36,8 @@ export interface RealClientOptions {
   judge?: boolean;
   /** Gas price in umec. The chain wants at least 10 000 umec per tx (QUESTIONS.md P07). */
   gasPriceUmec?: number;
+  /** "auto" (default): RPC, and REST if the RPC refuses CosmJS (the public testnet does, QUESTIONS.md P11). */
+  transport?: "auto" | "rpc" | "rest";
 }
 
 const MIN_FEE_UMEC = 10_000;
@@ -91,6 +94,8 @@ export class RealClient implements CredwynClient {
   private readonly gasPrice: GasPrice;
   private query!: CosmWasmClient;
   private signing: MeSigningClient | null = null;
+  /** Set when talking to the chain over REST instead of RPC. */
+  private restChain: RestChain | null = null;
   private signerAddresses: string[] = [];
 
   private constructor(dep: Deployment, opts: RealClientOptions) {
@@ -104,19 +109,35 @@ export class RealClient implements CredwynClient {
 
   static async connect(dep: Deployment, opts: RealClientOptions = {}): Promise<RealClient> {
     const c = new RealClient(dep, opts);
-    c.query = await CosmWasmClient.connect(dep.rpc);
+    const t = opts.transport ?? "auto";
+    if (t !== "rest") {
+      try {
+        c.query = await CosmWasmClient.connect(dep.rpc);
+        return c;
+      } catch (e) {
+        if (t === "rpc") throw e;
+      }
+    }
+    c.restChain = new RestChain(dep.rest, dep.chain_id);
     return c;
   }
 
   /** Attach a wallet. Until then, reads work and transactions throw. */
+  /** "rpc" or "rest": how this client reaches the chain. */
+  get transport(): "rpc" | "rest" { return this.restChain ? "rest" : "rpc"; }
+
   async connectSigner(signer: OfflineSigner): Promise<string[]> {
+    if (this.restChain) {
+      this.signerAddresses = await this.restChain.connectSigner(signer);
+      return this.signerAddresses;
+    }
     const comet = await connectComet(this.deployment.rpc);
     this.signing = await MeSigningClient.withSigner(comet, signer, { gasPrice: this.gasPrice });
     this.signerAddresses = (await signer.getAccounts()).map(a => a.address);
     return this.signerAddresses;
   }
 
-  disconnectSigner() { this.signing?.disconnect(); this.signing = null; this.signerAddresses = []; }
+  disconnectSigner() { this.signing?.disconnect(); this.signing = null; this.restChain?.disconnectSigner(); this.signerAddresses = []; }
 
   explorerTx(hash: string): string | null {
     return this.deployment.explorer ? `${this.deployment.explorer.replace(/\/$/, "")}/tx/${hash}` : null;
@@ -128,11 +149,23 @@ export class RealClient implements CredwynClient {
     return { status: res.status, body: (await res.json()) as T };
   }
   private async smart<T>(contract: string, msg: unknown): Promise<T> {
-    try { return (await this.query.queryContractSmart(contract, msg)) as T; } catch (e) { rethrow(e); }
+    try {
+      return this.restChain ? await this.restChain.smart<T>(contract, msg) : (await this.query.queryContractSmart(contract, msg)) as T;
+    } catch (e) { rethrow(e); }
   }
   private async exec(sender: string, contract: string, msg: unknown, funds: { denom: string; amount: string }[] = []): Promise<TxResult> {
-    if (!this.signing) throw new Error("Connect a wallet first.");
+    if (!this.signing && !this.restChain) throw new Error("Connect a wallet first.");
     if (!this.signerAddresses.includes(sender)) throw new Error("That wallet isn't the one connected.");
+    if (this.restChain) {
+      try {
+        const m = [{ typeUrl: "/cosmwasm.wasm.v1.MsgExecuteContract", value: { sender, contract, msg: new TextEncoder().encode(JSON.stringify(msg)), funds } }];
+        const gas = Math.ceil((await this.restChain.simulate(sender, m)) * 1.4);
+        const amount = Math.max(MIN_FEE_UMEC, Math.ceil(gas * this.gasPrice.amount.toFloatApproximation()));
+        const r = await this.restChain.signAndBroadcast(sender, m, { amount: [{ denom: "umec", amount: String(amount) }], gas: String(gas) });
+        return { txHash: r.transactionHash, height: r.height };
+      } catch (e) { rethrow(e); }
+    }
+    if (!this.signing) throw new Error("Connect a wallet first.");
     try {
       const gas = Math.ceil((await this.signing.simulate(sender, [{
         typeUrl: "/cosmwasm.wasm.v1.MsgExecuteContract",
@@ -146,6 +179,7 @@ export class RealClient implements CredwynClient {
 
   // ---------- ME Hub ----------
   async now(): Promise<number> {
+    if (this.restChain) return this.restChain.now();
     const b = await this.query.getBlock();
     return rfc3339ToSeconds(b.header.time);
   }
@@ -159,6 +193,7 @@ export class RealClient implements CredwynClient {
   }
 
   async balance(address: string): Promise<Uint128> {
+    if (this.restChain) return this.restChain.balance(address);
     return (await this.query.getBalance(address, "umec")).amount;
   }
 
@@ -185,11 +220,18 @@ export class RealClient implements CredwynClient {
   }
   lender(address: string) { return this.smart<LenderResponse>(this.poolAddr, { lender: { address } }); }
 
+  /** Events of each tx that matches every `key='value'` condition, over RPC or REST. */
+  private async events(conds: [string, string][]): Promise<TxEvent[][]> {
+    if (this.restChain) return this.restChain.searchEvents(conds);
+    const txs = await this.query.searchTx(conds.map(([k, v]) => `${k}='${v}'`).join(" AND "));
+    return txs.map(t => t.events.map(e => ({ type: e.type, attributes: e.attributes.map(a => ({ key: a.key, value: a.value })) })));
+  }
+
   /** Built from borrow events: every ME ID that ever borrowed here, then its current loan. */
   async overdueLoans(): Promise<Loan[]> {
-    const txs = await this.query.searchTx(`wasm._contract_address='${this.poolAddr}' AND wasm.action='borrow'`);
+    const txs = await this.events([["wasm._contract_address", this.poolAddr], ["wasm.action", "borrow"]]);
     const dids = new Set<string>();
-    for (const tx of txs) for (const ev of tx.events) {
+    for (const tx of txs) for (const ev of tx) {
       if (!ev.type.startsWith("wasm")) continue;
       const addr = ev.attributes.find(a => a.key === "_contract_address")?.value;
       const did = ev.attributes.find(a => a.key === "did")?.value;
@@ -201,9 +243,9 @@ export class RealClient implements CredwynClient {
   }
 
   async depositKept(did: Did): Promise<Record<number, boolean>> {
-    const txs = await this.query.searchTx(`wasm._contract_address='${this.poolAddr}' AND wasm.action='repay' AND wasm.did='${did}'`);
+    const txs = await this.events([["wasm._contract_address", this.poolAddr], ["wasm.action", "repay"], ["wasm.did", did]]);
     const out: Record<number, boolean> = {};
-    for (const tx of txs) for (const ev of tx.events) {
+    for (const tx of txs) for (const ev of tx) {
       if (!ev.type.startsWith("wasm")) continue;
       const get = (k: string) => ev.attributes.find(a => a.key === k)?.value;
       if (get("_contract_address") !== this.poolAddr || get("action") !== "repay" || get("did") !== did) continue;
