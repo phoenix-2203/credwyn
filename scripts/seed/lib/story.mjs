@@ -2,7 +2,7 @@
 // each person has a goal, and each run does the next step that's possible now (some need time to pass:
 // a late repayment needs the 1-hour loan to pass its due time; a default needs due + 1-day grace).
 //
-//   Ada    on time twice, with a savings deposit as the boost        → tier 2
+//   Ada    on time twice (each loan held the pool's minimum time), the second with a savings deposit → tier 2
 //   Bayo   new borrower, ME ID, no loans yet                          → tier 0
 //   Chika  repays after the due time (late)                            → late stamp, tier stays
 //   Efe    never repays; marked defaulted after the grace period      → locked
@@ -54,21 +54,30 @@ export async function advance(person, w, pool, passport, did) {
     return `deposited ${person.lend} MEC`;
   }
   if (person.onTime) {
-    if (p.repaid_on_time >= person.onTime) return `done: tier ${p.tier}, ${p.repaid_on_time} on time`;
+    // v1.3.0 (QUESTIONS.md P15): a tier step needs a loan of at least half the tier limit, held at least
+    // min_duration_seconds, so the loan is borrowed on one run and repaid on a later one.
+    if (p.tier >= person.onTime) return `done: tier ${p.tier}, ${p.repaid_on_time} on time`;
+    const cfg = await q(c, pool, { config: {} });
     if (open) {
+      const from = open.opened_at + cfg.min_duration_seconds;
+      if (now < from) return `waiting: repay after ${hhmm(from)} to move up a tier (loan ${open.loan_id})`;
       await exec(c, address, pool, { repay: {} }, [{ denom: "umec", amount: String(BigInt(open.amount) + BigInt(open.fee)) }]);
-      return `repaid on time (loan ${open.loan_id})`;
+      const after = await q(c, passport, { passport: { did } });
+      return `repaid on time (loan ${open.loan_id}): tier ${p.tier} → ${after.tier}`;
     }
     // the savings boost starts at tier 1 (interface v1.2.0, QUESTIONS.md Q10)
-    const boosted = person.depositId != null && p.tier >= 1;
-    const deposits = boosted ? { fixed_deposit_id: person.depositId } : {};
-    const lim = await q(c, pool, { limit: { address, duration_seconds: HOUR, ...deposits } });
+    const withDeposit = person.depositId != null && p.tier >= 1;
+    const deposits = withDeposit ? { fixed_deposit_id: person.depositId } : {};
+    const term = cfg.min_duration_seconds + HOUR; // long enough to hold, short enough to repay on time
+    const lim = await q(c, pool, { limit: { address, duration_seconds: term, ...deposits } });
     const cap = BigInt(Math.round((person.maxBorrow ?? 3) * 1e8));
-    const amount = BigInt(lim.total_limit) < cap ? lim.total_limit : cap.toString();
-    await exec(c, address, pool, { borrow: { amount, duration_seconds: HOUR, ...deposits } });
-    const l = await q(c, pool, { loan: { did } });
-    await exec(c, address, pool, { repay: {} }, [{ denom: "umec", amount: String(BigInt(l.amount) + BigInt(l.fee)) }]);
-    return `borrowed ${Number(amount) / 1e8} MEC${boosted ? " with savings boost" : ""} and repaid on time`;
+    const half = BigInt(lim.base_limit) / 2n;
+    let amount = BigInt(lim.total_limit) < cap ? BigInt(lim.total_limit) : cap;
+    if (amount < half && half <= BigInt(lim.total_limit)) amount = half;
+    await exec(c, address, pool, { borrow: { amount: amount.toString(), duration_seconds: term, ...deposits } });
+    // "boosted" only when it borrowed above the tier limit (issue #56, P14)
+    const how = !withDeposit ? "" : amount > BigInt(lim.base_limit) ? ", boosted by a savings deposit" : ", with a savings deposit";
+    return `borrowed ${Number(amount) / 1e8} MEC${how}; repay after ${hhmm(now + cfg.min_duration_seconds)}`;
   }
   if (person.late) {
     if (p.repaid_late >= person.late) return `done: ${p.repaid_late} late, tier ${p.tier}`;
