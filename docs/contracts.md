@@ -169,3 +169,27 @@ own KYC issuer (`MED_EXEC`, default `docker exec medev`), so it only works on a 
 the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_MNEMONIC_TESTNET`,
 `RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
+
+## Deployments (interface 1.3.0)
+Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`). Both networks run the same wasm:
+
+| Code | sha256 (`scripts/deploy/build.sh`, Rust 1.81) | Testnet code | Devnet code |
+|---|---|---|---|
+| credwyn-passport | `3c3883745c458f46c0ac11d089e67920403cb98e259778d9e46830ec710f617c` | 105 | 7 |
+| credwyn-pool | `7b4e1934b99f67245ad00b4d5ebf42613f98004e4bfcb70af8062f64569d81b3` | 106 | 8 |
+| credwyn-partner-demo | `ef2e1034851f2fa13295dfb886b331be4366b2e2d095413fbca05d4d0b55558d` | 107 | 9 |
+
+Public testnet (`mechain_400-1`, me-hub v2.0.20):
+
+| Contract | Address |
+|---|---|
+| Passport | `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya` |
+| Pool | `me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn` |
+| Partner demo | `me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh` |
+| Judge Passport | `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7` |
+| Judge pool (60–600 s loans, 120 s grace) | `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v` |
+| Judge partner demo | `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t` |
+
+Evidence: `deployments/runs/testnet-judge-20261210T215011Z.md`. Every story played on the testnet, with each
+transaction hash checked on chain. The v1.2.0 testnet contracts (codes 101–103) are retired and their pools paused;
+their 2026-12-10 run record stays for history.

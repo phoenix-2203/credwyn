@@ -4,30 +4,30 @@
   "rpc": "https://rpc.credwyn.104-251-218-80.sslip.io",
   "rest": "https://api.credwyn.104-251-218-80.sslip.io",
   "explorer": null,
-  "interface_version": "1.2.0",
+  "interface_version": "1.3.0",
   "passport": {
-    "code_id": 4,
-    "address": "me1xt4ahzz2x8hpkc0tk6ekte9x6crw4w6u0r67cyt3kz9syh24pd7sr2rmut"
+    "code_id": 7,
+    "address": "me18csycs4vm6varkp00apuqlsm7v4twg8jsljk8wfdd7cghr7g4rtsyzmlqv"
   },
   "pool": {
-    "code_id": 5,
-    "address": "me1j08452mqwadp8xu25kn9rleyl2gufgfjnv0sn8dvynynakkjukcqc5ptle"
+    "code_id": 8,
+    "address": "me1335rlmhujm0gj5e9gh7at9jpqvqckz0mpe4v284ar4lw5mlkryzsg4s9a9"
   },
   "partner_demo": {
-    "code_id": 6,
-    "address": "me1fyr2mptjswz4w6xmgnpgm93x0q4s4wdl6srv3rtz3utc4f6fmxeq3ht2uu"
+    "code_id": 9,
+    "address": "me1euqmngymytlt8j707spv9hn6ajzy92ndfjk47pnlu9uzmfuyplhsla4e8t"
   },
   "judge_pool": {
-    "code_id": 5,
-    "address": "me18a2u6az6dzw528rptepfg6n49ak6hdzkf8ewf0n5r0nwju7gtdgqp3rmvr"
+    "code_id": 8,
+    "address": "me10sfpr8ykh9xn93u8xec4ed3990nmvh86e0vaegkauqhlkxspysyq43h0t3"
   },
   "judge_passport": {
-    "code_id": 4,
-    "address": "me1ery8l6jquynn9a4cz2pff6khg8c68f7urt33l5n9dng2cwzz4c4q6aml34"
+    "code_id": 7,
+    "address": "me14ph4e660eyqz0j36zlkaey4zgzexm5twkmjlqaequxr2cjm9eprq6szuua"
   },
   "judge_partner_demo": {
-    "code_id": 6,
-    "address": "me132xmxm33vwjlur2pszl4hu9r32lqmqagvunnuc5hq4htps7rr3kq62ypwr"
+    "code_id": 9,
+    "address": "me1x3960tw9cml6xsqtvzt4gmw3scauaxdd83rhs9dmlpjfjf9z9s7qf0lgel"
   },
-  "deployed_at": 1796914015
+  "deployed_at": 1796938957
 }
