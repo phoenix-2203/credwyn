@@ -6,6 +6,7 @@ import { day, dayTime, durationLabel, mec, relative } from "@/lib/format";
 import { messageFor } from "@/lib/messages";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { feeReserve } from "@/lib/fees";
+import { bigEnoughForStep, stepFrom, tierLimitOf, TIER_CREDIT_MIN_BPS } from "@/lib/ledger";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
 /** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
@@ -80,6 +81,13 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
       </dl>
       {otherWallet && <Notice>Opened from another wallet with the same ME ID. You can repay it from this one.</Notice>}
       {loan.status === "open" && <Notice>One loan per ME ID: you can't open another until this one is repaid, from this wallet or any other.</Notice>}
+      {loan.status === "open" && !late && loan.tier < config.tier_limits.length - 1 && (
+        !bigEnoughForStep(loan, config)
+          ? <Notice title="This loan won't move your tier">It's under half your tier limit ({mec(bps(tierLimitOf(loan, config), TIER_CREDIT_MIN_BPS), 2)}), so repaying counts as on time but your tier stays.</Notice>
+          : now < stepFrom(loan, config)
+            ? <Notice title={`Repay ${relative(stepFrom(loan, config), now)} to move up a tier`}>A loan has to be held at least {durationLabel(config.min_duration_seconds)} to count. Repaying sooner is still on time, but your tier stays.</Notice>
+            : <Notice tone="good" title="Repay now to move up a tier">Repaid on time, this loan takes you to tier {loan.tier + 1}.</Notice>
+      )}
       {late && !defaultable && <Notice tone="warn" title="Repay before the grace period ends">A late repayment keeps your tier. After {dayTime(loan.default_at)} it becomes a default.</Notice>}
       {short && (
         <Notice tone="warn">
@@ -170,7 +178,10 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
           <span>MEC</span>
         </div>
         <span id="amount-hint" className="hint" role={parsed.error || over ? "alert" : undefined}>
-          {parsed.error ?? (over ? `That's more than your limit of ${mec(limit.total_limit, 2)}.` : "")}
+          {parsed.error ?? (over ? `That's more than your limit of ${mec(limit.total_limit, 2)}.`
+            : parsed.umec && BigInt(parsed.umec) > 0n && limit.tier < config.tier_limits.length - 1
+              && BigInt(parsed.umec) * 10_000n < BigInt(limit.base_limit) * BigInt(TIER_CREDIT_MIN_BPS)
+              ? `Loans under ${mec(bps(limit.base_limit, TIER_CREDIT_MIN_BPS), 2)} don't move your tier.` : "")}
         </span>
       </div>
 
