@@ -27,7 +27,7 @@ const FAUCET = "https://www.mec.me/en-US/faucet";
 // Same people as the devnet story, sized for the faucet. Dami (KYC level 1) is left out: on the testnet we can't
 // choose a KYC level. `need` is the MEC each wallet should hold before the story runs.
 export const TESTNET_STORY = [
-  { name: "FUNMI", role: "lender", lend: 5, need: 5.2, meId: true },
+  { name: "FUNMI", role: "lender", lend: 5, need: 5.2, meId: null }, // lending needs no ME ID
   { name: "ADA", role: "on time", onTime: 2, maxBorrow: 2, need: 2.5, meId: true },
   { name: "BAYO", role: "new", need: 0.2, meId: true },
   { name: "CHIKA", role: "late", late: 1, need: 0.3, meId: true },
@@ -75,7 +75,7 @@ async function prepare() {
   if (lines.length) appendFileSync(FILE, lines.join("\n") + "\n", { mode: 0o600 });
   console.log(`Wallets in .env.testnet-seed (git-ignored). On ${FAUCET}, for each address:\n`);
   for (const p of TESTNET_STORY) {
-    const what = [`claim MEC (needs ${p.need} MEC)`, p.meId ? "get a testnet ME ID, KYC level 2" : "no ME ID: this wallet must stay without one"];
+    const what = [`claim MEC (needs ${p.need} MEC)`, p.meId === null ? "no ME ID needed" : p.meId ? "get a testnet ME ID, KYC level 2 (one real person each)" : "no ME ID: this wallet must stay without one"];
     console.log(`${p.name.padEnd(6)} ${have[`${p.name}_ADDRESS`]}\n       ${what.join("; ")}`);
   }
   console.log("\nThen run: node scripts/seed/testnet.mjs status");
@@ -92,7 +92,7 @@ async function status() {
     if (bal < p.need) todo.push(`needs ${(p.need - bal).toFixed(2)} more MEC`);
     if (p.meId && !id) todo.push("needs an ME ID");
     if (p.meId && id && id.kycLevel !== "KYC_LEVEL_TWO") todo.push(`KYC is ${id.kycLevel}, needs KYC_LEVEL_TWO`);
-    if (!p.meId && id) todo.push("has an ME ID but must not (pick another wallet for this role)");
+    if (p.meId === false && id) todo.push("has an ME ID but must not (pick another wallet for this role)");
     if (todo.length) ready = false;
     console.log(`${p.name.padEnd(6)} ${bal.toFixed(2).padStart(6)} MEC  ${id ? `ME ID ${id.did} ${id.kycLevel}` : "no ME ID"}  ${todo.length ? "→ " + todo.join(", ") : "ready"}`);
   }
