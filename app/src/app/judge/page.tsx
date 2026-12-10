@@ -26,7 +26,7 @@ const ensureAdaLoan = async (m: MockClient, id: (k: string) => DemoIdentity) => 
 const STEPS: Step[] = [
   { title: "A good record", what: "Ada has repaid three loans, two on time.", look: "Her tier, the ladder, and a stamp for every loan.", wallet: "ada", go: "/passport" },
   { title: "Borrow with savings", what: "Ada's 40 MEC fixed deposit raises her limit while it stays locked.", look: "Pick the deposit and watch the limit change. Try the 8 MEC one with a 30-day loan.", wallet: "ada", go: "/borrow" },
-  { title: "One loan per ME ID", what: "Ada borrows 2 MEC. Her ME ID now has a loan open.", look: "She can't open a second one, in this pool or any other Credwyn pool, until she repays.", wallet: "ada", go: "/borrow", setup: ensureAdaLoan },
+  { title: "One loan per ME ID", what: "Ada borrows 2 MEC. Her ME ID now has a loan open.", look: "She can't open a second one until she repays, from this wallet or any other.", wallet: "ada", go: "/borrow", setup: ensureAdaLoan },
   { title: "A new wallet doesn't help", what: "Efe defaulted last month, so she makes a fresh wallet to borrow again.", look: "The new wallet has no ME ID, so it's refused. Another ME ID would need another KYC.", wallet: "efe2", go: "/borrow" },
   {
     title: "Miss the deadline", what: "Time moves past Ada's due date and the one-day grace period.", look: "Anyone can now mark the loan as defaulted. Do it, then open Passport.", wallet: "ada", go: "/borrow",
