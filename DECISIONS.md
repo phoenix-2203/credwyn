@@ -1,5 +1,8 @@
 # Decisions (newest first)
 
+- 2026-12-10 · Abayomi · **Spike P03 (sim): the savings boost is free to game.** Withdrawable deposits cost a fraudster
+  only forgone interest, so they can max the boost before a strike. Simulated (illustrative): tiers + boost beats tiers
+  alone only while almost no fraudster games it. Led to Q10 (boost from tier 1, half cap). Internal numbers.
 - 2026-12-10 · investorquab · **Savings boost from tier 1, capped at half the base limit (QUESTIONS.md Q10).** A withdrawable
   deposit costs a fraudster little, so a fresh ME ID can't use the boost (`BoostLocked`) and it adds at most half the tier
   limit. Interface v1.2.0 (additive).

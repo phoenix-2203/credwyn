@@ -200,15 +200,30 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
 - Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
 
+## Answered / resolved
+
+### Q10 · The savings boost costs a fraudster nothing, and in the sim it raises losses once they use it
+- Raised: 2026-12-10 · Abayomi (P03 sim) · BOTH (contract/config change is CHAIN's)
+- Status: answered
+- Context: P03 (`sim/results/results.md`, last table). A fixed deposit can be withdrawn early, so opening one costs only
+  the interest given up. A fraudster can open one just big enough to max the boost (capped at the tier limit), strike,
+  and take it back. **Simulated, illustrative assumptions, internal only:** with no fraudster gaming it, tiers + boost
+  loses 1.96% vs 2.08% for tiers alone; with 25% gaming it, 2.23%; with all of them, 3.03%, above the 2% fee.
+  Capping the boost at half the tier limit: 1.99% / 2.12% / 2.53%.
+- Options: A) keep as is. B) cap the boost at half the tier limit. C) count only deposits opened a set time before the
+  borrow. D) boost only from tier 1 up. E) drop the boost.
+- Answer: **B + D**: the boost starts at tier 1 (a tier-0 borrower naming a deposit gets `BoostLocked`) and adds at most
+  half the tier limit. investorquab, 2026-12-10; interface v1.2.0 (PR #48).
+- Follow-up: PRODUCT updates mock, app and sim to the new rule.
+
 ### P03 · Simulation assumes fixed deposits stay locked
 - Raised: 2026-12-07 · investorquab · PRODUCT
-- Status: open
-- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumes the deposit stays locked past each
-  due date.
-- Answer:
-- Follow-up: a sensitivity run where some boosted borrowers withdraw early.
-
-## Answered / resolved
+- Status: resolved
+- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumed the deposit stays locked.
+- Answer: in the sim the boost never covered losses, so a withdrawal alone changes nothing; the real risk is that a
+  refundable deposit is free for fraudsters to game. Added `fraud_games_boost` and `boost_cap` and a sensitivity table.
+  Led to Q10. Abayomi, 2026-12-10.
+- Follow-up: none.
 
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
 - Raised: 2026-12-07 · investorquab · BOTH
