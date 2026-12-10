@@ -58,6 +58,7 @@ test("boost starts at tier 1 and adds at most half the tier limit (interface v1.
   await rejects(c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY, fixed_deposit_id: 11 }), "BoostLocked");
   // one on-time repayment later (tier 1, 4 MEC): 40 MEC x 25% = 10, capped at half of 4
   await c.borrow(ada, { amount: parseMec("1"), duration_seconds: DAY });
+  c.advanceTime(3600); // held min_duration_seconds (v1.3.0)
   await c.repay(ada);
   const l1 = await c.limit(ada, { fixed_deposit_id: 11 });
   assert.equal(formatMec(l1.boost), "2");
@@ -104,6 +105,7 @@ test("on-time repay moves up a tier; late repay keeps the tier", async () => {
   const c = mk();
   const bayo = addr("bayo");
   await c.borrow(bayo, { amount: parseMec("2"), duration_seconds: 7 * DAY });
+  c.advanceTime(3600); // held min_duration_seconds (v1.3.0)
   await c.repay(bayo);
   let p = await c.passportByAddress(bayo);
   assert.equal(p?.tier, 1);
@@ -238,4 +240,33 @@ test("first deposit locks 1000 shares; a pool worth nothing refuses deposits", a
   Object.assign(z.pool, { liquidity: "0", outstanding: "0" });
   const dead = new MockClient({ latencyMs: 0, startTime: 1_800_000_000, state: z });
   await rejects(dead.deposit(addr("funmi"), "100000000"), "InvalidFunds");
+});
+
+test("v1.3.0: a tier step needs a loan of half the tier limit, held min_duration_seconds (P15)", async () => {
+  const c = mk();
+  const bayo = addr("bayo");
+  const did = (await c.meId(bayo))!.did;
+  // dust loan repaid at once: on time, tier stays
+  await c.borrow(bayo, { amount: "1", duration_seconds: 3600 });
+  await c.repay(bayo);
+  let p = await c.passport(did);
+  assert.equal(p.repaid_on_time, 1);
+  assert.equal(p.tier, 0);
+  // full-size loan repaid at once: still too short
+  await c.borrow(bayo, { amount: parseMec("2"), duration_seconds: 2 * 3600 });
+  c.advanceTime(3599);
+  await c.repay(bayo);
+  assert.equal((await c.passport(did)).tier, 0);
+  // half the limit, held an hour: tier 1
+  await c.borrow(bayo, { amount: parseMec("1"), duration_seconds: 2 * 3600 });
+  c.advanceTime(3600);
+  await c.repay(bayo);
+  p = await c.passport(did);
+  assert.equal(p.tier, 1);
+  assert.equal(p.repaid_on_time, 3);
+  // a late repayment never lowers the tier
+  await c.borrow(bayo, { amount: parseMec("2"), duration_seconds: 3600 });
+  c.advanceTime(3600 + 60);
+  await c.repay(bayo);
+  assert.equal((await c.passport(did)).tier, 1);
 });

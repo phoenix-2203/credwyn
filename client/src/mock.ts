@@ -24,6 +24,8 @@ const LOCKED_SHARES = 1_000n;
 /** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
 const BOOST_MIN_TIER = 1;
 const BOOST_CAP_BPS = 5_000;
+/** A tier step needs a loan of at least half its tier limit, held min_duration_seconds (v1.3.0, QUESTIONS.md P15). */
+export const TIER_CREDIT_MIN_BPS = 5_000;
 
 /** Pool settings from config/credwyn.default.json (CHAIN's file, the same one the deploy script reads). */
 export const DEFAULT_MOCK_CONFIG: PoolConfig = {
@@ -347,9 +349,16 @@ export class MockClient implements CredwynClient {
     if (loan.status === "open") {
       const onTime = now <= loan.due_at;
       this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString();
+      // v1.3.0: a tier step needs a real loan (≥ half its tier limit, held ≥ min_duration_seconds); a repay never
+      // lowers the Passport tier
+      const c = this.s.config;
+      const tierLimit = big(c.tier_limits[Math.min(loan.tier, c.tier_limits.length - 1)]);
+      const credit = onTime && big(loan.amount) * 10_000n >= tierLimit * BigInt(TIER_CREDIT_MIN_BPS)
+        && now - loan.opened_at >= c.min_duration_seconds;
+      const top = c.tier_limits.length - 1;
       Object.assign(p, onTime
-        ? { repaid_on_time: p.repaid_on_time + 1, tier: Math.min(loan.tier + 1, this.s.config.tier_limits.length - 1) }
-        : { repaid_late: p.repaid_late + 1, tier: loan.tier });
+        ? { repaid_on_time: p.repaid_on_time + 1, tier: credit ? Math.max(p.tier, Math.min(loan.tier + 1, top)) : p.tier }
+        : { repaid_late: p.repaid_late + 1 });
       Object.assign(loan, { status: "repaid", on_time: onTime, closed_at: now });
     } else {
       // repaying a defaulted loan: principal returns to liquidity, default cleared, tier back to 0
