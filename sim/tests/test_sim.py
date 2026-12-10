@@ -85,3 +85,14 @@ def test_boost_is_capped_at_the_tier_limit(p):
                      "shares": np.array([0.0, 0.0, 1.0]), "fraud_impatient": 1.0})
     m = one("tiers_boost", q)
     assert m["defaulted"] <= q.borrowers * 2 * q.tier_limits[0] + 1e-6
+
+
+def test_boost_gaming_only_hurts_the_boost_policy(p):
+    """P03: fraudsters who open a refundable deposit to max the boost raise losses under tiers_boost only."""
+    q = cs.Params(**{**p.__dict__, "runs": 2})
+    base = cs.run_all(q)
+    gamed = cs.run_all(cs.Params(**{**q.__dict__, "fraud_games_boost": 1.0}))
+    loss = lambda res, pol: sum(r["defaulted_fraud"] for r in res[pol])
+    assert loss(gamed, "tiers") == loss(base, "tiers")
+    assert loss(gamed, "flat") == loss(base, "flat")
+    assert loss(gamed, "tiers_boost") > loss(base, "tiers_boost")
