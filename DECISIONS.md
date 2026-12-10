@@ -1,5 +1,8 @@
 # Decisions (newest first)
 
+- 2026-12-10 · investorquab · **A loan's `boost` is what the deposit added to the limit (QUESTIONS.md P14 = A).** No
+  contract change. The app calls a loan "boosted" only when its amount is above the tier's base limit. The C9 run records
+  passed on the public testnet (Abayomi ran them, P13 = B; CHAIN checked all 16 transactions on chain).
 - 2026-12-10 · Abayomi · **Spike P03 (sim): the savings boost is free to game.** Withdrawable deposits cost a fraudster
   only forgone interest, so they can max the boost before a strike. Simulated (illustrative): tiers + boost beats tiers
   alone only while almost no fraudster games it. Led to Q10 (boost from tier 1, half cap). Internal numbers.

@@ -23,7 +23,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P14 · A loan's `boost` shows what the deposit added to the limit, even when the loan didn't need it
 - Raised: 2026-12-10 · investorquab (C9 testnet record) · BOTH
-- Status: open
+- Status: answered
 - Context: on the testnet run, Bayo (tier 1, base limit 4 MEC) borrowed 3.02 MEC with a 1 MEC deposit. Pool liquidity
   capped the loan, so it was **below** the base limit, but the loan and its `borrow` event still say `boost: 0.25 MEC`
   (tx C9DD4D0A…). The deposit was linked to a loan that didn't need it, and the app may show it as a "boosted loan".
@@ -32,8 +32,11 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   `amount > base limit for that tier`. B) contract: record only the part used, `min(boost, amount − base)`, and 0 when
   the loan fits the base limit (same fields, values change; tests + redeploy). C) B, and refuse a `fixed_deposit_id`
   that adds nothing (stricter, more errors for the user).
-- Answer:
-- Follow-up: the run-records script now labels such a step "loan with the deposit", not "boosted loan".
+- Answer: **A**: keep the contract as it is. A loan's `boost` means "what the deposit added to the limit". The app
+  calls a loan "boosted" only when `amount` is above the base limit for its tier. B would mean a contract change and
+  redeploying the testnet and the devnet (new addresses, new run records) 11 days before the deadline.
+  Chosen by investorquab, 2026-12-10.
+- Follow-up: PRODUCT: app wording (issue). The run-records script now labels such a step "loan with the deposit", not "boosted loan".
 
 ### P13 · Testnet run records need three testnet ME IDs and about 5 MEC
 - Raised: 2026-12-10 · investorquab (C9) · BOTH
