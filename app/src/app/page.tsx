@@ -2,16 +2,18 @@ import Link from "next/link";
 import { formatMec } from "@credwyn/client";
 import cfg from "../../../config/credwyn.default.json";
 import { LimitDemo } from "@/components/LimitDemo";
+import { durationLabel } from "@/lib/format";
 import { LiveProof } from "@/components/LiveProof";
 
 // Tier amounts and the fee come from the same config file the contracts are deployed with.
 const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 0));
 const fee = `${cfg.fee_bps / 100}%`;
-const days = (s: number) => `${s / 86_400} day${s === 86_400 ? "" : "s"}`;
+const days = durationLabel; // "1 hour", "1 day", "30 days"
 
 const FAQ: [string, string][] = [
   ["What is an ME ID?", "The verified identity ME Network gives each person, through the ME Pass app. Credwyn needs KYC level 2. Each ME ID has one main wallet address, and the Credwyn contracts look it up on chain every time you borrow."],
   ["What does a loan cost?", `A ${fee} fee on the amount, paid with the repayment, plus the network's small transaction fee. There is no interest that grows over time. The fee goes to the lenders in the pool.`],
+  ["Why didn't my tier move?", `A tier step needs a real loan: at least half your tier limit, kept for at least ${days(cfg.min_duration_seconds)} before you repay. Smaller or quicker loans still count as on time, but your tier stays. This stops anyone climbing to the top with tiny loans repaid at once.`],
   ["What if I repay late?", `Within the grace period (${days(cfg.grace_seconds)} on the main pool), a late repayment is stamped late and your tier stays where it is. After it, anyone can mark the loan defaulted.`],
   ["What happens after a default?", "Your ME ID can't borrow, from any wallet, until you repay. Then the default is marked repaid on your passport and you start again at tier 0. The default stays on your record."],
   ["Is my savings deposit collateral?", "No. From tier 1, a fixed deposit that stays locked past your due date raises your limit by up to half, as a sign of commitment. ME Hub lets you withdraw it early, so Credwyn never touches it; if you do, your passport says so."],
@@ -60,7 +62,7 @@ export default function Home() {
         <ol className="lsteps">
           <li><h3>Borrow {tiers[0]} MEC</h3><p>Connect a wallet with an ME ID at KYC level 2. Pick an amount and a time to repay, up to {days(cfg.max_duration_seconds)}. The MEC arrives in the same transaction.</p></li>
           <li><h3>Repay on time</h3><p>Pay back the amount plus the {fee} fee before the due date. The pool writes an on-time stamp into your passport.</p></li>
-          <li><h3>Borrow more next time</h3><p>Each on-time stamp moves you up a tier: {tiers.slice(1).join(", ")} MEC. A late stamp keeps your tier. A default locks your ME ID until you repay.</p></li>
+          <li><h3>Borrow more next time</h3><p>Each on-time stamp moves you up a tier: {tiers.slice(1).join(", ")} MEC. To count, a loan must be at least half your limit and kept for {days(cfg.min_duration_seconds)} or more. A late stamp keeps your tier. A default locks your ME ID until you repay.</p></li>
         </ol>
       </section>
 
