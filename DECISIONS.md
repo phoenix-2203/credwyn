@@ -1,5 +1,11 @@
 # Decisions (newest first)
 
+- 2026-12-10 · investorquab · **Savings boost from tier 1, capped at half the base limit (QUESTIONS.md Q10).** A withdrawable
+  deposit costs a fraudster little, so a fresh ME ID can't use the boost (`BoostLocked`) and it adds at most half the tier
+  limit. Interface v1.2.0 (additive).
+- 2026-12-10 · investorquab · **Judge set on its own Passport (Q09 = B, chosen by Abayomi 2026-12-09).** The deploy script
+  instantiates judge Passport + judge pool + judge partner demo; `deployments/<network>.json` lists `judge_passport` and
+  `judge_partner_demo` (v1.2.0). Each pool is the only writer of its Passport.
 - 2026-12-08 · investorquab · **Public testnet runs me-hub v2.0.20, not 1e9eff8 (QUESTIONS.md P10).** Checked live:
   `mechain_400-1`, RPC `https://beta-hub-26657.explorer-testnet.me`, REST `https://beta-hub-1317.explorer-testnet.me`,
   wasmd 0.43.0, wasmvm 1.4.1, anyone may upload code, node min gas price 0.02umec. Contracts there can only query
