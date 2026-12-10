@@ -66,7 +66,8 @@ export default function LendPage() {
         </dl>
         <p className="muted">
           {pool.open_loans} open {pool.open_loans === 1 ? "loan" : "loans"}, {pool.open_defaults} unpaid {pool.open_defaults === 1 ? "default" : "defaults"}.
-          Unpaid defaults are written off; if the borrower repays later, the money comes back to the pool.
+          Unpaid defaults are written off. If the borrower repays later, the money comes back to the pool and is shared by
+          whoever is lending at that moment, not only those who were lending when the loan defaulted.
         </p>
       </section>
 
