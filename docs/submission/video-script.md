@@ -27,15 +27,17 @@ counts and my tier, never amounts."
 
 ## 2:40–3:20 · Defaults can't be escaped
 **Screen:** a loan past its grace → Lend page "Mark as defaulted" (or the keeper log) → passport shows the default →
-switch to a new wallet → borrow is refused (no ME ID) → back on the first wallet, borrowing is locked until repaid.
+back on the same ME ID, a second loan is refused → switch to a new wallet → borrow is refused (no ME ID).
 **Say:** "If a loan isn't repaid, anyone can mark it as defaulted. Now this ME ID can't borrow until it pays. Trying
 from a fresh wallet doesn't help: it has no ME ID, so it's refused."
 
 ## 3:20–3:45 · Lenders and the savings boost
-**Screen:** Lend page (deposit, shares, fee earned); Borrow page with a fixed deposit selected.
-**Say:** "Lenders fund the pool and earn the 2% fee. Borrowers with an ME fixed deposit get a bigger limit. Deposits
-can be withdrawn early on ME Hub, so we treat it as a signal, cap it, and the passport shows if it was withdrawn."
+**Screen:** Lend page (deposit, shares, fee earned); Borrow page with a fixed deposit selected (Ada, tier 2).
+**Say:** "Lenders fund the pool and earn the 2% fee. Once you've repaid on time, an ME fixed deposit can raise your
+limit by up to half. Deposits can be withdrawn early on ME Hub, so it's a signal, not collateral, and the passport
+shows if it was withdrawn."
 
-## 3:45–4:00 · Close
-**Screen:** /judge page and repo link.
-**Say:** "Credwyn: credit that grows with you, kept on your ME ID. Try it yourself at demo.credwyn.104-251-218-80.sslip.io/judge."
+## 3:45–4:00 · Proof and close
+**Screen:** the run record table (description.md) with one transaction opened; then the /judge page and repo link.
+**Say:** "Every one of these rules has been played on ME's public testnet, and every transaction is linked. Credwyn:
+credit that grows with you, kept on your ME ID. Try it yourself at demo.credwyn.104-251-218-80.sslip.io/judge."
