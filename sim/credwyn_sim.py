@@ -3,7 +3,7 @@
 Compares three lending policies on the same synthetic borrower population:
   flat         every borrower gets the same limit
   tiers        limit starts at tier 0 and climbs one tier per on-time repayment
-  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit, capped at the tier limit
+  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit: from tier 1, at most half the tier limit
 
 Contract parameters (tier limits, fee, boost rate, tier rules) are read from
 config/credwyn.default.json, which the CHAIN lane owns. Behavioural assumptions
@@ -55,8 +55,10 @@ class Params:
     # P03: ME Hub lets a fixed deposit be withdrawn early, so it costs a fraudster only the forgone interest.
     # This share of fraudsters opens one just big enough to max out the boost, then takes it back after the strike.
     fraud_games_boost: float = 0.0
-    # cap on the boost as a share of the tier limit (the contract uses 1.0); <1 is a design option tested here
-    boost_cap: float = 1.0
+    # boost rule (interface v1.2.0, QUESTIONS.md Q10): from tier 1, at most half the tier limit.
+    # The old rule (from tier 0, up to the whole tier limit) is boost_min_tier=0, boost_cap=1.0.
+    boost_cap: float = 0.5
+    boost_min_tier: int = 1
 
     @property
     def top_tier(self) -> int:
@@ -145,8 +147,9 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
         else:
             limit = p.tier_limits[tier]
             if policy == "tiers_boost":
-                # boost is capped at the base (tier) limit, as in the pool contract (C5, interface v1.1)
-                limit = limit + np.minimum(deposit * p.boost_rate, limit * p.boost_cap)
+                # as in the pool contract (interface v1.2.0): from tier 1, capped at half the base (tier) limit
+                boost = np.minimum(deposit * p.boost_rate, limit * p.boost_cap)
+                limit = limit + np.where(tier >= p.boost_min_tier, boost, 0.0)
         can_grow = np.full(n, False) if policy == "flat" else tier < p.top_tier
 
         # 3. who borrows, and how much

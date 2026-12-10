@@ -84,9 +84,9 @@ def write_outputs(p: cs.Params, base: dict, patience: list[dict], flat: list[dic
               "ME Hub lets a fixed deposit be withdrawn early, so a deposit costs a fraudster only the interest given up. "
               "These fraudsters open one just big enough to max out the boost before they strike, and take it back after. "
               "The boost is never collateral, so every extra MEC it lends them is lost.", "",
-              "| Fraudsters who game it | Flat | Tiers | Tiers + boost | Extra loss from the boost | Boost capped at half the tier limit |", "|---|---|---|---|---|---|"]
+              "| Fraudsters who game it | Flat | Tiers | Tiers + boost (v1.2.0: from tier 1, half cap) | Extra loss from the boost | Old rule (from tier 0, cap = tier limit) |", "|---|---|---|---|---|---|"]
     lines += [f"| {r['value']:.0%} | {pct(r['flat'])} | {pct(r['tiers'])} | {pct(r['tiers_boost'])} "
-              f"| {pct(r['tiers_boost'] - r['tiers'])} | {pct(r['tiers_boost_half_cap'])} |" for r in gaming]
+              f"| {pct(r['tiers_boost'] - r['tiers'])} | {pct(r['tiers_boost_old_rule'])} |" for r in gaming]
     (RESULTS / "results.md").write_text("\n".join(lines) + "\n")
     (RESULTS / "sensitivity.json").write_text(json.dumps({"fraud_impatient": patience, "flat_limit": flat, "fraud_games_boost": gaming}, indent=2))
 
@@ -142,9 +142,9 @@ def main() -> None:
     patience = sweep(swp, "fraud_impatient", [0.0, 0.25, 0.5, 0.75, 1.0])
     flat = sweep(swp, "flat_limit", [float(x) for x in p.tier_limits])
     gaming = sweep(swp, "fraud_games_boost", [0.0, 0.25, 0.5, 1.0])
-    half = cs.Params(**{**swp.__dict__, "boost_cap": 0.5})
-    for row, r2 in zip(gaming, sweep(half, "fraud_games_boost", [0.0, 0.25, 0.5, 1.0])):
-        row["tiers_boost_half_cap"] = r2["tiers_boost"]
+    old = cs.Params(**{**swp.__dict__, "boost_cap": 1.0, "boost_min_tier": 0})
+    for row, r2 in zip(gaming, sweep(old, "fraud_games_boost", [0.0, 0.25, 0.5, 1.0])):
+        row["tiers_boost_old_rule"] = r2["tiers_boost"]
     write_outputs(p, base, patience, flat, gaming)
     chart(base, patience)
     print((RESULTS / "results.md").read_text())
