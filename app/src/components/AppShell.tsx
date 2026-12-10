@@ -14,26 +14,38 @@ const TABS = [
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { identity, address, walletKind } = useSession();
+  const { identity, address, walletKind, mode, real } = useSession();
   const path = usePathname();
   const [walletOpen, setWalletOpen] = useState(false);
+  const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
+  const walletLabel = identity ? identity.name
+    : address ? `${walletKind === "keplr" ? "Keplr " : ""}${address.slice(0, 7)}…${address.slice(-4)}`
+    : "Connect wallet";
 
   return (
     <div className="shell">
+      <a className="sr-only" href="#content">Skip to content</a>
       <header className="topbar">
-        <Link href="/" className="wordmark">Cred<span>wyn</span></Link>
-        <button className={`wallet-btn${address ? "" : " off"}`} onClick={() => setWalletOpen(true)} aria-haspopup="dialog">
-          <span className="dot" aria-hidden="true" />
-          {identity ? identity.name : address ? `${walletKind === "keplr" ? "Keplr " : ""}${address.slice(0, 7)}…${address.slice(-4)}` : "Connect wallet"}
-        </button>
+        <div className="topbar-in">
+          <Link href="/" className="wordmark">Credwyn</Link>
+          <nav className="topnav" aria-label="Main">
+            {TABS.map(t => <Link key={t.href} href={t.href} aria-current={current(t.href)}>{t.label}</Link>)}
+          </nav>
+          <button className={`wallet-btn${address ? "" : " off"}`} onClick={() => setWalletOpen(true)} aria-haspopup="dialog">
+            <span className="dot" aria-hidden="true" />{walletLabel}
+          </button>
+        </div>
       </header>
-      {children}
+      <div id="content">{children}</div>
+      <footer className="site-foot">
+        <span>{mode === "mock" ? "Demo: a simulated pool in your browser." : `Live on ME Hub ${real?.deployment.network ?? ""}.`}</span>
+        <a href="https://github.com/phoenix-2203/credwyn">Source on GitHub</a>
+        <span>Built for the MetaEarth HARBOR hackathon.</span>
+      </footer>
       <DemoControls />
       <div className="tabbar">
-        <nav aria-label="Main">
-          {TABS.map(t => (
-            <Link key={t.href} href={t.href} aria-current={path.startsWith(t.href) ? "page" : undefined}>{t.label}</Link>
-          ))}
+        <nav aria-label="Main, phone">
+          {TABS.map(t => <Link key={t.href} href={t.href} aria-current={current(t.href)}>{t.label}</Link>)}
         </nav>
       </div>
       <WalletSheet open={walletOpen} onClose={() => setWalletOpen(false)} />
