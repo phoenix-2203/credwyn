@@ -96,3 +96,13 @@ def test_boost_gaming_only_hurts_the_boost_policy(p):
     assert loss(gamed, "tiers") == loss(base, "tiers")
     assert loss(gamed, "flat") == loss(base, "flat")
     assert loss(gamed, "tiers_boost") > loss(base, "tiers_boost")
+
+
+def test_tier_credit_rule_slows_small_borrowers(p):
+    """v1.3.0: loans under half the tier limit don't climb, so less is lent to honest small borrowers."""
+    q = cs.Params(**{**p.__dict__, "runs": 2})
+    new = cs.run_all(q)
+    old = cs.run_all(cs.Params(**{**q.__dict__, "tier_credit_min": 0.0}))
+    lent = lambda res: sum(r["lent_reliable"] for r in res["tiers"])
+    assert lent(new) <= lent(old)
+    assert sum(r["lent"] for r in new["flat"]) == sum(r["lent"] for r in old["flat"])
