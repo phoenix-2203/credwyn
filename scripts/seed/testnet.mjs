@@ -29,7 +29,7 @@ const FAUCET = "https://www.mec.me/en-US/faucet";
 // Same people as the devnet story, sized for the faucet. Dami (KYC level 1) is left out: on the testnet we can't
 // choose a KYC level. `need` is the MEC each wallet should hold before the story runs.
 export const TESTNET_STORY = [
-  { name: "FUNMI", role: "lender", lend: 5, need: 5.2, meId: null }, // lending needs no ME ID
+  { name: "FUNMI", role: "lender", lend: 2, need: 2.1, meId: null }, // lending needs no ME ID; 3 of her 5 MEC fund the judge pool (C9)
   { name: "ADA", role: "on time", onTime: 2, maxBorrow: 2, need: 2.5, meId: true },
   { name: "BAYO", role: "new", need: 0.2, meId: true },
   { name: "CHIKA", role: "late", late: 1, need: 0.3, meId: true },
