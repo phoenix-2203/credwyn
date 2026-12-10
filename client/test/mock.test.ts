@@ -185,3 +185,48 @@ test("deposit kept (Q07): stamp records whether the boost deposit was there at r
   assert.ok(!(await c.fixedDeposits(ada)).some(d => d.id === 11));
   assert.throws(() => c.withdrawFixedDeposit(addr("bayo"), 12), (e: unknown) => e instanceof CredwynError && e.code === "DepositNotOwned");
 });
+
+test("parity with credwyn-pool: default dates, tier source, limit without ME ID, check order", async () => {
+  const c = mk();
+  // marking a default records when; clearing it keeps that date and adds cleared_at
+  const efe = (await c.meId(addr("efe")))!.did;
+  const before = (await c.loan(efe))!;
+  await c.repay(addr("efe"));
+  const cleared = (await c.loans(efe, 1))[0];
+  assert.equal(cleared.closed_at, before.closed_at);
+  assert.ok(cleared.cleared_at);
+
+  const bayo = addr("bayo");
+  await c.borrow(bayo, { amount: "100000000", duration_seconds: 3600 });
+  c.advanceTime(3600 + DAY + 1);
+  await c.markDefault(addr("ada"), (await c.meId(bayo))!.did);
+  const d = (await c.loan((await c.meId(bayo))!.did))!;
+  assert.equal(d.status, "defaulted");
+  assert.equal(d.closed_at, await c.now());
+
+  // no ME ID: no base limit
+  const lim = await c.limit(addr("efe2"));
+  assert.equal(lim.reason, "NoMeId");
+  assert.equal(lim.base_limit, "0");
+  // a bad duration is reported before the borrower checks, as in the contract
+  await rejects(c.borrow(addr("efe2"), { amount: "1", duration_seconds: 1 }), "DurationTooShort");
+  // a boost that doesn't apply leaves no deposit id on the loan
+  await c.borrow(addr("ada"), { amount: "100000000", duration_seconds: 3600 });
+  assert.equal((await c.loan((await c.meId(addr("ada")))!.did))!.fixed_deposit_id, null);
+});
+
+test("first deposit locks 1000 shares; a pool worth nothing refuses deposits", async () => {
+  const c = new MockClient({ latencyMs: 0, startTime: 1_800_000_000 });
+  const s = c.snapshot();
+  Object.assign(s.pool, { liquidity: "0", outstanding: "0", totalShares: "0" });
+  s.shares = {};
+  const fresh = new MockClient({ latencyMs: 0, startTime: 1_800_000_000, state: s });
+  await fresh.deposit(addr("funmi"), "100000000");
+  assert.equal((await fresh.lender(addr("funmi"))).shares, (100_000_000n - 1_000n).toString());
+  assert.equal((await fresh.pool()).total_shares, "100000000");
+
+  const z = c.snapshot();
+  Object.assign(z.pool, { liquidity: "0", outstanding: "0" });
+  const dead = new MockClient({ latencyMs: 0, startTime: 1_800_000_000, state: z });
+  await rejects(dead.deposit(addr("funmi"), "100000000"), "InvalidFunds");
+});
