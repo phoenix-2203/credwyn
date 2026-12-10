@@ -1,15 +1,18 @@
 "use client";
 import { useMemo, useState } from "react";
-import { parseMec } from "@credwyn/client";
+import { formatMec, parseMec } from "@credwyn/client";
 import { useRead, useSession } from "@/lib/session";
 import { mec, relative } from "@/lib/format";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
+import { feeReserve, spendable } from "@/lib/fees";
 
 export default function LendPage() {
-  const { address, client } = useSession();
+  const { address, client, mode: chainMode } = useSession();
   const { run, pending, toast } = useTx();
   const [mode, setMode] = useState<"deposit" | "withdraw">("deposit");
   const [text, setText] = useState("");
+  // "Withdraw all" sends exactly the shares held, so no dust is left behind by rounding
+  const [all, setAll] = useState(false);
 
   const [data] = useRead(async s => {
     const pool = await s.client.pool();
@@ -29,7 +32,7 @@ export default function LendPage() {
   // withdraw is in shares; convert the MEC amount at the current share value (rounded down)
   const totalValue = BigInt(pool.total_value), totalShares = BigInt(pool.total_shares);
   const sharesFor = (umec: string) => (totalValue === 0n ? 0n : BigInt(umec) * totalShares / totalValue);
-  const cap = mode === "deposit" ? BigInt(balance) : BigInt(me?.value ?? "0");
+  const cap = mode === "deposit" ? spendable(balance, chainMode) : BigInt(me?.value ?? "0");
   const over = parsed.umec !== null && BigInt(parsed.umec) > cap;
   const ready = parsed.umec !== null && BigInt(parsed.umec) > 0n && !over;
 
@@ -37,8 +40,8 @@ export default function LendPage() {
     if (!address || !parsed.umec) return;
     const ok = mode === "deposit"
       ? await run(() => client.deposit(address, parsed.umec!), `Deposited ${mec(parsed.umec!)}.`)
-      : await run(() => client.withdraw(address, sharesFor(parsed.umec!).toString()), `Withdrew ${mec(parsed.umec!)}.`);
-    if (ok) setText("");
+      : await run(() => client.withdraw(address, all && me ? me.shares : sharesFor(parsed.umec!).toString()), `Withdrew ${mec(parsed.umec!)}.`);
+    if (ok) { setText(""); setAll(false); }
   };
 
   return (
@@ -76,10 +79,10 @@ export default function LendPage() {
             <div><dt>Worth now</dt><dd>{mec(me?.value ?? "0")}</dd></div>
             <div><dt>In this wallet</dt><dd>{mec(balance)}</dd></div>
           </dl>
-          <div className="split" role="tablist" aria-label="Deposit or withdraw">
+          <div className="split" role="group" aria-label="Deposit or withdraw">
             {(["deposit", "withdraw"] as const).map(m => (
-              <button key={m} role="tab" aria-selected={mode === m} className={`btn${mode === m ? "" : " secondary"}`}
-                onClick={() => { setMode(m); setText(""); }}>
+              <button key={m} type="button" aria-pressed={mode === m} className={`btn${mode === m ? "" : " secondary"}`}
+                onClick={() => { setMode(m); setText(""); setAll(false); }}>
                 {m === "deposit" ? "Deposit" : "Withdraw"}
               </button>
             ))}
@@ -88,14 +91,16 @@ export default function LendPage() {
             <label htmlFor="lend-amount">{mode === "deposit" ? "Amount to deposit" : "Amount to withdraw"}</label>
             <div className="amount">
               <input id="lend-amount" inputMode="decimal" autoComplete="off" placeholder="0" value={text}
-                onChange={e => setText(e.target.value)} aria-invalid={!!parsed.error || over} aria-describedby="lend-hint" />
+                onChange={e => { setText(e.target.value); setAll(false); }} aria-invalid={!!parsed.error || over} aria-describedby="lend-hint" />
               <span>MEC</span>
             </div>
             <span id="lend-hint" className="hint" role={parsed.error || over ? "alert" : undefined}>
-              {parsed.error ?? (over ? (mode === "deposit" ? `This wallet holds ${mec(balance)}.` : `Your share is worth ${mec(me?.value ?? "0")}.`) : "")}
+              {parsed.error ?? (over ? (mode === "deposit"
+                ? `This wallet holds ${mec(balance)}${feeReserve(chainMode) > 0n ? `; keep ${mec(feeReserve(chainMode), 2)} for the network fee` : ""}.`
+                : `Your share is worth ${mec(me?.value ?? "0")}.`) : "")}
             </span>
             {mode === "withdraw" && BigInt(me?.value ?? "0") > 0n && (
-              <button type="button" className="btn quiet" onClick={() => setText((Number(BigInt(me!.value)) / 1e8).toString())}>Withdraw all</button>
+              <button type="button" className="btn quiet" onClick={() => { setText(formatMec(me!.value, 8)); setAll(true); }}>Withdraw all</button>
             )}
             {mode === "withdraw" && ready && BigInt(parsed.umec!) > BigInt(pool.liquidity) && (
               <Notice tone="warn">Only {mec(pool.liquidity)} is available right now; the rest is lent out.</Notice>
