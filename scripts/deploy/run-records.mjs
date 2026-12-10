@@ -341,13 +341,20 @@ async function main() {
       const tier0 = s0.passport?.tier ?? 0;
       if (s0.passport?.has_open_loan || s0.passport?.open_default) throw new Error("borrower already has an open loan or default in this set");
       if (tier0 === 0) await exec(b, "partner unlock at tier 0", C.partner, { unlock: {} }, { expect: "PartnerLocked" });
-      const amount = mec(args.loan);
+      // At least half the tier limit, or the repay earns no tier step (TIER_CREDIT_MIN_BPS, P15).
+      const half = (BigInt(cfg.tier_limits[Math.min(tier0, cfg.tier_limits.length - 1)]) + 1n) / 2n;
+      const amount = BigInt(mec(args.loan)) >= half ? mec(args.loan) : half.toString();
+      if (amount !== mec(args.loan)) note(`loan raised to ${fmt(amount)}: half the tier limit, so the repay counts for a tier step`);
       const dur = Math.max(cfg.min_duration_seconds, judge ? 120 : 86400);
       const br = await exec(b, `borrow ${fmt(amount)} for ${dur}s`, C.pool, { borrow: { amount, duration_seconds: dur } });
       await exec(b, "second loan, same ME ID", C.pool, { borrow: { amount, duration_seconds: dur } }, { expect: "OpenLoanOrDefault" });
       const loan = await q(C.pool, { loan: { did: s0.limit.did } });
       const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
-      await exec(b, `repay ${fmt(owed)} before due`, C.pool, { repay: {} }, { funds: [{ denom: DENOM, amount: owed }] });
+      // A tier step needs the loan held for min_duration_seconds (interface v1.3.0, QUESTIONS.md P15).
+      await waitUntil(loan.opened_at + cfg.min_duration_seconds, "the minimum holding time");
+      const rp = await exec(b, `repay ${fmt(owed)} before due`, C.pool, { repay: {} }, { funds: [{ denom: DENOM, amount: owed }] });
+      const credit = rp.events?.find((e) => e.action === "repay")?.tier_credit;
+      if (credit !== undefined) story.steps.push({ note: `repay event: tier_credit ${credit}` });
       const s1 = await snapshot("after", { limit: lim(b), passport: pp(b), partner: partner(b) });
       const tierStep = { step: "tier went up by one", expect: tier0 + 1, result: s1.passport?.tier };
       story.steps.push(tierStep);
@@ -392,6 +399,7 @@ async function main() {
           await exec(b, `${BigInt(amount) > BigInt(l.base_limit) ? "boosted loan" : "loan with the deposit"} ${fmt(amount)}`, C.pool, { borrow: { amount, duration_seconds: dur, fixed_deposit_id: fdId } });
           const loan = await q(C.pool, { loan: { did: l.did } });
           const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
+          await waitUntil(loan.opened_at + cfg.min_duration_seconds, "the minimum holding time");
           const rep = await exec(b, `repay ${fmt(owed)} before due`, C.pool, { repay: {} }, { funds: [{ denom: DENOM, amount: owed }] });
           const kept = rep.events?.find((e) => e.action === "repay")?.deposit_kept ?? null;
           const keptStep = { step: "repay event reports the deposit was kept", expect: "true", result: kept };
