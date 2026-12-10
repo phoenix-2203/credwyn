@@ -1,5 +1,8 @@
 # Decisions (newest first)
 
+- 2026-12-10 · Abayomi (agreed by investorquab) · **Process: PRs that change the interface or shared files merge only
+  after the other lane approves.** #57 (v1.3.0) was merged before PRODUCT's approval; the after-the-fact review found
+  no problem (QUESTIONS.md P17), but next time we wait.
 - 2026-12-10 · investorquab · **Security pass (QUESTIONS.md P15, P16).** Interface v1.3.0: a tier step needs a loan
   of at least half its tier limit, held at least `min_duration_seconds`. A repay never lowers the Passport tier, and the
   Passport accepts only the same tier or one step up. Recovery capture after a default is a documented limit for the
