@@ -45,7 +45,7 @@ def pct(x: float) -> str:
     return f"{100 * x:.2f}%"
 
 
-def write_outputs(p: cs.Params, base: dict, patience: list[dict], flat: list[dict]) -> None:
+def write_outputs(p: cs.Params, base: dict, patience: list[dict], flat: list[dict], gaming: list[dict]) -> None:
     RESULTS.mkdir(exist_ok=True)
     with open(RESULTS / "summary.csv", "w", newline="") as f:
         w = csv.writer(f)
@@ -80,8 +80,15 @@ def write_outputs(p: cs.Params, base: dict, patience: list[dict], flat: list[dic
     lines += ["", "## Sensitivity: flat limit (tier policies unchanged)", "",
               "| Flat limit (MEC) | Flat | Tiers | Tiers + boost |", "|---|---|---|---|"]
     lines += [f"| {r['value']:g} | {pct(r['flat'])} | {pct(r['tiers'])} | {pct(r['tiers_boost'])} |" for r in flat]
+    lines += ["", "## Sensitivity: fraudsters who game the savings boost (P03)", "",
+              "ME Hub lets a fixed deposit be withdrawn early, so a deposit costs a fraudster only the interest given up. "
+              "These fraudsters open one just big enough to max out the boost before they strike, and take it back after. "
+              "The boost is never collateral, so every extra MEC it lends them is lost.", "",
+              "| Fraudsters who game it | Flat | Tiers | Tiers + boost (v1.2.0: from tier 1, half cap) | Extra loss from the boost | Old rule (from tier 0, cap = tier limit) |", "|---|---|---|---|---|---|"]
+    lines += [f"| {r['value']:.0%} | {pct(r['flat'])} | {pct(r['tiers'])} | {pct(r['tiers_boost'])} "
+              f"| {pct(r['tiers_boost'] - r['tiers'])} | {pct(r['tiers_boost_old_rule'])} |" for r in gaming]
     (RESULTS / "results.md").write_text("\n".join(lines) + "\n")
-    (RESULTS / "sensitivity.json").write_text(json.dumps({"fraud_impatient": patience, "flat_limit": flat}, indent=2))
+    (RESULTS / "sensitivity.json").write_text(json.dumps({"fraud_impatient": patience, "flat_limit": flat, "fraud_games_boost": gaming}, indent=2))
 
 
 def chart(base: dict, patience: list[dict]) -> None:
@@ -134,7 +141,11 @@ def main() -> None:
     base = summarise(cs.run_all(p))
     patience = sweep(swp, "fraud_impatient", [0.0, 0.25, 0.5, 0.75, 1.0])
     flat = sweep(swp, "flat_limit", [float(x) for x in p.tier_limits])
-    write_outputs(p, base, patience, flat)
+    gaming = sweep(swp, "fraud_games_boost", [0.0, 0.25, 0.5, 1.0])
+    old = cs.Params(**{**swp.__dict__, "boost_cap": 1.0, "boost_min_tier": 0})
+    for row, r2 in zip(gaming, sweep(old, "fraud_games_boost", [0.0, 0.25, 0.5, 1.0])):
+        row["tiers_boost_old_rule"] = r2["tiers_boost"]
+    write_outputs(p, base, patience, flat, gaming)
     chart(base, patience)
     print((RESULTS / "results.md").read_text())
 

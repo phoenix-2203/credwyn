@@ -921,26 +921,55 @@ impl Suite {
     }
 }
 
+impl Suite {
+    /// Funded pool with ALICE at tier 1 (one unboosted loan repaid on time): the boost starts there (Q10).
+    /// Tier 1 base limit is 5 MEC, so the boost cap is 2.5 MEC.
+    fn alice_at_tier_1() -> Self {
+        let mut s = Self::funded();
+        s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+        s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
+        assert_eq!(s.passport(ALICE_DID).tier, 1);
+        s
+    }
+}
+
+#[test]
+fn boost_is_locked_at_tier_0() {
+    // Q10: a fresh ME ID can't use a (withdrawable) deposit to borrow more on its first loan.
+    let mut s = Suite::funded();
+    s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
+    assert_eq!(
+        s.borrow_boosted(ALICE, MEC, DAY, 7).unwrap_err(),
+        "BoostLocked"
+    );
+    let l = s.limit_with(ALICE, 7, Some(DAY));
+    assert!(l.eligible);
+    assert_eq!(
+        (l.boost, l.boost_reason.as_deref(), l.total_limit),
+        (Uint128::zero(), Some("BoostLocked"), Uint128::new(2 * MEC))
+    );
+}
+
 #[test]
 fn boost_raises_the_limit_by_a_share_of_the_deposit() {
-    let mut s = Suite::funded();
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
     let l = s.limit_with(ALICE, 7, Some(DAY));
     assert_eq!(
         (l.base_limit, l.boost, l.total_limit),
         (
-            Uint128::new(2 * MEC),
+            Uint128::new(5 * MEC),
             Uint128::new(MEC),
-            Uint128::new(3 * MEC)
+            Uint128::new(6 * MEC)
         )
     );
     assert_eq!(l.boost_reason, None);
 
     assert_eq!(
-        s.borrow_boosted(ALICE, 3 * MEC + 1, DAY, 7).unwrap_err(),
+        s.borrow_boosted(ALICE, 6 * MEC + 1, DAY, 7).unwrap_err(),
         "ExceedsLimit"
     );
-    let res = s.borrow_boosted(ALICE, 3 * MEC, DAY, 7).unwrap();
+    let res = s.borrow_boosted(ALICE, 6 * MEC, DAY, 7).unwrap();
     assert_eq!(wasm_attr(&res, "borrow", "boost"), MEC.to_string());
     let loan = s.loan(ALICE_DID).unwrap();
     assert_eq!(
@@ -952,10 +981,10 @@ fn boost_raises_the_limit_by_a_share_of_the_deposit() {
 #[test]
 fn boost_works_with_fixed_deposit_id_zero() {
     // P05: the chain's first fixed deposit has id 0; it must not be read as "no deposit".
-    let mut s = Suite::funded();
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(0, ALICE, 4 * MEC, 60 * DAY);
     assert_eq!(s.limit_with(ALICE, 0, Some(DAY)).boost, Uint128::new(MEC));
-    s.borrow_boosted(ALICE, 3 * MEC, DAY, 0).unwrap();
+    s.borrow_boosted(ALICE, 6 * MEC, DAY, 0).unwrap();
     let loan = s.loan(ALICE_DID).unwrap();
     assert_eq!(
         (loan.boost, loan.fixed_deposit_id),
@@ -964,20 +993,20 @@ fn boost_works_with_fixed_deposit_id_zero() {
 }
 
 #[test]
-fn boost_is_capped_at_the_base_limit() {
-    let mut s = Suite::funded();
+fn boost_is_capped_at_half_the_base_limit() {
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(7, ALICE, 1_000 * MEC, 60 * DAY);
     let l = s.limit_with(ALICE, 7, Some(DAY));
     assert_eq!(
         (l.boost, l.total_limit),
-        (Uint128::new(2 * MEC), Uint128::new(4 * MEC)),
-        "Q01: boost <= base limit"
+        (Uint128::new(5 * MEC / 2), Uint128::new(15 * MEC / 2)),
+        "Q10: boost <= half the base limit"
     );
 }
 
 #[test]
 fn boost_needs_the_borrowers_own_deposit() {
-    let mut s = Suite::funded();
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(8, BOB, 4 * MEC, 60 * DAY);
     // ME answers by id whatever address is asked (spike C1-4), so the pool must check the owner.
     assert_eq!(
@@ -997,7 +1026,7 @@ fn boost_needs_the_borrowers_own_deposit() {
         (l.boost, l.boost_reason.as_deref()),
         (Uint128::zero(), Some("DepositNotOwned"))
     );
-    assert_eq!(l.total_limit, Uint128::new(2 * MEC));
+    assert_eq!(l.total_limit, Uint128::new(5 * MEC));
 
     let mut other_denom = mock_fixed_deposit(ALICE, 4 * MEC, s.now() + 60 * DAY);
     other_denom.principal.denom = "uatom".into();
@@ -1010,7 +1039,7 @@ fn boost_needs_the_borrowers_own_deposit() {
 
 #[test]
 fn boost_deposit_must_outlast_the_loan() {
-    let mut s = Suite::funded();
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(7, ALICE, 4 * MEC, 10 * DAY);
     assert_eq!(
         s.borrow_boosted(ALICE, MEC, 10 * DAY, 7).unwrap_err(),
@@ -1025,23 +1054,23 @@ fn boost_deposit_must_outlast_the_loan() {
         s.limit_with(ALICE, 7, Some(9 * DAY)).boost,
         Uint128::new(MEC)
     );
-    s.borrow_boosted(ALICE, 3 * MEC, 9 * DAY, 7).unwrap();
+    s.borrow_boosted(ALICE, 6 * MEC, 9 * DAY, 7).unwrap();
 }
 
 #[test]
 fn repay_reports_whether_the_deposit_was_kept() {
-    let mut s = Suite::funded();
+    let mut s = Suite::alice_at_tier_1();
     s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
-    s.borrow_boosted(ALICE, 3 * MEC, DAY, 7).unwrap();
-    let res = s.repay(ALICE, 3 * MEC + fee(3 * MEC)).unwrap();
+    s.borrow_boosted(ALICE, 6 * MEC, DAY, 7).unwrap();
+    let res = s.repay(ALICE, 6 * MEC + fee(6 * MEC)).unwrap();
     assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "true");
 
     // Withdrawn early (ME allows it): the repay still works and still climbs, but the history shows it.
-    s.borrow_boosted(ALICE, 6 * MEC, DAY, 7).unwrap();
+    s.borrow_boosted(ALICE, 11 * MEC, DAY, 7).unwrap();
     s.deposits.borrow_mut().remove(&7);
-    let res = s.repay(ALICE, 6 * MEC + fee(6 * MEC)).unwrap();
+    let res = s.repay(ALICE, 11 * MEC + fee(11 * MEC)).unwrap();
     assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "false");
-    assert_eq!(s.passport(ALICE_DID).tier, 2);
+    assert_eq!(s.passport(ALICE_DID).tier, 3);
 
     // Unboosted loans don't carry the attribute.
     s.borrow(ALICE, MEC, DAY).unwrap();

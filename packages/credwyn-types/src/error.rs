@@ -42,6 +42,9 @@ pub enum CredwynError {
     DepositNotOwned { id: u64 },
     #[error("DepositUnlocksTooEarly: fixed deposit {id} ends at {end_time}, before the due date {due_at}")]
     DepositUnlocksTooEarly { id: u64, end_time: u64, due_at: u64 },
+    /// v1.2.0 (Q10): the savings boost needs one on-time repayment first.
+    #[error("BoostLocked: the savings boost starts at tier {min_tier}")]
+    BoostLocked { min_tier: u8 },
     #[error("InsufficientLiquidity: only {available} umec is available")]
     InsufficientLiquidity { available: Uint128 },
 
@@ -81,6 +84,7 @@ impl CredwynError {
             DurationTooLong { .. } => "DurationTooLong",
             DepositNotOwned { .. } => "DepositNotOwned",
             DepositUnlocksTooEarly { .. } => "DepositUnlocksTooEarly",
+            BoostLocked { .. } => "BoostLocked",
             InsufficientLiquidity { .. } => "InsufficientLiquidity",
             NoOpenLoan { .. } => "NoOpenLoan",
             InsufficientRepayment { .. } => "InsufficientRepayment",
@@ -112,6 +116,7 @@ pub const ERROR_CODES: &[&str] = &[
     "NotDue",
     "InsufficientShares",
     "PartnerLocked",
+    "BoostLocked",
 ];
 
 #[cfg(test)]
@@ -134,6 +139,7 @@ mod tests {
                 limit: 2u128.into(),
             },
             CredwynError::PartnerLocked { min_tier: 1 },
+            CredwynError::BoostLocked { min_tier: 1 },
         ];
         for e in errs {
             let msg = e.to_string();

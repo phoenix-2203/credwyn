@@ -1,0 +1,76 @@
+name: devnet-image
+# Builds MetaEarth's single-node private-network image (openmetaearth/me-hub, docker/Dockerfile)
+# at a pinned commit (default d5d0e10 = me-hub v2.0.20, what the public testnet runs) and publishes it to GHCR, so the devnet VPS only pulls it (no 10+ GB build there).
+# Image: ghcr.io/<owner>/credwyn-devnet:<me-hub commit>
+on:
+  workflow_dispatch:
+    inputs:
+      me_hub_commit:
+        description: me-hub commit to build
+        default: d5d0e10
+  push:
+    paths:
+      - .github/workflows/devnet-image.yml
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  ME_HUB_COMMIT: ${{ inputs.me_hub_commit || 'd5d0e10' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out me-hub at the pinned commit
+        run: |
+          git clone https://github.com/openmetaearth/me-hub me-hub
+          git -C me-hub checkout "$ME_HUB_COMMIT"
+          git -C me-hub log -1 --format='%H %s'
+
+      - name: Use Go 1.24 in the builder stage
+        # me-hub @ 1e9eff8 requires go >= 1.24 (go.mod), but its docker/Dockerfile still starts from
+        # golang:1.23 with GOTOOLCHAIN=local, so the upstream build fails. Swap the builder base image only.
+        working-directory: me-hub
+        run: |
+          grep -q '^FROM golang:1.23-bullseye' docker/Dockerfile
+          sed -i 's/^FROM golang:1.23-bullseye/FROM golang:1.24-bookworm/' docker/Dockerfile
+          grep '^FROM' docker/Dockerfile
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: me-hub/go.mod
+          cache: false
+
+      - name: Vendor Go modules (the Dockerfile builds with -mod=vendor)
+        working-directory: me-hub
+        run: go mod vendor
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image name
+        id: img
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/credwyn-devnet" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: me-hub
+          file: me-hub/docker/Dockerfile
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            GIT_VERSION=${{ env.ME_HUB_COMMIT }}
+            GIT_COMMIT=${{ env.ME_HUB_COMMIT }}
+          tags: |
+            ${{ steps.img.outputs.name }}:${{ env.ME_HUB_COMMIT }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=ME Hub single-node devnet for Credwyn (me-hub ${{ env.ME_HUB_COMMIT }})

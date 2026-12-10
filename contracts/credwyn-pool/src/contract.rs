@@ -17,7 +17,7 @@ use credwyn_types::passport::{
 };
 use credwyn_types::pool::{
     ConfigResponse, ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan, LoanStatus,
-    LoansResponse, PoolResponse, QueryMsg,
+    LoansResponse, PoolResponse, QueryMsg, BOOST_CAP_BPS, BOOST_MIN_TIER,
 };
 use credwyn_types::{CredwynError, Did, KycLevel, Tier, BPS_DENOMINATOR, DENOM};
 use cw_storage_plus::Bound;
@@ -374,7 +374,8 @@ fn check_eligibility(deps: Deps, c: &Config, address: &str) -> ContractResult<El
 }
 
 /// Savings boost (C5). A signal of commitment, **not collateral**: ME lets a depositor withdraw a
-/// fixed deposit early (QUESTIONS.md Q01), so the boost is small and capped at the base limit.
+/// fixed deposit early (QUESTIONS.md Q01), so it costs a fraudster little (Q10). So the boost needs
+/// tier [`BOOST_MIN_TIER`] (one on-time repayment) and is capped at [`BOOST_CAP_BPS`] of the base limit.
 /// The deposit must be the borrower's, in umec, and end after the loan's due date.
 fn savings_boost(
     deps: Deps,
@@ -382,10 +383,16 @@ fn savings_boost(
     address: &str,
     fixed_deposit_id: u64,
     due_at: u64,
+    tier: Tier,
     base_limit: Uint128,
 ) -> ContractResult<Uint128> {
     if c.boost_bps == 0 {
         return Ok(Uint128::zero());
+    }
+    if tier < BOOST_MIN_TIER {
+        return Err(CredwynError::BoostLocked {
+            min_tier: BOOST_MIN_TIER,
+        });
     }
     let not_owned = || CredwynError::DepositNotOwned {
         id: fixed_deposit_id,
@@ -408,7 +415,8 @@ fn savings_boost(
         .principal
         .amount
         .multiply_ratio(u128::from(c.boost_bps), BPS_DENOMINATOR);
-    Ok(boost.min(base_limit))
+    let cap = base_limit.multiply_ratio(u128::from(BOOST_CAP_BPS), BPS_DENOMINATOR);
+    Ok(boost.min(cap))
 }
 
 /// Whether the borrower still holds the boost deposit (checked at repay; reported, not enforced).
@@ -465,6 +473,7 @@ fn borrow(
             info.sender.as_str(),
             id,
             due_at,
+            e.tier,
             e.base_limit,
         )?;
     }
@@ -805,7 +814,7 @@ fn limit(
             if let Some(id) = fixed_deposit_id {
                 let duration = duration_seconds.unwrap_or(c.max_duration_seconds);
                 let due_at = env.block.time.seconds() + duration;
-                match savings_boost(deps, &c, address, id, due_at, e.base_limit) {
+                match savings_boost(deps, &c, address, id, due_at, e.tier, e.base_limit) {
                     Ok(boost) => resp.boost = boost,
                     Err(err) => resp.boost_reason = Some(err.code().to_string()),
                 }

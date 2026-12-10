@@ -1,5 +1,5 @@
 # Status — CHAIN lane (owner: investorquab)
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-10_
 
 ## Done
 - C2 interface v1 drafted: `packages/credwyn-types` (types, error codes, event names, deployment file shape),
@@ -28,18 +28,15 @@ _Last updated: 2026-12-08_
 - `QUESTIONS.md` started: every question/problem, answered or not (rule added to CLAUDE.md).
 
 ## In progress
-- C2–C7 are merged to main (Abayomi approved all 7, 2026-12-08). #5 closed.
-- PR #26: tests for fixed deposit id 0 and nanosecond timestamps (P05).
-- PR #27: refuse deposits into a pool worth nothing (Q05).
-- C8 (branch `chain/C8-testnet`, stacked on #27): testnet endpoints checked live; the fixed-deposit query works on the
-  testnet's new path (P10); security pass (locked first shares, repay can't be blocked, duration bounds); docs.
-  Testnet deploy waits for the faucet to fund `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` and for Q09.
-- Issue #28: Abayomi deploys to the devnet after the reset and posts `deployments/devnet.json`.
+- C2–C8 part 1 merged (#26, #27, #29). Q09 = B (Abayomi), Q10 = tier 1 + half cap (investorquab).
+- C8 part 2 (branch `chain/C8-judge-passport-q10`, PR labelled `interface`): interface v1.2.0 (`judge_passport`,
+  `judge_partner_demo`, `BoostLocked`), boost from tier 1 capped at half the base limit, deploy script with a separate
+  judge set. Tested on a local d5d0e10 devnet (judge tiers stay in judge mode; tier-0 boost refused; "for contracts"
+  deposit boosts, ordinary one doesn't). **Deployed to the public testnet**: `deployments/testnet.json` (codes 101–103).
 
 ## Next
-- Testnet deploy: `node scripts/deploy/deploy.mjs --network testnet --build`, commit `deployments/testnet.json`,
-  then a borrow → repay run with a testnet ME ID (KYC 2) and one boosted loan on a "for contracts" deposit.
-- Commit `deployments/devnet.json` from #28.
+- After the PR merges: Abayomi redeploys the devnet with the new script and posts `deployments/devnet.json` (#28).
+- Testnet run: borrow → repay with a KYC-2 testnet ME ID; one boosted loan on a "for contracts" deposit (1-day term, #47).
 - C9 (Dec 17): run records for the submission.
 
 ## Blockers
@@ -48,6 +45,9 @@ _Last updated: 2026-12-08_
 - Savings boost decided (keep, capped at base limit, a signal: QUESTIONS.md Q01).
 
 ## Notes for PRODUCT lane
+- Interface v1.2.0: `judge_passport` / `judge_partner_demo` in deployments; error `BoostLocked`; boost from tier 1,
+  capped at half the base limit (`BOOST_MIN_TIER`, `BOOST_CAP_BPS`). The mock and sim may need the new rule.
+- `deployments/testnet.json` is live (deployed 2026-12-10 over RPC; P11 looked intermittent).
 - **P10:** on the testnet, contracts only see fixed deposits opened with `MsgDoFixedDepositForSctPrompt`; the app's
   deposit step and P8 seeding must use it. Consider the devnet image at me-hub d5d0e10 to match the testnet.
 - First deposit into a pool now gets `amount - 1000` shares (1 000 locked for good). Your mock may assume 1:1.

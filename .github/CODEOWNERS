@@ -1,16 +1,15 @@
-# Replace the placeholders with real GitHub usernames before committing.
-/contracts/            @CHAIN_OWNER_USERNAME
-/schema/               @CHAIN_OWNER_USERNAME
-/config/               @CHAIN_OWNER_USERNAME
-/deployments/          @CHAIN_OWNER_USERNAME
-/scripts/deploy/       @CHAIN_OWNER_USERNAME
+/contracts/            @investorquab
+/schema/               @investorquab
+/config/               @investorquab
+/deployments/          @investorquab
+/scripts/deploy/       @investorquab
 /app/                  @phoenix-2203
 /client/               @phoenix-2203
 /sim/                  @phoenix-2203
 /scripts/seed/         @phoenix-2203
 /devnet/               @phoenix-2203
 /docs/submission/      @phoenix-2203
-/packages/credwyn-types/ @CHAIN_OWNER_USERNAME @phoenix-2203
-/INTERFACE.md          @CHAIN_OWNER_USERNAME @phoenix-2203
-/CLAUDE.md             @CHAIN_OWNER_USERNAME @phoenix-2203
-/.github/              @CHAIN_OWNER_USERNAME @phoenix-2203
+/packages/credwyn-types/ @investorquab @phoenix-2203
+/INTERFACE.md          @investorquab @phoenix-2203
+/CLAUDE.md             @investorquab @phoenix-2203
+/.github/              @investorquab @phoenix-2203

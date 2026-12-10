@@ -21,6 +21,34 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
+- Raised: 2026-12-10 · Abayomi · BOTH
+- Status: open
+- Context: `https://beta-hub-26657.explorer-testnet.me` answers GET (`/status` 200) but every JSON-RPC POST gets the server's
+  own "503 Service Temporarily Unavailable" page (5 tries over 30 s, 11:45 Lagos). CosmJS connects by POST, so
+  `CosmWasmClient.connect`, the app's real mode, `scripts/deploy/deploy.mjs` and the seed scripts all fail on the testnet.
+  REST (`beta-hub-1317`) works for GET and POST: a transfer signed offline and sent to `POST /cosmos/tx/v1beta1/txs`
+  went through (tx D8DE430098AB…).
+- Options: A) wait and retry (may be temporary). B) ask the organisers. C) send transactions through REST: sign offline,
+  broadcast via `/cosmos/tx/v1beta1/txs`, read contracts via `/cosmwasm/wasm/v1/contract/{addr}/smart/{base64}`.
+- Answer:
+- Follow-up: PRODUCT can add a REST fallback to the client if it stays down.
+  CHAIN, 2026-12-10 ~13:00 UTC: JSON-RPC POST worked from the cloud session (3/3 `abci_info`), and
+  `scripts/deploy/deploy.mjs --network testnet` deployed all six contracts over RPC (`deployments/testnet.json`).
+  So it looks intermittent; the deploy script still has no REST fallback.
+
+### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
+- Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
+- Status: answered
+- Context: two demo wallets got testnet ME IDs through the faucet's "Real-Person Verification" (face scan). Both came
+  back `KYC_LEVEL_ONE`, so the pool refuses them (`KycTooLow`). "Advanced Verification" is the other option; its level
+  isn't known yet.
+- Options: A) get level 2 through Advanced Verification for each borrower. B) deploy the testnet pool with
+  `min_kyc_level` 1 and say so in the submission. C) both: try A first, fall back to B.
+- Answer: **A**: Advanced Verification gives `KYC_LEVEL_TWO` (Ada's wallet, 2026-12-10). The pool keeps level 2.
+  Abayomi, 2026-12-10.
+- Follow-up: Funmi (lender) stays at level 1 and shows the "KYC too low" refusal on the testnet (Dami's role).
+
 ### Q08 · What does the partner demo "unlock" in the story?
 - Raised: 2026-12-08 · investorquab (C6) · BOTH
 - Status: answered
@@ -40,6 +68,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   show a "deposit withdrawn" stamp in the app's Passport view.
 - Answer: **C** (which includes A): repayment still counts and the tier still climbs, but the Passport view shows a "deposit withdrawn" mark on that loan, read from `deposit_kept` on the repay event. Chosen by Abayomi, 2026-12-08.
 - Follow-up: PRODUCT, in P7 (needs the real repay events); no contract change.
+- Done 2026-12-09 (PR #36): `depositKept(did)` in the client reads `deposit_kept` from repay events; stamps say "Savings deposit kept" / "withdrawn early". Mock demo panel can withdraw a deposit early.
 
 ### Q06 · Who calls `mark_default`?
 - Raised: 2026-12-07 · investorquab (C4) · BOTH
@@ -51,6 +80,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   can press it. C) both.
 - Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by Abayomi, 2026-12-08.
 - Follow-up: PRODUCT: Lend view now (on the mock); keeper script in `scripts/seed/` with P7/P8, once contracts are on the devnet.
+- Done 2026-12-09 (PR #35): `scripts/seed/keeper.mjs --network devnet [--judge]`, tested on devnet (marked a judge-pool loan). Cron line in the script header.
 
 ### Q05 · Depositing into a pool whose value is zero
 - Raised: 2026-12-07 · investorquab (C4) · CHAIN
@@ -73,6 +103,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) pool tries the new path, falls back to the old one (works on testnet and devnet). B) make the path a
   pool setting (interface change).
 - Answer: **A** (investorquab, 2026-12-08, C8 branch `chain/C8-testnet`). No interface change.
+  Confirmed on chain (local d5d0e10 devnet, 2026-12-10): a `deposit-fixed-for-sct-prompt` deposit boosts the loan; an
+  ordinary `deposit-fixed` one is invisible to the pool (`DepositNotOwned`).
 - Follow-up: PRODUCT: the app's "open a fixed deposit" step must send `MsgDoFixedDepositForSctPrompt`
   (type URL `/metaearth.wstaking.MsgDoFixedDepositForSctPrompt`, fields `account`, `principal`, `term`), and P8 seeding
   likewise. Devnet: consider building the image at d5d0e10 so it matches the testnet (the reset is a good moment).
@@ -168,15 +200,30 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
 - Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
 
+## Answered / resolved
+
+### Q10 · The savings boost costs a fraudster nothing, and in the sim it raises losses once they use it
+- Raised: 2026-12-10 · Abayomi (P03 sim) · BOTH (contract/config change is CHAIN's)
+- Status: answered
+- Context: P03 (`sim/results/results.md`, last table). A fixed deposit can be withdrawn early, so opening one costs only
+  the interest given up. A fraudster can open one just big enough to max the boost (capped at the tier limit), strike,
+  and take it back. **Simulated, illustrative assumptions, internal only:** with no fraudster gaming it, tiers + boost
+  loses 1.96% vs 2.08% for tiers alone; with 25% gaming it, 2.23%; with all of them, 3.03%, above the 2% fee.
+  Capping the boost at half the tier limit: 1.99% / 2.12% / 2.53%.
+- Options: A) keep as is. B) cap the boost at half the tier limit. C) count only deposits opened a set time before the
+  borrow. D) boost only from tier 1 up. E) drop the boost.
+- Answer: **B + D**: the boost starts at tier 1 (a tier-0 borrower naming a deposit gets `BoostLocked`) and adds at most
+  half the tier limit. investorquab, 2026-12-10; interface v1.2.0 (PR #48).
+- Follow-up: PRODUCT updates mock, app and sim to the new rule.
+
 ### P03 · Simulation assumes fixed deposits stay locked
 - Raised: 2026-12-07 · investorquab · PRODUCT
-- Status: open
-- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumes the deposit stays locked past each
-  due date.
-- Answer:
-- Follow-up: a sensitivity run where some boosted borrowers withdraw early.
-
-## Answered / resolved
+- Status: resolved
+- Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumed the deposit stays locked.
+- Answer: in the sim the boost never covered losses, so a withdrawal alone changes nothing; the real risk is that a
+  refundable deposit is free for fraudsters to game. Added `fraud_games_boost` and `boost_cap` and a sensitivity table.
+  Led to Q10. Abayomi, 2026-12-10.
+- Follow-up: none.
 
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
 - Raised: 2026-12-07 · investorquab · BOTH

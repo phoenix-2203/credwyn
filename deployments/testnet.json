@@ -1,0 +1,33 @@
+{
+  "network": "testnet",
+  "chain_id": "mechain_400-1",
+  "rpc": "https://beta-hub-26657.explorer-testnet.me",
+  "rest": "https://beta-hub-1317.explorer-testnet.me",
+  "explorer": "https://www.explorer-testnet.me",
+  "interface_version": "1.2.0",
+  "passport": {
+    "code_id": 101,
+    "address": "me1z53w2gvlw82x2fqzxqstc4e8x8zdqkhrz8rv597zajpryj783cxq4rfekf"
+  },
+  "pool": {
+    "code_id": 102,
+    "address": "me1ee0lrwuxm8cvm4nk7v4tam3kaqru5sfh9vgl59fhnachv6zt6htsxck0dl"
+  },
+  "partner_demo": {
+    "code_id": 103,
+    "address": "me1pkzzlx3qwsawcmszp08ep3x9pfgtt99wv2ryxvltcxnyak93e7jsjcq56k"
+  },
+  "judge_pool": {
+    "code_id": 102,
+    "address": "me178y9634dnhlplues7vp69ftauzzfw4jfu74xxnx48gjy8q94gudqe7pq7x"
+  },
+  "judge_passport": {
+    "code_id": 101,
+    "address": "me1njeekrlc6dcavuvq63y37lv8lgnphpt3jlzt8sz7lvmpwecudyuqz646md"
+  },
+  "judge_partner_demo": {
+    "code_id": 103,
+    "address": "me1da49s7asexwuesmnu0pcprw0vpzdt4985wafxkczrylxdthkyv3quqml3l"
+  },
+  "deployed_at": 1796907722
+}

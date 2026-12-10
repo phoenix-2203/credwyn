@@ -1,0 +1,29 @@
+# Credwyn app sites for the VPS's existing Caddy (systemd caddy.service).
+# app/deploy/setup.sh fills in the placeholders, copies this to /etc/caddy/credwyn-app.caddy
+# and adds one `import` line to /etc/caddy/Caddyfile.
+
+(credwyn_static) {
+	encode gzip
+	file_server
+	# Next.js hashed assets never change; pages are re-checked
+	@assets path /_next/static/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	header -Server
+	handle_errors {
+		@notfound expression {err.status_code} == 404
+		rewrite @notfound /404.html
+		file_server
+	}
+}
+
+# Real mode on the ME network the app was built for
+app.credwyn.{$DOMAIN} {
+	root * {$WWW_APP}
+	import credwyn_static
+}
+
+# Mock mode: simulated pool in the browser, guided judge steps
+demo.credwyn.{$DOMAIN} {
+	root * {$WWW_DEMO}
+	import credwyn_static
+}

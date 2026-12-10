@@ -5,6 +5,7 @@ export const MESSAGES: Record<ErrorCode, string> = {
   NoMeId: "This wallet has no ME ID, so it can't borrow. Credit is tied to ME IDs, and a new ME ID needs its own KYC in ME Pass.",
   DidInactive: "Your ME ID isn't active. Reactivate it in ME Pass to borrow.",
   KycTooLow: "Your ME ID needs KYC level 2 to borrow. Raise it in ME Pass.",
+  BoostLocked: "The savings boost starts at tier 1. Repay one loan on time first.",
   OpenLoanOrDefault: "Your ME ID already has a loan open or an unpaid default. Repay it first, from any of your wallets.",
   ExceedsLimit: "That's more than your limit. Lower the amount.",
   DurationTooShort: "That loan is too short. Choose a longer time to repay.",
@@ -29,10 +30,20 @@ export function messageFor(code: string | null | undefined): string {
   return c ? MESSAGES[c] : code;
 }
 
+/** Errors from the chain or the wallet rather than from Credwyn. */
+const CHAIN_ERRORS: [RegExp, string][] = [
+  [/insufficient funds|insufficient fee|smaller than/i, "This wallet doesn't have enough MEC for this, including the small network fee. Add MEC and try again."],
+  [/account .* (does not exist|not found)|does not exist on chain/i, "This wallet has never held MEC, so the chain doesn't know it yet. Send it some MEC first."],
+  [/request rejected|rejected by (the )?user|user denied/i, "You cancelled it in your wallet. Nothing was sent."],
+  [/failed to fetch|network ?error|timed? ?out|ECONNREFUSED|socket hang up/i, "Couldn't reach the ME network. Check your connection and try again."],
+];
+
 /** Turn anything thrown by the client into one sentence for the screen. */
 export function explain(e: unknown): string {
   if (isCredwynError(e)) return MESSAGES[e.code];
   const msg = e instanceof Error ? e.message : String(e);
   const code = errorCodeFrom(msg);
-  return code ? MESSAGES[code] : msg;
+  if (code) return MESSAGES[code];
+  for (const [pattern, text] of CHAIN_ERRORS) if (pattern.test(msg)) return text;
+  return msg;
 }

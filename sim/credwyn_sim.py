@@ -3,7 +3,7 @@
 Compares three lending policies on the same synthetic borrower population:
   flat         every borrower gets the same limit
   tiers        limit starts at tier 0 and climbs one tier per on-time repayment
-  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit, capped at the tier limit
+  tiers_boost  tiers, plus a boost of boost_bps of a locked fixed deposit: from tier 1, at most half the tier limit
 
 Contract parameters (tier limits, fee, boost rate, tier rules) are read from
 config/credwyn.default.json, which the CHAIN lane owns. Behavioural assumptions
@@ -52,6 +52,13 @@ class Params:
     p_deposit: np.ndarray
     fraud_impatient: float
     repays_per_tier: int = 1  # config rule is 1; >1 is a design proposal tested here
+    # P03: ME Hub lets a fixed deposit be withdrawn early, so it costs a fraudster only the forgone interest.
+    # This share of fraudsters opens one just big enough to max out the boost, then takes it back after the strike.
+    fraud_games_boost: float = 0.0
+    # boost rule (interface v1.2.0, QUESTIONS.md Q10): from tier 1, at most half the tier limit.
+    # The old rule (from tier 0, up to the whole tier limit) is boost_min_tier=0, boost_cap=1.0.
+    boost_cap: float = 0.5
+    boost_min_tier: int = 1
 
     @property
     def top_tier(self) -> int:
@@ -99,6 +106,10 @@ def make_population(p: Params, rng: np.random.Generator) -> dict:
     has_dep = rng.random(n) < p.p_deposit[kind]
     deposit = np.where(has_dep, rng.lognormal(np.log(p.deposit_median), p.deposit_sigma, n), 0.0)
     impatient = (kind == 2) & (rng.random(n) < p.fraud_impatient)
+    # drawn last so the earlier draws (and the base results) are unchanged when fraud_games_boost is 0
+    games = (kind == 2) & (rng.random(n) < p.fraud_games_boost)
+    max_boost_deposit = p.tier_limits[-1] / p.boost_rate if p.boost_rate else 0.0
+    deposit = np.where(games, np.maximum(deposit, max_boost_deposit), deposit)
     return {"kind": kind, "deposit": deposit, "impatient": impatient}
 
 
@@ -136,8 +147,9 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
         else:
             limit = p.tier_limits[tier]
             if policy == "tiers_boost":
-                # boost is capped at the base (tier) limit, as in the pool contract (C5, interface v1.1)
-                limit = limit + np.minimum(deposit * p.boost_rate, limit)
+                # as in the pool contract (interface v1.2.0): from tier 1, capped at half the base (tier) limit
+                boost = np.minimum(deposit * p.boost_rate, limit * p.boost_cap)
+                limit = limit + np.where(tier >= p.boost_min_tier, boost, 0.0)
         can_grow = np.full(n, False) if policy == "flat" else tier < p.top_tier
 
         # 3. who borrows, and how much

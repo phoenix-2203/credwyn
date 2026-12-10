@@ -1,12 +1,17 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { bps, parseMec, type FixedDeposit, type Loan, type PoolConfig } from "@credwyn/client";
 import { useRead, useSession } from "@/lib/session";
 import { day, dayTime, durationLabel, mec, relative } from "@/lib/format";
 import { messageFor } from "@/lib/messages";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
+import { feeReserve } from "@/lib/fees";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
+/** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
+const BOOST_MIN_TIER = 1;
+const BOOST_CAP_BPS = 5_000;
+
 const DURATIONS = [600, 3_600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
 
 export default function BorrowPage() {
@@ -51,13 +56,14 @@ export default function BorrowPage() {
 }
 
 function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; balance: string; config: PoolConfig }) {
-  const { client, address } = useSession();
+  const { client, address, mode } = useSession();
   const { run, pending, toast } = useTx();
   const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
+  const reserve = feeReserve(mode);
   const late = loan.status === "open" && now > loan.due_at;
   const defaultable = loan.status === "open" && now > loan.default_at;
   const otherWallet = loan.borrower !== address;
-  const short = BigInt(balance) < BigInt(owed);
+  const short = BigInt(balance) < BigInt(owed) + reserve;
 
   return (
     <section className={`loan-card${loan.status === "defaulted" ? " defaulted" : late ? " late" : ""}`} aria-labelledby="loan-title">
@@ -73,9 +79,13 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
         {loan.status === "open" && <div><dt>Grace ends</dt><dd>{dayTime(loan.default_at)}</dd></div>}
       </dl>
       {otherWallet && <Notice>Opened from another wallet with the same ME ID. You can repay it from this one.</Notice>}
-      {loan.status === "open" && <Notice>One loan per ME ID: you can't open another, in this pool or any other Credwyn pool, until this one is repaid.</Notice>}
+      {loan.status === "open" && <Notice>One loan per ME ID: you can't open another until this one is repaid, from this wallet or any other.</Notice>}
       {late && !defaultable && <Notice tone="warn" title="Repay before the grace period ends">A late repayment keeps your tier. After {dayTime(loan.default_at)} it becomes a default.</Notice>}
-      {short && <Notice tone="warn">This wallet holds {mec(balance)}. Add MEC to repay {mec(owed)}.</Notice>}
+      {short && (
+        <Notice tone="warn">
+          This wallet holds {mec(balance)}. Add MEC to repay {mec(owed)}{reserve > 0n ? `, plus a little for the network fee (keep ${mec(reserve, 2)} spare)` : ""}.
+        </Notice>
+      )}
       <button className="btn" disabled={pending || short} onClick={() => run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")}>
         Repay {mec(owed)}
       </button>
@@ -94,15 +104,15 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
   );
 }
 
-type BorrowData = { config: PoolConfig; now: number; deposits: FixedDeposit[]; limit: { total_limit: string; base_limit: string; boost: string; boost_reason?: string | null; tier: number } };
+type BorrowData = { config: PoolConfig; now: number; balance: string; deposits: FixedDeposit[]; limit: { total_limit: string; base_limit: string; boost: string; boost_reason?: string | null; tier: number } };
 
 function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
   data: BorrowData; duration: number; setDuration: (n: number) => void; depositId: number | null; setDepositId: (n: number | null) => void;
 }) {
-  const { client, address } = useSession();
+  const { client, address, mode } = useSession();
   const { run, pending, toast } = useTx();
   const [amountText, setAmountText] = useState("");
-  const { config, now, deposits, limit } = data;
+  const { config, now, deposits, limit, balance } = data;
 
   const parsed = useMemo(() => {
     if (!amountText.trim()) return { umec: null, error: null };
@@ -112,6 +122,22 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
   const fee = parsed.umec ? bps(parsed.umec, config.fee_bps) : 0n;
   const durations = DURATIONS.filter(d => d >= config.min_duration_seconds && d <= config.max_duration_seconds);
   const dueAt = now + duration;
+  const selected = deposits.find(d => d.id === depositId);
+
+  // the pool's limits decide which loan lengths exist (the judge pool allows minutes only): keep a valid one picked
+  useEffect(() => {
+    if (durations.length && !durations.includes(duration)) {
+      setDuration(durations.filter(d => d <= 14 * 86_400).pop() ?? durations[0]);
+    }
+  }, [durations, duration, setDuration]);
+  // a deposit that unlocks before the new due date can't boost: drop it rather than send a loan that will fail
+  useEffect(() => {
+    if (selected && selected.end_time <= dueAt) setDepositId(null);
+  }, [selected, dueAt, setDepositId]);
+
+  const boostBlocked = depositId !== null && !!limit.boost_reason;
+  const capped = BigInt(limit.total_limit) < BigInt(limit.base_limit) + BigInt(limit.boost);
+  const noFee = feeReserve(mode) > 0n && BigInt(balance) < feeReserve(mode);
 
   const submit = async () => {
     if (!parsed.umec) return;
@@ -127,8 +153,14 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
         <span className="muted">
           Tier {limit.tier} limit {mec(limit.base_limit, 2)}
           {BigInt(limit.boost) > 0n && `, plus ${mec(limit.boost, 2)} savings boost`}
+          {capped && ". Lower for now: that's all the pool has available."}
         </span>
       </div>
+      {noFee && (
+        <Notice tone="warn" title="Add a little MEC first">
+          Sending a transaction costs a small network fee, paid from this wallet. Keep at least {mec(feeReserve(mode), 2)} in it.
+        </Notice>
+      )}
 
       <div className="field">
         <label htmlFor="amount">Amount</label>
@@ -155,9 +187,12 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
         <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
           <legend>Savings boost</legend>
           <span className="hint">
-            A fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to your limit,
-            up to your tier limit again. The deposit stays yours and isn't touched.
+            From tier 1, a fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to
+            your limit, up to half your tier limit. The deposit stays yours and isn't touched.
           </span>
+          {limit.tier < BOOST_MIN_TIER
+            ? <Notice title="Unlocks at tier 1">Repay one loan on time and your savings can raise your limit.</Notice>
+            : (
           <ul className="deposits">
             <li>
               <label className="deposit-choice">
@@ -167,13 +202,14 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
             </li>
             {deposits.map(d => {
               const usable = d.end_time > dueAt;
-              // the pool caps the boost at the tier (base) limit (C5, interface v1.1)
+              // the pool caps the boost at half the tier (base) limit (interface v1.2.0, Q10)
               const rawBoost = bps(d.principal, config.boost_bps);
-              const shownBoost = rawBoost < BigInt(limit.base_limit) ? rawBoost : BigInt(limit.base_limit);
+              const cap = bps(limit.base_limit, BOOST_CAP_BPS);
+              const shownBoost = rawBoost < cap ? rawBoost : cap;
               return (
                 <li key={d.id}>
                   <label className={`deposit-choice${usable ? "" : " unusable"}`}>
-                    <input type="radio" name="deposit" checked={depositId === d.id} onChange={() => setDepositId(d.id)} />
+                    <input type="radio" name="deposit" checked={depositId === d.id} disabled={!usable} onChange={() => setDepositId(d.id)} />
                     <span>{mec(d.principal, 2)} deposit, +{mec(shownBoost, 2)}</span>
                     <span className="sub">{usable ? `Unlocks ${day(d.end_time)}` : `Unlocks ${day(d.end_time)}, before this loan is due`}</span>
                   </label>
@@ -181,7 +217,8 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
               );
             })}
           </ul>
-          {limit.boost_reason && <span className="hint" role="alert">{messageFor(limit.boost_reason)}</span>}
+            )}
+          {limit.boost_reason && limit.boost_reason !== "BoostLocked" && <span className="hint" role="alert">{messageFor(limit.boost_reason)}</span>}
         </fieldset>
       )}
 
@@ -193,7 +230,7 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
         </dl>
       )}
 
-      <button className="btn" type="submit" disabled={pending || !parsed.umec || over || BigInt(parsed.umec) === 0n}>
+      <button className="btn" type="submit" disabled={pending || noFee || boostBlocked || !parsed.umec || over || BigInt(parsed.umec) === 0n}>
         {parsed.umec && !over ? `Borrow ${mec(parsed.umec)}` : "Borrow"}
       </button>
       {toast}
