@@ -4,8 +4,9 @@
 //   node scripts/deploy/deploy.mjs --network devnet [--build] [--no-judge] [--force]
 //
 // Uploads the three contracts from artifacts/ (run build.sh first, or pass --build), instantiates the
-// Passport, the pool, the judge pool (judge-mode durations, same Passport) and the partner demo, adds both
-// pools as Passport writers, checks the result, and writes deployments/<network>.json for the app.
+// Passport, the pool and the partner demo, plus a separate judge set (judge Passport, judge pool with
+// judge-mode durations, judge partner demo: QUESTIONS.md Q09), makes each pool its own Passport's only
+// writer, checks the result, and writes deployments/<network>.json for the app.
 // Pool settings come from config/credwyn.default.json; endpoints from scripts/deploy/networks.json.
 // The deployer key comes from DEPLOYER_MNEMONIC in the repo's .env (never committed).
 import { execFileSync } from "node:child_process";
@@ -149,31 +150,45 @@ async function main() {
   // Instantiate with the deployer as Passport admin so it can add the writers, then hand over if needed.
   const passport = await inst(codes.passport, { admin: deployer }, "credwyn-passport");
   const pool = await inst(codes.pool, poolMsg(cfg, admin, passport.address), "credwyn-pool");
-  const judge = args.judge && net.judge_pool
-    ? await inst(codes.pool, poolMsg(cfg, admin, passport.address, cfg.judge_mode), "credwyn-judge-pool")
-    : null;
   const partner = await inst(codes.partner_demo, { passport: passport.address }, "credwyn-partner-demo");
 
-  for (const p of [pool, judge].filter(Boolean)) {
-    await client.execute(deployer, passport.address, { add_writer: { addr: p.address } }, fee);
-    console.log(`added writer ${p.address}`);
+  // Judge mode (QUESTIONS.md Q09 = B): its own Passport, so tiers earned with minutes-long loans never count
+  // in the main pool, plus a partner demo reading it for the badge.
+  let judge = null;
+  if (args.judge && net.judge_pool) {
+    const jPassport = await inst(codes.passport, { admin: deployer }, "credwyn-judge-passport");
+    const jPool = await inst(codes.pool, poolMsg(cfg, admin, jPassport.address, cfg.judge_mode), "credwyn-judge-pool");
+    const jPartner = await inst(codes.partner_demo, { passport: jPassport.address }, "credwyn-judge-partner-demo");
+    judge = { passport: jPassport, pool: jPool, partner: jPartner };
   }
-  if (admin !== deployer) {
-    await client.execute(deployer, passport.address, { update_admin: { admin } }, fee);
-    console.log(`passport admin -> ${admin}`);
+
+  // [passport, its pool, its partner demo] for the main set and the judge set.
+  const sets = [[passport, pool, partner]];
+  if (judge) sets.push([judge.passport, judge.pool, judge.partner]);
+
+  for (const [pp, pl] of sets) {
+    await client.execute(deployer, pp.address, { add_writer: { addr: pl.address } }, fee);
+    console.log(`added writer ${pl.address} to ${pp.address}`);
+    if (admin !== deployer) {
+      await client.execute(deployer, pp.address, { update_admin: { admin } }, fee);
+      console.log(`passport ${pp.address} admin -> ${admin}`);
+    }
   }
 
   // Check what we deployed before writing the file the app reads.
-  const writers = (await client.queryContractSmart(passport.address, { writers: {} })).writers;
-  for (const p of [pool, judge].filter(Boolean)) {
-    if (!writers.includes(p.address)) throw new Error(`pool ${p.address} is not a Passport writer`);
+  for (const [pp, pl, pa] of sets) {
+    const writers = (await client.queryContractSmart(pp.address, { writers: {} })).writers;
+    if (JSON.stringify(writers) !== JSON.stringify([pl.address])) {
+      throw new Error(`Passport ${pp.address} writers are ${writers}, expected only ${pl.address}`);
+    }
+    const poolCfg = await client.queryContractSmart(pl.address, { config: {} });
+    if (poolCfg.passport !== pp.address) throw new Error(`pool ${pl.address} points at the wrong Passport`);
+    if (JSON.stringify(poolCfg.tier_limits) !== JSON.stringify(cfg.tier_limits_umec)) {
+      throw new Error(`pool tier_limits ${poolCfg.tier_limits} differ from config`);
+    }
+    const partnerCfg = await client.queryContractSmart(pa.address, { config: {} });
+    if (partnerCfg.passport !== pp.address) throw new Error(`partner demo ${pa.address} points at the wrong Passport`);
   }
-  const poolCfg = await client.queryContractSmart(pool.address, { config: {} });
-  if (JSON.stringify(poolCfg.tier_limits) !== JSON.stringify(cfg.tier_limits_umec)) {
-    throw new Error(`pool tier_limits ${poolCfg.tier_limits} differ from config`);
-  }
-  const partnerCfg = await client.queryContractSmart(partner.address, { config: {} });
-  if (partnerCfg.passport !== passport.address) throw new Error("partner demo points at the wrong Passport");
 
   const deployment = {
     network: args.network,
@@ -185,7 +200,8 @@ async function main() {
     passport,
     pool,
     partner_demo: partner,
-    judge_pool: judge,
+    judge_pool: judge?.pool ?? null,
+    ...(judge ? { judge_passport: judge.passport, judge_partner_demo: judge.partner } : {}),
     deployed_at: Math.floor(Date.now() / 1000),
   };
   writeFileSync(out, JSON.stringify(deployment, null, 2) + "\n");
