@@ -42,7 +42,8 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   repay, withdraw and `mark_default` keep working while paused.
 
 - **Savings boost:** a borrower can name one of their ME fixed deposits that ends after the loan is due. The limit
-  rises by 25% of the deposit (by default), never by more than the tier's own limit.
+  rises by 25% of the deposit (by default), from tier 1 up (one on-time repayment first) and never by more than half
+  the tier's own limit (Q10).
   **On the public testnet (me-hub v2.0.20) contracts only see deposits opened with
   `MsgDoFixedDepositForSctPrompt` (`med tx wstaking deposit-fixed-for-sct-prompt`)**; ordinary fixed deposits
   answer "not found" (`DepositNotOwned`). The pool queries the testnet's path and falls back to the devnet's. ME lets savers withdraw a fixed
@@ -85,8 +86,9 @@ Trust assumptions (documented, not fixed):
   it's added back, because each writes to the Passport in the same transaction.
 - Tiers grow with the **number** of on-time repays, not time or size. A patient fraudster can climb to the top tier
   and then default. Tier limits were set with that in mind (Q02); the judge pool's minutes-long loans make the climb
-  faster (QUESTIONS.md Q09).
-- A fixed deposit can be withdrawn early, so the boost is a signal, not collateral (Q01).
+  faster, so judge mode has its own Passport and partner demo (QUESTIONS.md Q09 = B).
+- A fixed deposit can be withdrawn early, so the boost is a signal, not collateral (Q01). Because it costs a fraudster
+  little, it starts at tier 1 and is capped at half the tier limit (Q10).
 
 ## Building and deploying (C7)
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output). One command builds all three into
@@ -105,8 +107,8 @@ cd scripts/deploy && npm ci && cd ../..
 node scripts/deploy/deploy.mjs --network devnet --build
 ```
 
-It uploads the three contracts, instantiates the Passport, the pool, the judge pool and the partner demo, adds both
-pools as Passport writers, checks the result with queries, and writes `deployments/<network>.json` (schema:
+It uploads the three contracts, instantiates the Passport, the pool and the partner demo, plus a judge set (judge
+Passport, judge pool, judge partner demo: Q09), makes each pool its own Passport's only writer, checks the result with queries, and writes `deployments/<network>.json` (schema:
 `schema/deployment.json`). Settings come from `config/credwyn.default.json` (`min_kyc_level` is turned into its
 number); the judge pool uses the `judge_mode` durations. Endpoints are in `scripts/deploy/networks.json`.
 It refuses to replace an existing `deployments/<network>.json` without `--force`. `--no-judge` skips the judge pool;
