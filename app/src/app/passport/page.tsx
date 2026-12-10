@@ -4,9 +4,11 @@ import { useEffect, useRef } from "react";
 import { isCredwynError, kycLevelFromName } from "@credwyn/client";
 import { useRead, useSession } from "@/lib/session";
 import { mec } from "@/lib/format";
-import { messageFor } from "@/lib/messages";
-import { Stamp } from "@/components/Stamp";
+import { explain, messageFor } from "@/lib/messages";
+import { ledger } from "@/lib/ledger";
+import { LedgerPage } from "@/components/Ledger";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
+import { IndigoPassport } from "@/components/IndigoPassport";
 
 export default function PassportPage() {
   const { address, client } = useSession();
@@ -23,108 +25,91 @@ export default function PassportPage() {
   });
   const { run, pending, toast } = useTx();
 
-  // mark stamps that appeared since the last render, so only a new one animates
-  const seen = useRef<Set<string>>(new Set());
-  const firstPaint = useRef(true);
+  // stamps that appeared since the last render land with the stamp animation; the first paint doesn't animate
+  const seen = useRef<Set<string> | null>(null);
+  const fresh = new Set<string>();
+  if (data && "loans" in data && data.loans && seen.current) {
+    for (const l of data.loans) {
+      const e = ledger([l], data.config)[0];
+      const key = `${l.loan_id}:${e.kind}`;
+      if (!seen.current.has(key)) fresh.add(key);
+    }
+  }
   useEffect(() => {
     if (data && "loans" in data && data.loans) {
-      data.loans.forEach(l => seen.current.add(`${l.loan_id}:${l.status}`));
-      firstPaint.current = false;
+      seen.current = new Set(ledger(data.loans, data.config).map(e => `${e.loan.loan_id}:${e.kind}`));
     }
   }, [data]);
 
-  if (!address) return <main className="screen"><h1>Passport</h1><ConnectPrompt what="see its credit passport" /></main>;
-  if (loading && !data) return <main className="screen" aria-busy="true"><h1>Passport</h1></main>;
-  if (error && !(isCredwynError(error))) return <main className="screen"><h1>Passport</h1><Notice tone="bad">{String(error)}</Notice></main>;
+  const head = (
+    <div className="screen-head">
+      <h1>Passport</h1>
+      <p className="lede">Your credit record, kept on your ME ID. Any ME app can read it; only repayments change it.</p>
+    </div>
+  );
+
+  if (!address) return <main className="screen">{head}<ConnectPrompt what="open its passport" /></main>;
+  if (loading && !data) {
+    return (
+      <main className="screen wide" aria-busy="true">{head}
+        <div className="passport-grid"><div className="skeleton" style={{ height: 300 }} /><div className="skeleton" style={{ height: 300 }} /></div>
+      </main>
+    );
+  }
+  if (error && !isCredwynError(error)) {
+    return <main className="screen">{head}<Notice tone="bad" title="Couldn't read the passport">{explain(error)} It refreshes by itself; you can also reload the page.</Notice></main>;
+  }
   if (!data || !data.meId) {
     return (
-      <main className="screen">
-        <h1>Passport</h1>
+      <main className="screen">{head}
         <Notice tone="warn" title="This wallet has no ME ID">
-          Credwyn keeps your credit record on your ME ID, so it follows you to every wallet and every ME app.
-          Get an ME ID in the ME Pass app, then come back.
+          Credwyn keeps your record on your ME ID, so it follows you to every wallet and every ME app.
+          Get an ME ID in the ME Pass app, then come back with this wallet.
         </Notice>
       </main>
     );
   }
 
   const { meId, passport: p, loans, config, partner, kept } = data;
+  const entries = ledger(loans, config);
   const top = config.tier_limits.length - 1;
-  const limitNow = config.tier_limits[p.tier];
   const next = p.tier < top ? config.tier_limits[p.tier + 1] : null;
 
   return (
-    <main className="screen">
-      <div>
-        <h1>Passport</h1>
-        <p className="lede">Your credit record, kept on your ME ID. Any ME app can read it; only repayments change it.</p>
-      </div>
-
-      <section className="passport" aria-label="Credit passport">
-        <div className="passport-cover">
-          <span className="kicker">ME ID</span>
-          <span className="meid">{meId.did}</span>
-          <span className="kicker">KYC level {kycLevelFromName(meId.kycLevel)}</span>
-        </div>
-        <div className="passport-body">
-          <div className="tier-line">
-            <div className="tier-seal" aria-hidden="true"><div><small>Tier</small><b>{p.tier}</b></div></div>
-            <div className="tier-copy">
-              <span className="big">Tier {p.tier}: up to {mec(limitNow, 2)}</span>
-              {p.open_default
-                ? <span>Locked by an unpaid default. Repaying it reopens borrowing at tier 0.</span>
-                : next
-                  ? <span>Repay your next loan on time to reach tier {p.tier + 1} ({mec(next, 2)}).</span>
-                  : <span>You're at the top tier.</span>}
-            </div>
-          </div>
-
-          <ul className="counts" aria-label="Loan record">
+    <main className="screen wide">
+      {head}
+      <div className="passport-grid">
+        <div style={{ display: "grid", gap: 16 }}>
+          <IndigoPassport did={meId.did} kyc={kycLevelFromName(meId.kycLevel)} tier={p.tier} config={config}
+            locked={p.open_default} next={next} />
+          <ul className="counts panel" aria-label="Loan record">
             <li><b>{p.loans_taken}</b><span>loans</span></li>
             <li className="c-ontime"><b>{p.repaid_on_time}</b><span>on time</span></li>
             <li className="c-late"><b>{p.repaid_late}</b><span>late</span></li>
             <li className="c-default"><b>{p.defaults}</b><span>defaults</span></li>
           </ul>
-
-          <ol className="ladder" aria-label="Tiers and limits">
-            {config.tier_limits.map((lim, i) => (
-              <li key={i} className={i === p.tier ? "current" : i < p.tier ? "reached" : ""} aria-current={i === p.tier ? "step" : undefined}>
-                <b>Tier {i}</b><span>{mec(lim, 0)}</span>
-              </li>
-            ))}
-          </ol>
+          <section className="panel" aria-labelledby="partner-title">
+            <h2 id="partner-title">Trusted member badge</h2>
+            <p className="muted">
+              A community app reads this passport and gives tier 1+ members a Trusted member badge. It sees your counts
+              and tier, never amounts.
+            </p>
+            {partner.unlocked
+              ? <Notice tone="good" title="Trusted member">The community app checked your passport and gave this ME ID the badge.</Notice>
+              : partner.eligible
+                ? <button className="btn" disabled={pending} onClick={() => run(() => client.unlock(address), "Badge claimed.")}>Claim the Trusted member badge</button>
+                : <Notice tone="warn" title="Not yet">{messageFor(partner.reason)}</Notice>}
+          </section>
         </div>
-      </section>
+        <div style={{ display: "grid", gap: 16 }}>
+          <LedgerPage entries={entries} tiers={config.tier_limits} kept={kept} fresh={fresh} title="Ledger"
+            extra={p.open_default || p.has_open_loan
+              ? <Link className="btn secondary" href="/borrow">{p.open_default ? "Repay the default" : "Repay your open loan"}</Link>
+              : <Link className="btn palm" href="/borrow">Borrow up to {mec(config.tier_limits[Math.min(p.tier, top)], 0)}</Link>} />
 
-      <section aria-labelledby="stamps-title" style={{ display: "grid", gap: 8 }}>
-        <h2 id="stamps-title">Repayment stamps</h2>
-        {loans.length === 0
-          ? <p className="stamps-empty">No loans yet. Your first on-time repayment earns your first stamp. <Link href="/borrow">Borrow</Link></p>
-          : (
-            <ul className="stamps">
-              {loans.map(l => {
-                const key = `${l.loan_id}:${l.status}`;
-                const fresh = !firstPaint.current && !seen.current.has(key);
-                return <Stamp key={key} loan={l} fresh={fresh} depositKept={kept[l.loan_id]} />;
-              })}
-            </ul>
-          )}
-      </section>
-
-      <section className="panel" aria-labelledby="partner-title">
-        <h2 id="partner-title">Trusted member badge</h2>
-        <p className="lede">
-          A community app reads this passport and gives tier 1+ members a Trusted member badge. It sees only your counts
-          and tier, never amounts.
-        </p>
-        {partner.unlocked
-          ? <Notice tone="good" title="Trusted member">The community app checked your passport and gave this ME ID the badge.</Notice>
-          : partner.eligible
-            ? <button className="btn" disabled={pending} onClick={() => run(() => client.unlock(address), "Badge claimed.")}>Claim the Trusted member badge</button>
-            : <Notice tone="warn" title="Not yet">{messageFor(partner.reason)}</Notice>}
-      </section>
+        </div>
+      </div>
       {toast}
     </main>
   );
 }
-
