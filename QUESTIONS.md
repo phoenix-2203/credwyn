@@ -21,6 +21,22 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P12 · With Q09 = B, a main-pool loan no longer blocks a judge-pool loan (Q03 example)
+- Raised: 2026-12-10 · investorquab · BOTH
+- Status: open
+- Context: the "one open loan per ME ID" lock lives on the Passport (`has_open_loan`, `open_default`). Since Q09 = B
+  the judge pool writes its own Passport, so an ME ID with an open (or defaulted) loan in the main pool can still
+  borrow in the judge pool, and the other way round. Q03's answer used exactly that as its example ("refused a second
+  loan from the judge pool while a main-pool loan is open"); on chain that borrow now succeeds. The lock still holds
+  inside each set: a second loan in the same pool, or in any pool writing the same Passport, gets `OpenLoanOrDefault`.
+  Judge-mode defaults also stay in the judge Passport, which is the point of Q09 = B.
+- Options: A) show `OpenLoanOrDefault` inside one set: borrow twice in the judge pool (or default there, then borrow
+  again). No contract change. B) make the judge pool also check the main Passport's lock (contract + interface change,
+  and judge play could then block a real borrower). C) go back to one shared Passport (undoes Q09 = B).
+- Answer: proposed **A** (investorquab); needs Abayomi's OK because it changes the judge steps.
+- Follow-up: PRODUCT: judge steps, landing copy and the video script use a second loan in the same pool for the
+  `OpenLoanOrDefault` story. The "new wallet → `NoMeId`" story is unchanged.
+
 ### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
 - Raised: 2026-12-10 · Abayomi · BOTH
 - Status: resolved

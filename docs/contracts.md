@@ -87,6 +87,8 @@ Trust assumptions (documented, not fixed):
 - Tiers grow with the **number** of on-time repays, not time or size. A patient fraudster can climb to the top tier
   and then default. Tier limits were set with that in mind (Q02); the judge pool's minutes-long loans make the climb
   faster, so judge mode has its own Passport and partner demo (QUESTIONS.md Q09 = B).
+  The one-open-loan lock is per Passport, so a loan in the main pool doesn't block one in the judge pool (or the
+  reverse), and judge-mode defaults never touch the real Passport (QUESTIONS.md P12).
 - A fixed deposit can be withdrawn early, so the boost is a signal, not collateral (Q01). Because it costs a fraudster
   little, it starts at tier 1 and is capped at half the tier limit (Q10).
 
