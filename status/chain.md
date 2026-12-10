@@ -36,13 +36,13 @@ _Last updated: 2026-12-10_
 
 - C9 run records (branch `chain/C9-run-records`): `scripts/deploy/run-records.mjs` plays lender, kyc, climb,
   boost and default on chain and writes `deployments/runs/<network>-<set>-<time>.json/.md`. Local d5d0e10 devnet,
-  judge set, fresh ME IDs: all 21 steps did what the stories expect (about 7 min). The testnet run needs real ME IDs
-  and MEC (P13). Testnet main pool funded with 2 MEC (tx AD18B793…).
+  judge set, fresh ME IDs: all 21 steps did what the stories expect (about 7 min). **Testnet run done by Abayomi (P13 = B), all
+  steps as expected; CHAIN checked all 16 txs on chain** (`deployments/runs/testnet-judge-20261210T145147Z.md`).
+  `deployments/devnet.json` committed (Abayomi's redeploy; checksums match our build). P14 raised (loan `boost` field). Testnet main pool funded with 2 MEC (tx AD18B793…).
 
 ## Next
-- After the PR merges: Abayomi redeploys the devnet with the new script and posts `deployments/devnet.json` (#28).
 - Testnet run: borrow → repay with a KYC-2 testnet ME ID; one boosted loan on a "for contracts" deposit (1-day term, #47).
-- C9 on the testnet once P13 is answered (actors + MEC); then on the devnet after the redeploy.
+- P14 answer → maybe a small pool change (only the boost actually used goes on the loan).
 - Security pass on the contracts before the submission.
 
 ## Blockers
