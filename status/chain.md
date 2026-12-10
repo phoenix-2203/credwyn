@@ -34,10 +34,16 @@ _Last updated: 2026-12-10_
   judge set. Tested on a local d5d0e10 devnet (judge tiers stay in judge mode; tier-0 boost refused; "for contracts"
   deposit boosts, ordinary one doesn't). **Deployed to the public testnet**: `deployments/testnet.json` (codes 101–103).
 
+- C9 run records (branch `chain/C9-run-records`): `scripts/deploy/run-records.mjs` plays lender, kyc, climb,
+  boost and default on chain and writes `deployments/runs/<network>-<set>-<time>.json/.md`. Local d5d0e10 devnet,
+  judge set, fresh ME IDs: all 21 steps did what the stories expect (about 7 min). The testnet run needs real ME IDs
+  and MEC (P13). Testnet main pool funded with 2 MEC (tx AD18B793…).
+
 ## Next
 - After the PR merges: Abayomi redeploys the devnet with the new script and posts `deployments/devnet.json` (#28).
 - Testnet run: borrow → repay with a KYC-2 testnet ME ID; one boosted loan on a "for contracts" deposit (1-day term, #47).
-- C9 (Dec 17): run records for the submission.
+- C9 on the testnet once P13 is answered (actors + MEC); then on the devnet after the redeploy.
+- Security pass on the contracts before the submission.
 
 ## Blockers
 - Devnet can't issue KYC (issue #10, PRODUCT): blocks KYC'd test IDs and fixed deposits on a real chain.
