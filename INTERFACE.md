@@ -1,4 +1,4 @@
-# Credwyn interface — v1.1.0
+# Credwyn interface — v1.2.0
 
 **Status:** v1.0.0 proposed in the `interface-v1` PR (#8); v1.1.0 (additive) proposed with C5. Frozen once both lanes approve and `main` is tagged.
 
@@ -47,7 +47,8 @@ Rules
 - On time (repaid at or before `due_at`) → tier + 1, capped at the top tier. Late → same tier.
 - After `default_at = due_at + grace_seconds`, **anyone** can `mark_default`. Repaying a defaulted loan later is
   the way back: the default clears and the tier resets to 0.
-- Savings boost: `boost = deposit principal × boost_bps / 10 000`, **capped at the base limit**, for an ME umec fixed
+- Savings boost: `boost = deposit principal × boost_bps / 10 000`, **from tier 1 up** (`BoostLocked` at tier 0) and
+  **capped at half the base limit** (v1.2.0, QUESTIONS.md Q10; was: capped at the base limit), for an ME umec fixed
   deposit the borrower owns, only if it ends **after** the loan's `due_at`. `boost_bps = 0` turns it off. ME lets a
   depositor withdraw early, so the boost is a signal, not collateral (QUESTIONS.md Q01). On the public testnet
   (me-hub v2.0.20) only deposits opened with `MsgDoFixedDepositForSctPrompt` are visible to contracts (QUESTIONS.md P10). Naming a deposit that doesn't
@@ -105,6 +106,7 @@ find the first known code. The same codes appear in `reason` / `boost_reason` fi
 | `DurationTooShort` / `DurationTooLong` | outside `min_duration_seconds` – `max_duration_seconds` |
 | `DepositNotOwned` | fixed deposit isn't the borrower's |
 | `DepositUnlocksTooEarly` | fixed deposit ends before the due date |
+| `BoostLocked` | savings boost asked for at tier 0 (v1.2.0) |
 | `InsufficientLiquidity` | pool can't pay out that much now |
 | `NoOpenLoan` | nothing to repay |
 | `InsufficientRepayment` | sent less than `amount + fee` |
@@ -135,13 +137,20 @@ Schema: `schema/deployment.json`.
   "passport": { "code_id": 1, "address": "me1…" },
   "pool": { "code_id": 2, "address": "me1…" },
   "partner_demo": { "code_id": 3, "address": "me1…" },
-  "judge_pool": null,
+  "judge_pool": { "code_id": 2, "address": "me1…" },
+  "judge_passport": { "code_id": 1, "address": "me1…" },
+  "judge_partner_demo": { "code_id": 3, "address": "me1…" },
   "deployed_at": 1765000000
 }
 ```
-`judge_pool` (optional): a second pool with minutes-long loans for judge mode, writing to the same Passport.
+`judge_pool` (optional): a second pool with minutes-long loans for judge mode. From v1.2.0 it writes to its own
+`judge_passport`, read by `judge_partner_demo` (both optional; QUESTIONS.md Q09), so judge-mode tiers never count in
+the main pool. Without `judge_passport`, the judge pool uses `passport`.
 
 ## Changelog
+- v1.2.0 (2026-12-10, investorquab, with C8): additive. `deployments/<network>.json` gets optional `judge_passport` and
+  `judge_partner_demo` (Q09). New error `BoostLocked`; the boost starts at tier 1 and is capped at half the base limit
+  (Q10, rule change, no type change; constants `BOOST_MIN_TIER`, `BOOST_CAP_BPS` in `credwyn_types::pool`).
 - v1.1.0 (2026-12-08, investorquab, with C5): additive. `repay` event gets `deposit_kept` for loans that used a savings
   boost (was the deposit still there at repay). Boost is capped at the base limit (rule, no type change).
 - v1.0.0 (2026-12-07, investorquab): first frozen version. Added to v0: `update_admin`, passport `config`;
