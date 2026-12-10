@@ -44,8 +44,14 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
      old main pool (2 MEC) and old judge pool (3 MEC) can be withdrawn with `withdraw`. CHAIN already took its own 2 MEC out.
   4. **App, mock and sim:** apply the v1.3.0 rule (tier step needs ≥ half the tier limit, held ≥ `min_duration_seconds`;
      repay event `tier_credit`), and make the guided on-chain demo wait 60 s before repaying in judge mode.
+  5. **Review #57 after the fact:** investorquab merged it on 2026-12-10 before your approval (interface v1.3.0, shared
+     files: `packages/credwyn-types`, `INTERFACE.md`, `QUESTIONS.md`, `DECISIONS.md`). Please read it and raise anything
+     you disagree with as a new question.
+  6. **Also open for PRODUCT:** issue #56 (call a loan "boosted" only above the base limit, P14 = A), and the P16
+     follow-up (Lend view: "repaid defaults are shared by the lenders at the time of repayment").
 - Answer:
-- Follow-up: CHAIN commits the devnet file and the new run records when posted.
+- Follow-up: CHAIN commits the devnet file and the new run records when posted. Tick the steps here (or on #57) as
+  they're done.
 
 ### P16 · A defaulter (or a friend with capital) can buy back most of a default's recovery
 - Raised: 2026-12-10 · investorquab (security pass) · BOTH
