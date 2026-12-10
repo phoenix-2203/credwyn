@@ -20,8 +20,15 @@ pub struct Deployment {
     pub passport: ContractRef,
     pub pool: ContractRef,
     pub partner_demo: ContractRef,
-    /// Second pool with minutes-long loans for judge mode, writing to the same Passport. Optional.
+    /// Second pool with minutes-long loans for judge mode. Optional. From v1.2.0 it writes to `judge_passport`
+    /// when that is set (QUESTIONS.md Q09), so judge-mode tiers never count in the main pool.
     pub judge_pool: Option<ContractRef>,
+    /// v1.2.0: the judge pool's own Passport. Optional; absent means the judge pool uses `passport`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judge_passport: Option<ContractRef>,
+    /// v1.2.0: a partner demo reading `judge_passport`, for the badge in judge mode. Optional.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judge_partner_demo: Option<ContractRef>,
     /// Unix seconds.
     pub deployed_at: u64,
 }

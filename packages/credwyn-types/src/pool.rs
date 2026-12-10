@@ -16,6 +16,11 @@ use cosmwasm_std::{Addr, Uint128};
 
 use crate::common::{Did, KycLevel, Tier};
 
+/// v1.2.0 (QUESTIONS.md Q10): the savings boost starts at this tier (one on-time repayment first).
+pub const BOOST_MIN_TIER: Tier = 1;
+/// v1.2.0 (Q10): the boost is capped at this share of the borrower's base (tier) limit, in basis points.
+pub const BOOST_CAP_BPS: u16 = 5_000;
+
 #[cw_serde]
 pub struct InstantiateMsg {
     /// Can pause/unpause and update config. No per-loan powers.
