@@ -15,10 +15,11 @@ it's kept on your ME ID, the verified identity ME Network gives each person. So 
 read it."
 
 ## 1:00–2:10 · Borrow and repay
-**Screen:** connect a wallet with an ME ID (KYC level 2) → Borrow → pick 2 MEC, short term → sign → Passport shows
-the open loan → Repay → stamp lands, tier 0 → tier 1.
+**Screen:** connect a wallet with an ME ID (KYC level 2) → Borrow → pick 2 MEC, judge pool → sign → Borrow shows
+"Repay in 1 minute to move up a tier" → wait → Repay → stamp lands, tier 0 → tier 1.
 **Say:** "The contract asks ME Hub who owns this wallet and checks the KYC level. I borrow 2 MEC, which is tier 0.
-… I repay on time, and the passport moves me to tier 1. Next time I can borrow 4."
+To count toward a higher tier, a loan has to be real: at least half my limit, and kept for a minimum time, so nobody
+can climb with tiny loans. … I repay on time, and the passport moves me to tier 1. Next time I can borrow 4."
 
 ## 2:10–2:40 · The record travels
 **Screen:** partner demo: claim the Trusted member badge.
