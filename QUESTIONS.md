@@ -21,9 +21,23 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P14 · A loan's `boost` shows what the deposit added to the limit, even when the loan didn't need it
+- Raised: 2026-12-10 · investorquab (C9 testnet record) · BOTH
+- Status: open
+- Context: on the testnet run, Bayo (tier 1, base limit 4 MEC) borrowed 3.02 MEC with a 1 MEC deposit. Pool liquidity
+  capped the loan, so it was **below** the base limit, but the loan and its `borrow` event still say `boost: 0.25 MEC`
+  (tx C9DD4D0A…). The deposit was linked to a loan that didn't need it, and the app may show it as a "boosted loan".
+  The repay still re-checks the deposit (`deposit_kept`), which is right when a deposit was named.
+- Options: A) leave it: `boost` = what the deposit added to the limit; the app shows "boosted" only when
+  `amount > base limit for that tier`. B) contract: record only the part used, `min(boost, amount − base)`, and 0 when
+  the loan fits the base limit (same fields, values change; tests + redeploy). C) B, and refuse a `fixed_deposit_id`
+  that adds nothing (stricter, more errors for the user).
+- Answer:
+- Follow-up: the run-records script now labels such a step "loan with the deposit", not "boosted loan".
+
 ### P13 · Testnet run records need three testnet ME IDs and about 5 MEC
 - Raised: 2026-12-10 · investorquab (C9) · BOTH
-- Status: open
+- Status: answered
 - Context: `scripts/deploy/run-records.mjs` (C9) passed every step on a local d5d0e10 devnet with throwaway ME IDs it
   issues itself. On the public testnet we can't issue ME IDs, so it needs real ones: a **borrower** and a
   **defaulter** at KYC level 2 (Advanced Verification, Q11) and a **KYC level 1** wallet (face scan only). Each must be a
@@ -34,7 +48,11 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) make three new test wallets for the run, verify them at the faucet (two with Advanced Verification) and
   claim the faucet on each. B) use PRODUCT's demo borrowers (Ada etc.), with Abayomi running the script with their keys.
   C) record only the stories the existing wallets allow.
-- Answer:
+- Answer: **B**, chosen by Abayomi 2026-12-10 (#50): PRODUCT's verified testnet wallets (plain secp256k1). Borrower: Bayo
+  (KYC 2). Defaulter: Efe (KYC 2). KYC 1 wallet and lender: Funmi. The new wallet is generated. Ada and Chika stay for the app
+  demo. Abayomi ran it the same day (`--lend 3 --loan 1 --fd 1 --fd-term 1`): every step did what the stories expect.
+  CHAIN checked all 16 transactions on the testnet REST: each is on chain with the expected result.
+  Record: `deployments/runs/testnet-judge-20261210T145147Z.md`.
 - Follow-up: the run is idempotent per actor only once: after `climb` the borrower is at tier 1, so a second full run
   needs new ME IDs or `--only boost,default`.
 ### P12 · With Q09 = B, a main-pool loan no longer blocks a judge-pool loan (Q03 example)
