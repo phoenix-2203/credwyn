@@ -17,7 +17,7 @@ use credwyn_types::passport::{
 };
 use credwyn_types::pool::{
     ConfigResponse, ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan, LoanStatus,
-    LoansResponse, PoolResponse, QueryMsg, BOOST_CAP_BPS, BOOST_MIN_TIER,
+    LoansResponse, PoolResponse, QueryMsg, BOOST_CAP_BPS, BOOST_MIN_TIER, TIER_CREDIT_MIN_BPS,
 };
 use credwyn_types::{CredwynError, Did, KycLevel, Tier, BPS_DENOMINATOR, DENOM};
 use cw_storage_plus::Bound;
@@ -578,13 +578,23 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
     let mut t = TOTALS.load(deps.storage)?;
     t.fees_earned += loan.fee;
 
-    let (record, on_time, new_tier, cleared_default) = match loan.status {
+    let (record, on_time, new_tier, cleared_default, tier_credit) = match loan.status {
         LoanStatus::Open => {
             let on_time = now <= loan.due_at;
-            let new_tier = if on_time {
-                (loan.tier + 1).min(top_tier(&c))
+            // A tier step needs a real loan (QUESTIONS.md P15): at least half its tier's limit, held for at least
+            // min_duration_seconds. Otherwise 1 umec loans (no fee) repaid at once climb to the top tier.
+            let tier_limit = c.tier_limits[(loan.tier as usize).min(c.tier_limits.len() - 1)];
+            let big_enough = loan.amount.full_mul(BPS_DENOMINATOR)
+                >= tier_limit.full_mul(u128::from(TIER_CREDIT_MIN_BPS));
+            let held = now.saturating_sub(loan.opened_at) >= c.min_duration_seconds;
+            let tier_credit = on_time && big_enough && held;
+            // Start from the Passport's tier, not this pool's capped tier: a pool with fewer tiers (or another
+            // writer's history) must never lower it. The Passport only accepts the same tier or one step up.
+            let current = query_passport(deps.as_ref(), &c, &did)?.tier;
+            let new_tier = if tier_credit {
+                current.max((loan.tier + 1).min(top_tier(&c)))
             } else {
-                loan.tier
+                current
             };
             loan.status = LoanStatus::Repaid;
             loan.on_time = Some(on_time);
@@ -597,7 +607,7 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
                 on_time,
                 new_tier,
             };
-            (record, on_time, new_tier, false)
+            (record, on_time, new_tier, false, tier_credit)
         }
         LoanStatus::Defaulted => {
             // The way back: the default clears and the tier resets to 0.
@@ -614,6 +624,7 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
                 false,
                 0,
                 true,
+                false,
             )
         }
         LoanStatus::Repaid => return Err(CredwynError::NoOpenLoan { did }),
@@ -631,7 +642,8 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
         .add_attribute("paid", due)
         .add_attribute("on_time", on_time.to_string())
         .add_attribute("new_tier", new_tier.to_string())
-        .add_attribute("cleared_default", cleared_default.to_string());
+        .add_attribute("cleared_default", cleared_default.to_string())
+        .add_attribute("tier_credit", tier_credit.to_string());
     // Savings boost re-check (QUESTIONS.md Q01): visible in the history, not enforced. It must never block a
     // repayment, so if the chain can't answer, the attribute is left out.
     if let Some(id) = loan.fixed_deposit_id {
