@@ -138,7 +138,10 @@ export default function PassportPage() {
               A community app reads this passport and gives tier 1+ members a Trusted member badge. It sees your counts
               and tier, never amounts.
             </p>
-            {partner.unlocked
+            {/* `unlocked` is history; `eligible` is the live answer (docs/contracts.md, security pass) */}
+            {partner.unlocked && !partner.eligible
+              ? <Notice tone="warn" title="Badge given earlier, not eligible now">{messageFor(partner.reason)} A community app should check the passport again, not the old badge.</Notice>
+              : partner.unlocked
               ? <Notice tone="good" title="Trusted member">The community app checked this passport and gave the ME ID the badge.</Notice>
               : readOnly
                 ? <p className="muted">{partner.eligible ? "Eligible, not claimed yet." : messageFor(partner.reason)}</p>
