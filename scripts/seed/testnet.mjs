@@ -6,7 +6,8 @@
 //   node scripts/seed/testnet.mjs status     balance, ME ID and KYC level of each wallet, and what's still missing
 //   node scripts/seed/testnet.mjs deposit    Ada: open a small "for contracts" fixed deposit (1 day) for the boost;
 //                                            run it again on the day of the story
-//   node scripts/seed/testnet.mjs story      move the story one step (run again later: late and default need time)
+//   node scripts/seed/testnet.mjs story      move the story one step (run again later: on-time loans are held an
+//                                            hour, late and default need time too)
 //
 // Wallets (plain secp256k1 test wallets) are kept in .env.testnet-seed, which git ignores. Amounts are small:
 // the faucet gives 2 MEC per address per day. Needs deployments/testnet.json (CHAIN's testnet deploy).
