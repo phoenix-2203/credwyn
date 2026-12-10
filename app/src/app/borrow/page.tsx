@@ -8,6 +8,10 @@ import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { feeReserve } from "@/lib/fees";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
+/** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
+const BOOST_MIN_TIER = 1;
+const BOOST_CAP_BPS = 5_000;
+
 const DURATIONS = [600, 3_600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
 
 export default function BorrowPage() {
@@ -183,9 +187,12 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
         <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
           <legend>Savings boost</legend>
           <span className="hint">
-            A fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to your limit,
-            up to your tier limit again. The deposit stays yours and isn't touched.
+            From tier 1, a fixed deposit that stays locked past your due date adds {config.boost_bps / 100}% of it to
+            your limit, up to half your tier limit. The deposit stays yours and isn't touched.
           </span>
+          {limit.tier < BOOST_MIN_TIER
+            ? <Notice title="Unlocks at tier 1">Repay one loan on time and your savings can raise your limit.</Notice>
+            : (
           <ul className="deposits">
             <li>
               <label className="deposit-choice">
@@ -195,9 +202,10 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
             </li>
             {deposits.map(d => {
               const usable = d.end_time > dueAt;
-              // the pool caps the boost at the tier (base) limit (C5, interface v1.1)
+              // the pool caps the boost at half the tier (base) limit (interface v1.2.0, Q10)
               const rawBoost = bps(d.principal, config.boost_bps);
-              const shownBoost = rawBoost < BigInt(limit.base_limit) ? rawBoost : BigInt(limit.base_limit);
+              const cap = bps(limit.base_limit, BOOST_CAP_BPS);
+              const shownBoost = rawBoost < cap ? rawBoost : cap;
               return (
                 <li key={d.id}>
                   <label className={`deposit-choice${usable ? "" : " unusable"}`}>
@@ -209,7 +217,8 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
               );
             })}
           </ul>
-          {limit.boost_reason && <span className="hint" role="alert">{messageFor(limit.boost_reason)}</span>}
+            )}
+          {limit.boost_reason && limit.boost_reason !== "BoostLocked" && <span className="hint" role="alert">{messageFor(limit.boost_reason)}</span>}
         </fieldset>
       )}
 

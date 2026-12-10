@@ -14,7 +14,7 @@ const FAQ: [string, string][] = [
   ["What does a loan cost?", `A ${fee} fee on the amount, paid with the repayment, plus the network's small transaction fee. There is no interest that grows over time. The fee goes to the lenders in the pool.`],
   ["What if I repay late?", `Within the grace period (${days(cfg.grace_seconds)} on the main pool), a late repayment is stamped late and your tier stays where it is. After it, anyone can mark the loan defaulted.`],
   ["What happens after a default?", "Your ME ID can't borrow, from any wallet, until you repay. Then the default is marked repaid on your passport and you start again at tier 0. The default stays on your record."],
-  ["Is my savings deposit collateral?", "No. A fixed deposit that stays locked past your due date raises your limit a little, as a sign of commitment. ME Hub lets you withdraw it early, so Credwyn never touches it; if you do, your passport says so."],
+  ["Is my savings deposit collateral?", "No. From tier 1, a fixed deposit that stays locked past your due date raises your limit by up to half, as a sign of commitment. ME Hub lets you withdraw it early, so Credwyn never touches it; if you do, your passport says so."],
   ["Who can see my passport?", "Anyone: it is public on ME Hub, keyed by your ME ID. It holds counts only (loans, on time, late, defaults, tier). No amounts, no name, no personal data."],
   ["Is this real money?", "Not yet. Credwyn runs on ME's test networks with test MEC, for the HARBOR hackathon."],
 ];
