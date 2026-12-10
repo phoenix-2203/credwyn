@@ -33,8 +33,30 @@
     "interface_version": {
       "type": "string"
     },
+    "judge_partner_demo": {
+      "description": "v1.2.0: a partner demo reading `judge_passport`, for the badge in judge mode. Optional.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ContractRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "judge_passport": {
+      "description": "v1.2.0: the judge pool's own Passport. Optional; absent means the judge pool uses `passport`.",
+      "anyOf": [
+        {
+          "$ref": "#/definitions/ContractRef"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "judge_pool": {
-      "description": "Second pool with minutes-long loans for judge mode, writing to the same Passport. Optional.",
+      "description": "Second pool with minutes-long loans for judge mode. Optional. From v1.2.0 it writes to `judge_passport` when that is set (QUESTIONS.md Q09), so judge-mode tiers never count in the main pool.",
       "anyOf": [
         {
           "$ref": "#/definitions/ContractRef"
