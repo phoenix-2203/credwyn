@@ -33,6 +33,9 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   broadcast via `/cosmos/tx/v1beta1/txs`, read contracts via `/cosmwasm/wasm/v1/contract/{addr}/smart/{base64}`.
 - Answer:
 - Follow-up: PRODUCT can add a REST fallback to the client if it stays down.
+  CHAIN, 2026-12-10 ~13:00 UTC: JSON-RPC POST worked from the cloud session (3/3 `abci_info`), and
+  `scripts/deploy/deploy.mjs --network testnet` deployed all six contracts over RPC (`deployments/testnet.json`).
+  So it looks intermittent; the deploy script still has no REST fallback.
 
 ### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
 - Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
@@ -100,6 +103,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) pool tries the new path, falls back to the old one (works on testnet and devnet). B) make the path a
   pool setting (interface change).
 - Answer: **A** (investorquab, 2026-12-08, C8 branch `chain/C8-testnet`). No interface change.
+  Confirmed on chain (local d5d0e10 devnet, 2026-12-10): a `deposit-fixed-for-sct-prompt` deposit boosts the loan; an
+  ordinary `deposit-fixed` one is invisible to the pool (`DepositNotOwned`).
 - Follow-up: PRODUCT: the app's "open a fixed deposit" step must send `MsgDoFixedDepositForSctPrompt`
   (type URL `/metaearth.wstaking.MsgDoFixedDepositForSctPrompt`, fields `account`, `principal`, `term`), and P8 seeding
   likewise. Devnet: consider building the image at d5d0e10 so it matches the testnet (the reset is a good moment).
