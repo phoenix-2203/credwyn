@@ -42,7 +42,10 @@ happen at all.
   the contracts' rule.
 - **Live on ME's public testnet (`mechain_400-1`):** https://app.credwyn.104-251-218-80.sslip.io runs the same app
   against the Credwyn contracts on ME Hub. Anyone can open a real passport there without a wallet, for example
-  [LOOKUP LINK for the demo borrower]. To borrow, connect Keplr or a test wallet whose ME ID is at KYC level 2.
+  Ada's passport
+  (https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) or, in the
+  judge set used for the run records below, the borrower's
+  (https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1ule9a4as636cme7exz4y76m9c927gdxsvt75fc&set=judge). To borrow, connect Keplr or a test wallet whose ME ID is at KYC level 2.
 - **Run records:** every story below was played on the public testnet on 10 December 2026, against the judge set
   (loans of 1 to 10 minutes), and every step did what the rules say. Each line links to the transaction.
 
