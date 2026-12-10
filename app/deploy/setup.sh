@@ -39,10 +39,14 @@ echo "==> Installing app packages"
 build() { # $1 = mode, $2 = target dir
   echo "==> Building $1 mode"
   rm -rf "$APP/out"
-  (cd "$APP" && CREDWYN_EXPORT=1 NEXT_TELEMETRY_DISABLED=1 \
+  local log="/tmp/credwyn-app-build-$1.log"
+  if ! (cd "$APP" && CREDWYN_EXPORT=1 NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_CREDWYN_CLIENT="$1" NEXT_PUBLIC_CREDWYN_NETWORK="$NETWORK" \
     NEXT_PUBLIC_CREDWYN_DEMO_URL="$DEMO_URL" NEXT_PUBLIC_CREDWYN_LIVE_URL="$APP_URL" \
-    npx next build >/dev/null)
+    npx next build >"$log" 2>&1); then
+    echo "Build failed ($1 mode). Last lines of $log:"; tail -25 "$log"
+    echo "The sites still serve the previous version."; exit 1
+  fi
   rm -rf "$2.new" && mkdir -p "$(dirname "$2")" && cp -r "$APP/out" "$2.new"
   rm -rf "$2.old" && { [ -d "$2" ] && mv "$2" "$2.old" || true; } && mv "$2.new" "$2" && rm -rf "$2.old"
   echo "    $2 ($(du -sh "$2" | cut -f1))"
