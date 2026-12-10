@@ -21,9 +21,125 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P17 · v1.3.0 needs the devnet redeployed by PRODUCT and the testnet run records redone
+- Raised: 2026-12-10 · investorquab (security pass, PR #57) · BOTH
+- Status: open (waiting for Abayomi)
+- Context: the security fixes (P15) change the contracts, and deployed contracts aren't upgraded in place, so every
+  network needs new contracts. CHAIN redeployed the **public testnet** on 2026-12-10 from `chain/C10-security-pass`
+  (codes 105–107, interface 1.3.0, checksums match `scripts/deploy/build.sh`). The main and judge pools hold 2 MEC each,
+  from the deploy wallet. New addresses are in `deployments/testnet.json`:
+  passport `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya`, pool `me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn`, partner `me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh`,
+  judge passport `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7`, judge pool `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v`,
+  judge partner `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t`.
+  CHAIN **can't reach the devnet** from its session (the host is blocked), so only PRODUCT can redeploy it.
+- What PRODUCT needs to do (Abayomi, please check each):
+  1. **Devnet:** after #57 merges, `node scripts/deploy/deploy.mjs --network devnet --force` from main (build with
+     `scripts/deploy/build.sh` first). Post the new `deployments/devnet.json` on #57 or an issue; CHAIN commits it.
+  2. **Testnet run records:** re-run `node scripts/deploy/run-records.mjs --network testnet --lend 3 --loan 1 --fd 1
+     --fd-term 1` with the P13 wallets (Bayo, Efe, Funmi) and post the `.md` and `.json`. The script now waits for the
+     minimum holding time before each repay, so it takes a few minutes longer. Passports start empty, so everyone is
+     back at tier 0. The old record (`testnet-judge-20261210T145147Z`) stays as the v1.2.0 run.
+  3. **Old testnet contracts (v1.2.0):** they still work. The old main pool has **one open 2 MEC loan** from a demo
+     wallet: repay it there before the app switches addresses, or it will default unseen. Funmi's lender deposits in the
+     old main pool (2 MEC) and old judge pool (3 MEC) can be withdrawn with `withdraw`. CHAIN already took its own 2 MEC out.
+  4. **App, mock and sim:** apply the v1.3.0 rule (tier step needs ≥ half the tier limit, held ≥ `min_duration_seconds`;
+     repay event `tier_credit`), and make the guided on-chain demo wait 60 s before repaying in judge mode.
+  5. **Review #57 after the fact:** investorquab merged it on 2026-12-10 before your approval (interface v1.3.0, shared
+     files: `packages/credwyn-types`, `INTERFACE.md`, `QUESTIONS.md`, `DECISIONS.md`). Please read it and raise anything
+     you disagree with as a new question.
+  6. **Also open for PRODUCT:** issue #56 (call a loan "boosted" only above the base limit, P14 = A), and the P16
+     follow-up (Lend view: "repaid defaults are shared by the lenders at the time of repayment").
+- Answer:
+- Follow-up: CHAIN commits the devnet file and the new run records when posted. Tick the steps here (or on #57) as
+  they're done.
+
+### P16 · A defaulter (or a friend with capital) can buy back most of a default's recovery
+- Raised: 2026-12-10 · investorquab (security pass) · BOTH
+- Status: answered
+- Context: defaulted principal is written off, and a later repayment goes to whoever holds shares at that moment.
+  In one transaction someone can deposit D, repay the default and withdraw. Their deposit buys
+  `D / (pool value + D)` of the pool at the written-down price, so they get that share of the repayment back. The
+  default is cleared for a fraction of the debt, and the earlier lenders lose the recovery they carried.
+- Options: A) document it as a known limit for the hackathon (pools are small and run by us). B) refuse deposits while
+  any default is open (pools could freeze for good if a default is never repaid). C) a recovery index: give recoveries
+  only to shares that existed at the default (the right fix; more code, tests and a redeploy).
+- Answer: **A** for the hackathon, **C** noted as the first post-hackathon change. Chosen by investorquab, 2026-12-10 (the
+  user's "go with your recommendation"). Written up in `docs/contracts.md` (Security pass).
+- Follow-up: the app's Lend view could say "repaid defaults are shared by the lenders at the time of repayment".
+
+### P15 · Security pass: dust loans climbed to the top tier; a pool could demote borrowers
+- Raised: 2026-12-10 · investorquab (security pass) · BOTH
+- Status: open (needs Abayomi: interface v1.3.0 + redeploy)
+- Context: (1) a 1 umec loan has no fee and repaying at once counted as on time, so three dust loans took a fresh
+  KYC-2 ME ID to the top tier for gas alone, and every ME app reading the Passport saw a "trusted" record.
+  (2) A pool with fewer tiers on the same Passport wrote a lower tier on repay (tier 3 → 1). (3) The Passport accepted
+  any `new_tier` from a writer. Proven with attack tests that failed before the fix.
+- Options: A) fix in the contracts (interface v1.3.0): a tier step needs a loan ≥ half its tier limit held ≥
+  `min_duration_seconds`; the repay never lowers the tier; the Passport accepts only the same tier or one step up.
+  Then redeploy the testnet and the devnet (new addresses) and re-run the C9 records. B) document only.
+- Answer: proposed **A** by investorquab (PR `chain/C10-security-pass`). Needs Abayomi's approval (interface).
+- Follow-up: PRODUCT: mock, sim and app copy ("loans under half your limit, or repaid within the first hour, don't move
+  your tier"); the guided demo on chain must hold a loan for `min_duration_seconds` (60 s in judge mode) before
+  repaying. The main pool's 1-hour `min_duration_seconds` still allows a climb in about 3 hours for fees of about 0.13 MEC; the real
+  limit stays one KYC'd identity per person (Q02).
+
+### P14 · A loan's `boost` shows what the deposit added to the limit, even when the loan didn't need it
+- Raised: 2026-12-10 · investorquab (C9 testnet record) · BOTH
+- Status: answered
+- Context: on the testnet run, Bayo (tier 1, base limit 4 MEC) borrowed 3.02 MEC with a 1 MEC deposit. Pool liquidity
+  capped the loan, so it was **below** the base limit, but the loan and its `borrow` event still say `boost: 0.25 MEC`
+  (tx C9DD4D0A…). The deposit was linked to a loan that didn't need it, and the app may show it as a "boosted loan".
+  The repay still re-checks the deposit (`deposit_kept`), which is right when a deposit was named.
+- Options: A) leave it: `boost` = what the deposit added to the limit; the app shows "boosted" only when
+  `amount > base limit for that tier`. B) contract: record only the part used, `min(boost, amount − base)`, and 0 when
+  the loan fits the base limit (same fields, values change; tests + redeploy). C) B, and refuse a `fixed_deposit_id`
+  that adds nothing (stricter, more errors for the user).
+- Answer: **A**: keep the contract as it is. A loan's `boost` means "what the deposit added to the limit". The app
+  calls a loan "boosted" only when `amount` is above the base limit for its tier. B would mean a contract change and
+  redeploying the testnet and the devnet (new addresses, new run records) 11 days before the deadline.
+  Chosen by investorquab, 2026-12-10.
+- Follow-up: PRODUCT: app wording (issue). The run-records script now labels such a step "loan with the deposit", not "boosted loan".
+
+### P13 · Testnet run records need three testnet ME IDs and about 5 MEC
+- Raised: 2026-12-10 · investorquab (C9) · BOTH
+- Status: answered
+- Context: `scripts/deploy/run-records.mjs` (C9) passed every step on a local d5d0e10 devnet with throwaway ME IDs it
+  issues itself. On the public testnet we can't issue ME IDs, so it needs real ones: a **borrower** and a
+  **defaulter** at KYC level 2 (Advanced Verification, Q11) and a **KYC level 1** wallet (face scan only). Each must be a
+  plain secp256k1 wallet (coin type 118) so CosmJS can sign (P02), and its mnemonic goes in the runner's `.env`. With the
+  smallest amounts (`--lend 3 --loan 1 --fd 1`), the testnet run needs about 3 MEC in the judge pool and about 1.5 MEC
+  in the borrower's wallet for the deposit, fees and gas. Each actor also needs a little MEC for gas. The faucet gives
+  2 MEC per address per day, and the deploy wallet has about 1.95 MEC left.
+- Options: A) make three new test wallets for the run, verify them at the faucet (two with Advanced Verification) and
+  claim the faucet on each. B) use PRODUCT's demo borrowers (Ada etc.), with Abayomi running the script with their keys.
+  C) record only the stories the existing wallets allow.
+- Answer: **B**, chosen by Abayomi 2026-12-10 (#50): PRODUCT's verified testnet wallets (plain secp256k1). Borrower: Bayo
+  (KYC 2). Defaulter: Efe (KYC 2). KYC 1 wallet and lender: Funmi. The new wallet is generated. Ada and Chika stay for the app
+  demo. Abayomi ran it the same day (`--lend 3 --loan 1 --fd 1 --fd-term 1`): every step did what the stories expect.
+  CHAIN checked all 16 transactions on the testnet REST: each is on chain with the expected result.
+  Record: `deployments/runs/testnet-judge-20261210T145147Z.md`.
+- Follow-up: the run is idempotent per actor only once: after `climb` the borrower is at tier 1, so a second full run
+  needs new ME IDs or `--only boost,default`.
+### P12 · With Q09 = B, a main-pool loan no longer blocks a judge-pool loan (Q03 example)
+- Raised: 2026-12-10 · investorquab · BOTH
+- Status: answered
+- Context: the "one open loan per ME ID" lock lives on the Passport (`has_open_loan`, `open_default`). Since Q09 = B
+  the judge pool writes its own Passport, so an ME ID with an open (or defaulted) loan in the main pool can still
+  borrow in the judge pool, and the other way round. Q03's answer used exactly that as its example ("refused a second
+  loan from the judge pool while a main-pool loan is open"); on chain that borrow now succeeds. The lock still holds
+  inside each set: a second loan in the same pool, or in any pool writing the same Passport, gets `OpenLoanOrDefault`.
+  Judge-mode defaults also stay in the judge Passport, which is the point of Q09 = B.
+- Options: A) show `OpenLoanOrDefault` inside one set: borrow twice in the judge pool (or default there, then borrow
+  again). No contract change. B) make the judge pool also check the main Passport's lock (contract + interface change,
+  and judge play could then block a real borrower). C) go back to one shared Passport (undoes Q09 = B).
+- Answer: **A**: show `OpenLoanOrDefault` inside one set (borrow twice in the judge pool, or default there and borrow
+  again). Proposed by investorquab, confirmed by Abayomi 2026-12-10 (#49). The app copy and the guided demo already fit.
+- Follow-up: done in C9: the run records show it in the judge set (testnet run 2026-12-10). PRODUCT: judge steps, landing copy and the video script use a second loan in the same pool for the
+  `OpenLoanOrDefault` story. The "new wallet → `NoMeId`" story is unchanged.
+
 ### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
 - Raised: 2026-12-10 · Abayomi · BOTH
-- Status: open
+- Status: resolved
 - Context: `https://beta-hub-26657.explorer-testnet.me` answers GET (`/status` 200) but every JSON-RPC POST gets the server's
   own "503 Service Temporarily Unavailable" page (5 tries over 30 s, 11:45 Lagos). CosmJS connects by POST, so
   `CosmWasmClient.connect`, the app's real mode, `scripts/deploy/deploy.mjs` and the seed scripts all fail on the testnet.
@@ -36,6 +152,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   CHAIN, 2026-12-10 ~13:00 UTC: JSON-RPC POST worked from the cloud session (3/3 `abci_info`), and
   `scripts/deploy/deploy.mjs --network testnet` deployed all six contracts over RPC (`deployments/testnet.json`).
   So it looks intermittent; the deploy script still has no REST fallback.
+- Answer: **A + C**: it was temporary (POST worked again from 15:40 Lagos, 3/3 from the cloud session and the VPS
+  path), and the app's client and the seed scripts now fall back to REST by themselves (PR #45). Abayomi, 2026-12-10.
 
 ### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
 - Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)

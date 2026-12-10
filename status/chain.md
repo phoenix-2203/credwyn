@@ -34,10 +34,21 @@ _Last updated: 2026-12-10_
   judge set. Tested on a local d5d0e10 devnet (judge tiers stay in judge mode; tier-0 boost refused; "for contracts"
   deposit boosts, ordinary one doesn't). **Deployed to the public testnet**: `deployments/testnet.json` (codes 101–103).
 
+- C9 run records (branch `chain/C9-run-records`): `scripts/deploy/run-records.mjs` plays lender, kyc, climb,
+  boost and default on chain and writes `deployments/runs/<network>-<set>-<time>.json/.md`. Local d5d0e10 devnet,
+  judge set, fresh ME IDs: all 21 steps did what the stories expect (about 7 min). **Testnet run done by Abayomi (P13 = B), all
+  steps as expected; CHAIN checked all 16 txs on chain** (`deployments/runs/testnet-judge-20261210T145147Z.md`).
+  `deployments/devnet.json` committed (Abayomi's redeploy; checksums match our build). P14 raised (loan `boost` field). Testnet main pool funded with 2 MEC (tx AD18B793…).
+
+- Security pass (branch `chain/C10-security-pass`, interface v1.3.0): dust-loan tier climb fixed, no demotion by a
+  pool with fewer tiers, Passport accepts one tier step at most. 30 pool + 11 Passport tests; full C9 run on a fresh
+  local devnet passed. Recovery capture documented (P16). Needs Abayomi's approval. **Public testnet redeployed with v1.3.0** (codes 105–107; main and judge
+  pool funded 2 MEC each). Devnet redeploy and testnet run records are PRODUCT's (QUESTIONS.md P17).
+
 ## Next
-- After the PR merges: Abayomi redeploys the devnet with the new script and posts `deployments/devnet.json` (#28).
-- Testnet run: borrow → repay with a KYC-2 testnet ME ID; one boosted loan on a "for contracts" deposit (1-day term, #47).
-- C9 (Dec 17): run records for the submission.
+- Testnet: one loan above the base limit with the boost (needs more than 4 MEC of judge-pool liquidity).
+- P14 = A: no contract change (PRODUCT adjusts the "boosted" wording).
+- Security pass on the contracts before the submission.
 
 ## Blockers
 - Devnet can't issue KYC (issue #10, PRODUCT): blocks KYC'd test IDs and fixed deposits on a real chain.

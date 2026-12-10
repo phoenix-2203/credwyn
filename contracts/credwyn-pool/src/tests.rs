@@ -685,6 +685,7 @@ fn default_locks_then_the_way_back_resets_the_tier() {
     let mut s = Suite::funded();
     // Reach tier 1 first.
     s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+    s.wait(60);
     s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
     s.borrow(ALICE, 5 * MEC, DAY).unwrap();
 
@@ -927,6 +928,7 @@ impl Suite {
     fn alice_at_tier_1() -> Self {
         let mut s = Self::funded();
         s.borrow(ALICE, 2 * MEC, DAY).unwrap();
+        s.wait(60); // held for min_duration_seconds, so the repay earns a tier step (P15)
         s.repay(ALICE, 2 * MEC + fee(2 * MEC)).unwrap();
         assert_eq!(s.passport(ALICE_DID).tier, 1);
         s
@@ -1062,12 +1064,14 @@ fn repay_reports_whether_the_deposit_was_kept() {
     let mut s = Suite::alice_at_tier_1();
     s.add_deposit(7, ALICE, 4 * MEC, 60 * DAY);
     s.borrow_boosted(ALICE, 6 * MEC, DAY, 7).unwrap();
+    s.wait(60);
     let res = s.repay(ALICE, 6 * MEC + fee(6 * MEC)).unwrap();
     assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "true");
 
     // Withdrawn early (ME allows it): the repay still works and still climbs, but the history shows it.
     s.borrow_boosted(ALICE, 11 * MEC, DAY, 7).unwrap();
     s.deposits.borrow_mut().remove(&7);
+    s.wait(60);
     let res = s.repay(ALICE, 11 * MEC + fee(11 * MEC)).unwrap();
     assert_eq!(wasm_attr(&res, "repay", "deposit_kept"), "false");
     assert_eq!(s.passport(ALICE_DID).tier, 3);
@@ -1097,5 +1101,115 @@ fn boost_off_when_boost_bps_is_zero() {
     assert_eq!(
         s.borrow_boosted(ALICE, 2 * MEC + 1, DAY, 7).unwrap_err(),
         "ExceedsLimit"
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Security pass (2026-12-10, QUESTIONS.md P15)
+// ---------------------------------------------------------------------------------------------
+
+/// Attack: climb to the top tier with dust loans repaid at once (1 umec has no fee), then borrow the top limit.
+/// A repayment only earns a tier step if the loan was at least half the tier's limit and was held for at least
+/// `min_duration_seconds`.
+#[test]
+fn dust_loans_do_not_climb_tiers() {
+    let mut s = Suite::funded();
+    for _ in 0..3 {
+        s.borrow(ALICE, 1, 60).unwrap();
+        let res = s.repay(ALICE, 1).unwrap();
+        assert_eq!(wasm_attr(&res, "repay", "on_time"), "true");
+        assert_eq!(wasm_attr(&res, "repay", "tier_credit"), "false");
+        assert_eq!(wasm_attr(&res, "repay", "new_tier"), "0");
+    }
+    assert_eq!(s.passport(ALICE_DID).tier, 0);
+    assert_eq!(
+        s.passport(ALICE_DID).repaid_on_time,
+        3,
+        "still counted as on time"
+    );
+    assert_eq!(s.limit(ALICE).total_limit.u128(), 2 * MEC);
+}
+
+#[test]
+fn a_loan_repaid_at_once_does_not_climb() {
+    let mut s = Suite::funded();
+    // Half the tier-0 limit, but repaid before min_duration_seconds (60 s) has passed.
+    s.borrow(ALICE, MEC, 600).unwrap();
+    s.wait(59);
+    let res = s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "tier_credit"), "false");
+    assert_eq!(s.passport(ALICE_DID).tier, 0);
+    // Held for min_duration_seconds and at least half the limit: counts.
+    s.borrow(ALICE, MEC, 600).unwrap();
+    s.wait(60);
+    let res = s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "tier_credit"), "true");
+    assert_eq!(s.passport(ALICE_DID).tier, 1);
+}
+
+/// Two pools on one Passport: the second has only two tiers. A borrower at tier 3 lends there at its top tier
+/// (1); repaying on time must not drop their Passport tier to 2.
+#[test]
+fn a_pool_with_fewer_tiers_never_demotes() {
+    let mut s = Suite::funded();
+    for limit in [2 * MEC, 5 * MEC, 10 * MEC] {
+        s.borrow(ALICE, limit, 60).unwrap();
+        s.wait(60);
+        s.repay(ALICE, limit + fee(limit)).unwrap();
+    }
+    assert_eq!(s.passport(ALICE_DID).tier, 3);
+
+    let mut init = pool_init(&s.passport);
+    init.tier_limits = vec![Uint128::new(MEC), Uint128::new(2 * MEC)];
+    let small = s
+        .app
+        .instantiate_contract(
+            s.pool_code,
+            Addr::unchecked(ADMIN),
+            &init,
+            &[],
+            "small",
+            None,
+        )
+        .unwrap();
+    s.app
+        .execute_contract(
+            Addr::unchecked(ADMIN),
+            s.passport.clone(),
+            &PassportExecute::AddWriter {
+                addr: small.to_string(),
+            },
+            &[],
+        )
+        .unwrap();
+    s.app
+        .execute_contract(
+            Addr::unchecked(LENDER),
+            small.clone(),
+            &ExecuteMsg::Deposit {},
+            &coins(10 * MEC, "umec"),
+        )
+        .unwrap();
+    let borrow = ExecuteMsg::Borrow {
+        amount: Uint128::new(2 * MEC),
+        duration_seconds: 600,
+        fixed_deposit_id: None,
+    };
+    s.app
+        .execute_contract(Addr::unchecked(ALICE), small.clone(), &borrow, &[])
+        .unwrap();
+    s.wait(60);
+    s.app
+        .execute_contract(
+            Addr::unchecked(ALICE),
+            small.clone(),
+            &ExecuteMsg::Repay {},
+            &coins(2 * MEC + fee(2 * MEC), "umec"),
+        )
+        .unwrap();
+    assert_eq!(
+        s.passport(ALICE_DID).tier,
+        3,
+        "the small pool's top tier is 1, but the Passport keeps tier 3"
     );
 }

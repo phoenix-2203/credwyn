@@ -87,8 +87,40 @@ Trust assumptions (documented, not fixed):
 - Tiers grow with the **number** of on-time repays, not time or size. A patient fraudster can climb to the top tier
   and then default. Tier limits were set with that in mind (Q02); the judge pool's minutes-long loans make the climb
   faster, so judge mode has its own Passport and partner demo (QUESTIONS.md Q09 = B).
+  The one-open-loan lock is per Passport, so a loan in the main pool doesn't block one in the judge pool (or the
+  reverse), and judge-mode defaults never touch the real Passport (QUESTIONS.md P12).
 - A fixed deposit can be withdrawn early, so the boost is a signal, not collateral (Q01). Because it costs a fraudster
   little, it starts at tier 1 and is capped at half the tier limit (Q10).
+
+## Security pass (2026-12-10, interface v1.3.0)
+Attack tests are at the end of `contracts/credwyn-pool/src/tests.rs` and `contracts/credwyn-passport/src/tests.rs`.
+Each failed before its fix.
+
+Fixed:
+- **Dust loans climbed to the top tier (high).** A 1 umec loan has no fee (2% rounds to 0), and repaying it at once
+  counted as on time. Three such loans moved a fresh ME ID from tier 0 to the top tier (25 MEC in the tests) for gas
+  alone, and every ME app reading the Passport would see a "trusted" record. Now a tier step needs a loan of at
+  least half its tier's limit, held for at least `min_duration_seconds` (`TIER_CREDIT_MIN_BPS`, QUESTIONS.md P15).
+  Smaller or shorter loans still count as on time, but the tier stays (`tier_credit: false`).
+  Tests: `dust_loans_do_not_climb_tiers`, `a_loan_repaid_at_once_does_not_climb`.
+- **A pool with fewer tiers demoted borrowers (medium).** The repay wrote `min(pool tier + 1, pool top)`, so a tier-3
+  borrower repaying in a two-tier pool on the same Passport dropped to tier 1. The pool now starts from the Passport's
+  tier and never lowers it. Test: `a_pool_with_fewer_tiers_never_demotes`.
+- **The Passport accepted any `new_tier` from a writer (medium).** One buggy or hostile writer could set any ME ID to
+  any tier. `record_repaid` now accepts only the current tier, or one step up for an on-time repay
+  (`repay_moves_the_tier_by_one_step_at_most`).
+
+Known limits (documented, not fixed; QUESTIONS.md P16):
+- **Recovery capture.** Defaulted principal is written off. Whoever holds shares when a default is repaid shares the
+  recovery, including lenders who joined after the default at the lower price. So a defaulter, or a friend with
+  capital, can deposit a large sum, repay the default and withdraw, all in one transaction, and get most of the
+  repayment back. That clears the default cheaply and takes the recovery from the earlier lenders. The cost to the
+  defaulter is about `debt × pool value / (pool value + their deposit)`. The full fix would give recoveries only to the
+  shares that existed at the default.
+- **Partner demo `unlocked` is history.** It stays true after a later default; `eligible` is the live answer.
+  Partners should read `eligible`.
+- **Repay needs the borrower's ME ID.** `repay` looks up the payer's ME ID. If ME unbinds the address from the ME ID,
+  the loan can't be repaid from that wallet and will default.
 
 ## Building and deploying (C7)
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output). One command builds all three into
@@ -113,3 +145,27 @@ Passport, judge pool, judge partner demo: Q09), makes each pool its own Passport
 number); the judge pool uses the `judge_mode` durations. Endpoints are in `scripts/deploy/networks.json`.
 It refuses to replace an existing `deployments/<network>.json` without `--force`. `--no-judge` skips the judge pool;
 `CREDWYN_ADMIN` in `.env` sets a different admin. `deployments/local.json` (your own devnet) is git-ignored.
+
+## Run records (C9)
+`node scripts/deploy/run-records.mjs --network <name>` plays the demo stories on a real chain and records every
+transaction as evidence: hash, height, result, the contract's events, and the state before and after each story.
+Stories:
+- **lender:** a lender deposits.
+- **kyc:** a KYC level 1 ME ID gets `KycTooLow`.
+- **climb:** at tier 0 the partner app gives `PartnerLocked`. The borrower takes a loan, a second loan for the same ME ID
+  gets `OpenLoanOrDefault`, the on-time repay moves the borrower to tier 1, and the partner app unlocks.
+- **boost:** a "for contracts" fixed deposit makes the limit show a boost; the boosted loan is repaid with
+  `deposit_kept: true`.
+- **default:** a loan misses its due date and grace and is marked defaulted (an early `mark_default` gets `NotDue`).
+  The same ME ID gets `OpenLoanOrDefault`, a new wallet gets `NoMeId`, and repaying the default brings the tier back to 0.
+
+Refusals are sent with a fixed gas limit, so they land on chain as failed transactions with a hash. The script uses
+the judge set by default (`--set main` for the main pool), so a full run takes about ten minutes. It writes
+`deployments/runs/<network>-<set>-<time>.json` and `.md` and exits 1 if any step didn't do what its story expects.
+`--only` picks stories; `--lend`, `--loan`, `--fd` (MEC) and `--fd-term` (days) set the amounts.
+
+Actors: `--fresh-actors` makes throwaway wallets, funds them from the deployer and gives them ME IDs through the chain's
+own KYC issuer (`MED_EXEC`, default `docker exec medev`), so it only works on a chain we run. On the public testnet,
+the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_MNEMONIC_TESTNET`,
+`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
+git-ignored; devnet and testnet records are committed.

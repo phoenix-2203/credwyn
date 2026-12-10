@@ -20,6 +20,9 @@ use crate::common::{Did, KycLevel, Tier};
 pub const BOOST_MIN_TIER: Tier = 1;
 /// v1.2.0 (Q10): the boost is capped at this share of the borrower's base (tier) limit, in basis points.
 pub const BOOST_CAP_BPS: u16 = 5_000;
+/// An on-time repayment earns a tier step only if the loan was at least this share of its tier's limit (bps) and was
+/// held for at least the pool's `min_duration_seconds` (v1.3.0, QUESTIONS.md P15): dust loans can't climb tiers.
+pub const TIER_CREDIT_MIN_BPS: u16 = 5_000;
 
 #[cw_serde]
 pub struct InstantiateMsg {

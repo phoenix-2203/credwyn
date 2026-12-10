@@ -159,6 +159,21 @@ fn record_repaid(
     if !p.has_open_loan {
         return Err(CredwynError::NoOpenLoan { did });
     }
+    // A repay moves the tier by one step at most, and never down (security pass 2026-12-10): a writer bug,
+    // or a pool with fewer tiers, can't jump an ME ID to the top or demote it.
+    let allowed = if on_time {
+        new_tier == p.tier || Some(new_tier) == p.tier.checked_add(1)
+    } else {
+        new_tier == p.tier
+    };
+    if !allowed {
+        return Err(CredwynError::InvalidConfig {
+            reason: format!(
+                "new_tier {new_tier} must be {} (or one more for an on-time repay)",
+                p.tier
+            ),
+        });
+    }
     if on_time {
         p.repaid_on_time += 1;
     } else {
