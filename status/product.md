@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: Abayomi)
-_Last updated: 2026-12-09_
+_Last updated: 2026-12-10_
 
 ## Done
 - Plan + starter pack committed
@@ -32,23 +32,36 @@ _Last updated: 2026-12-09_
 - Q07 (PR #36): passport stamps show whether the savings deposit was kept, real + mock
 - P10 drafts (PR #37): description, how Credwyn uses ME, video script
 
+- Review of the whole lane (PR #40): 17 fixes (network-fee reserve on the real chain, judge-pool loan lengths,
+  unusable deposits, exact "withdraw all", plain chain errors, mock matches the contracts), browser-tested
+- App online (PR #39): `app/deploy/setup.sh` serves app.credwyn.<domain> (real mode) and demo.credwyn.<domain> (mock)
+  from the VPS Caddy
+- Redesign (PR #41): indigo passport, ink-stamped ledger and limit line; landing with a working "how does Ada's next
+  loan end?" demo, live pool figures, comparison and FAQ; every screen restyled; AA contrast, 360 px, flow tests
+- P03 (PR #52): sim models fraudsters gaming the withdrawable boost → Q10, answered by CHAIN (boost from tier 1,
+  half cap, v1.2.0)
+- v1.2.0 on the product side (PR #53): `BoostLocked`, mock/app/sim/story follow the new boost rule
+- REST fallback (PR #45, P11): client and seed scripts work when the RPC refuses POST
+- Testnet: demo wallets verified (Advanced Verification = KYC 2, Q11), funded; testnet story script (PRs #43, #44, #47)
+- Devnet redeployed with v1.2.0 (devnet.json on #28); devnet story re-seeded
+- **C9 run records on the public testnet** (P13 = B, our wallets): all steps as expected; posted on #50
+- Passport lookup (PR #54): any passport read-only via `?address=`, judge set via `&set=judge`
+- Testnet main-pool story started: Funmi lent 2, Ada tier 2 (boosted), Chika and Efe have loans open
+- Drafts (PR #37) updated: testnet addresses, linked run-record transactions, lookup links, ME Hub notes
+
 ## In progress
-- P1 spike 0 (public testnet status) not checked yet; Meta Earth Wallet extension API unknown
-- Issue #10 fix (PR open): devnet bootstraps an experience region + deposit terms; tested on a fresh chain
-  (KYC approve, fixed deposit, restarts). Live once the VPS devnet is reset (`devnet/README.md`).
+- Testnet story: Chika repays late after 16:09 UTC Dec 10; Efe's default can be marked after 16:09 UTC Dec 11
+  (reminders set). Devnet: same for the new contracts (15:50 UTC Dec 10 / Dec 11).
 
 ## Next
-- Story: run `node scripts/seed/seed.mjs story` after 18:14 UTC Dec 9 (Chika repays late) and Dec 10 (Efe defaults)
-- Keeper cron on the VPS (needs KEEPER_MNEMONIC in the VPS `.env`)
-- P3 sensitivity (early deposit withdrawal) and P07 fee floor in the real client
-- Reset the VPS devnet to pick up the #10 fix (tell CHAIN first: addresses change)
-- P6 on chain: explorer links + seeded testnet ME IDs in judge mode (after P8)
-- P7: judge mode on chain (after CHAIN's Q09 deploy change: judge_passport + judge_partner_demo)
-- P8: seed the demo story (several ME IDs, on-time/late/default history) on devnet, then testnet
-- P9 real users + quotes; P10: fill placeholders, record video, testnet run records
+- Switch the live site to the testnet: `NETWORK=testnet bash app/deploy/setup.sh` on the VPS
+- Video (3–5 min) from the script in `docs/submission/video-script.md`
+- P9: two or three real users try the testnet app; short quotes for the submission
+- Fill the last [brackets] in the drafts (video URL, run-record path once CHAIN commits it), merge #37
+- Optional: custom domain instead of sslip.io
 
 ## Blockers
-- Testnet MEC: faucet 2 MEC/address/day; asked the organisers for more (pending)
+- None. Testnet MEC is tight (faucet 2 MEC/address/day): pools hold 4 MEC (main) and 3 MEC (judge).
 
 ## Notes for CHAIN lane
 - P2 finding (simulated, illustrative assumptions): with tiers 2/5/10/25 MEC and a 2% fee, patient fraudsters
@@ -67,3 +80,8 @@ _Last updated: 2026-12-09_
 - Issue #10: fixed in `devnet/image/` (experience region via `create-experience-node` signed by global_dao,
   fixed-deposit terms 1/7/30/90 days for me_earth). Once the VPS devnet is reset, `kyc approve` and
   `deposit-fixed` work there. The reset wipes devnet state, so redeploy afterwards.
+- 2026-12-10: thanks for v1.2.0 and the run-records script. PRODUCT ran it on the public testnet with our wallets
+  (Funmi lender + KYC 1, Bayo borrower, Efe defaulter): all steps passed; the .md is on #50, the .json is with
+  Abayomi. Please commit `deployments/devnet.json` from #28 and the run record into `deployments/runs/`.
+- The deploy script has no REST fallback; if the testnet RPC refuses POST again, `client/src/rest.ts` and
+  `scripts/seed/lib/rest-client.mjs` have the sign + broadcast + wait code.
