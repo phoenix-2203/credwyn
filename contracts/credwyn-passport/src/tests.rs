@@ -331,3 +331,29 @@ fn passport_by_address_resolves_the_me_id() {
         }
     );
 }
+
+// Security pass (2026-12-10): a writer can move a tier by one step at most. Without this, a buggy or hostile
+// writer could jump an ME ID to the top tier, or a pool with fewer tiers could demote a borrower on repay.
+#[test]
+fn repay_moves_the_tier_by_one_step_at_most() {
+    let mut deps = setup();
+    exec(&mut deps, POOL, open(ALICE, 1)).unwrap();
+    let err = exec(&mut deps, POOL, repaid(ALICE, 1, true, 5)).unwrap_err();
+    assert_eq!(err.code(), "InvalidConfig", "no jump from tier 0 to 5");
+    let err = exec(&mut deps, POOL, repaid(ALICE, 1, false, 1)).unwrap_err();
+    assert_eq!(
+        err.code(),
+        "InvalidConfig",
+        "a late repay can't raise the tier"
+    );
+    // Climb to tier 2, then a repay may not lower it.
+    exec(&mut deps, POOL, repaid(ALICE, 1, true, 1)).unwrap();
+    exec(&mut deps, POOL, open(ALICE, 2)).unwrap();
+    exec(&mut deps, POOL, repaid(ALICE, 2, true, 2)).unwrap();
+    exec(&mut deps, POOL, open(ALICE, 3)).unwrap();
+    let err = exec(&mut deps, POOL, repaid(ALICE, 3, true, 1)).unwrap_err();
+    assert_eq!(err.code(), "InvalidConfig", "a repay can't lower the tier");
+    // Staying at the same tier is fine (e.g. a loan too small to count, or the top tier).
+    exec(&mut deps, POOL, repaid(ALICE, 3, true, 2)).unwrap();
+    assert_eq!(passport(&deps, ALICE).tier, 2);
+}
