@@ -8,27 +8,27 @@
 | Policy | Net loss rate | Lender margin (fees − net loss) / lent | Total lent (MEC) | Lent to reliable borrowers (MEC) | Lost to fraud (MEC) |
 |---|---|---|---|---|---|
 | Flat limit | 2.49% (2.40%–2.60%) | -0.58% | 598,898 | 478,053 | 10,096 |
-| Tiers | 2.07% (1.99%–2.16%) | -0.14% | 492,715 | 400,273 | 6,076 |
-| Tiers + boost | 1.98% (1.90%–2.07%) | -0.05% | 525,146 | 430,210 | 6,139 |
+| Tiers | 2.08% (2.00%–2.16%) | -0.15% | 488,880 | 397,199 | 6,076 |
+| Tiers + boost | 1.99% (1.91%–2.07%) | -0.06% | 521,449 | 427,264 | 6,139 |
 
 ## Sensitivity: share of fraudsters who default on their first loan
 
 | Impatient share | Flat | Tiers | Tiers + boost |
 |---|---|---|---|
-| 0% | 2.53% | 2.86% | 2.74% |
-| 25% | 2.53% | 2.47% | 2.36% |
-| 50% | 2.53% | 2.08% | 1.99% |
-| 75% | 2.53% | 1.68% | 1.61% |
-| 100% | 2.53% | 1.26% | 1.21% |
+| 0% | 2.53% | 2.88% | 2.75% |
+| 25% | 2.53% | 2.48% | 2.37% |
+| 50% | 2.53% | 2.09% | 2.00% |
+| 75% | 2.53% | 1.69% | 1.61% |
+| 100% | 2.53% | 1.27% | 1.22% |
 
 ## Sensitivity: flat limit (tier policies unchanged)
 
 | Flat limit (MEC) | Flat | Tiers | Tiers + boost |
 |---|---|---|---|
-| 2 | 2.07% | 2.08% | 1.99% |
-| 4 | 2.14% | 2.08% | 1.99% |
-| 7 | 2.31% | 2.08% | 1.99% |
-| 10 | 2.53% | 2.08% | 1.99% |
+| 2 | 2.07% | 2.09% | 2.00% |
+| 4 | 2.14% | 2.09% | 2.00% |
+| 7 | 2.31% | 2.09% | 2.00% |
+| 10 | 2.53% | 2.09% | 2.00% |
 
 ## Sensitivity: fraudsters who game the savings boost (P03)
 
@@ -36,7 +36,7 @@ ME Hub lets a fixed deposit be withdrawn early, so a deposit costs a fraudster o
 
 | Fraudsters who game it | Flat | Tiers | Tiers + boost (v1.2.0: from tier 1, half cap) | Extra loss from the boost | Old rule (from tier 0, cap = tier limit) |
 |---|---|---|---|---|---|
-| 0% | 2.53% | 2.08% | 1.99% | -0.09% | 1.96% |
-| 25% | 2.53% | 2.08% | 2.11% | 0.03% | 2.23% |
-| 50% | 2.53% | 2.08% | 2.22% | 0.14% | 2.49% |
-| 100% | 2.53% | 2.08% | 2.46% | 0.37% | 3.03% |
+| 0% | 2.53% | 2.09% | 2.00% | -0.09% | 1.96% |
+| 25% | 2.53% | 2.09% | 2.12% | 0.03% | 2.23% |
+| 50% | 2.53% | 2.09% | 2.23% | 0.14% | 2.50% |
+| 100% | 2.53% | 2.09% | 2.47% | 0.38% | 3.04% |

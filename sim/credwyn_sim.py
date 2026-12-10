@@ -59,6 +59,9 @@ class Params:
     # The old rule (from tier 0, up to the whole tier limit) is boost_min_tier=0, boost_cap=1.0.
     boost_cap: float = 0.5
     boost_min_tier: int = 1
+    # tier credit (interface v1.3.0, QUESTIONS.md P15): an on-time repay moves the tier only for a loan of at least
+    # this share of the tier limit (held min_duration_seconds; every simulated loan is). 0 = the old rule.
+    tier_credit_min: float = 0.5
 
     @property
     def top_tier(self) -> int:
@@ -146,10 +149,11 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
             limit = np.full(n, p.flat_limit)
         else:
             limit = p.tier_limits[tier]
-            if policy == "tiers_boost":
-                # as in the pool contract (interface v1.2.0): from tier 1, capped at half the base (tier) limit
-                boost = np.minimum(deposit * p.boost_rate, limit * p.boost_cap)
-                limit = limit + np.where(tier >= p.boost_min_tier, boost, 0.0)
+        base = limit.copy() if policy != "flat" else limit
+        if policy == "tiers_boost":
+            # as in the pool contract (interface v1.2.0): from tier 1, capped at half the base (tier) limit
+            boost = np.minimum(deposit * p.boost_rate, limit * p.boost_cap)
+            limit = limit + np.where(tier >= p.boost_min_tier, boost, 0.0)
         can_grow = np.full(n, False) if policy == "flat" else tier < p.top_tier
 
         # 3. who borrows, and how much
@@ -159,6 +163,9 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
         # fraud strikes now if impatient, if the limit can't grow further, or at the end
         strike = fraud & borrows & (impatient | ~can_grow | last_round)
         amount = np.where(strike, limit, amount)
+        # a fraudster still climbing sizes the loan to earn the tier step (v1.3.0)
+        climb_min = np.minimum(base * p.tier_credit_min, limit)
+        amount = np.where(fraud & borrows & ~strike, np.maximum(amount, climb_min), amount)
         amount = np.where(borrows, amount, 0.0)
 
         # 4. outcome
@@ -174,8 +181,9 @@ def simulate(policy: str, p: Params, pop: dict, rng: np.random.Generator) -> dic
         m["defaulted"] += amount[default].sum()
         m["defaulted_fraud"] += amount[default & fraud].sum()
 
-        # 5. tier rules: on-time +1, late same, default locked
-        streak = np.where(on_time, streak + 1, streak)
+        # 5. tier rules: on-time +1 (for a loan big enough to earn it, v1.3.0), late same, default locked
+        credit = on_time & (amount >= base * p.tier_credit_min - 1e-9)
+        streak = np.where(credit, streak + 1, streak)
         up = streak >= p.repays_per_tier
         tier = np.where(up, np.minimum(tier + 1, p.top_tier), tier)
         streak = np.where(up, 0, streak)
