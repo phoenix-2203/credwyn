@@ -115,3 +115,27 @@ Passport, judge pool, judge partner demo: Q09), makes each pool its own Passport
 number); the judge pool uses the `judge_mode` durations. Endpoints are in `scripts/deploy/networks.json`.
 It refuses to replace an existing `deployments/<network>.json` without `--force`. `--no-judge` skips the judge pool;
 `CREDWYN_ADMIN` in `.env` sets a different admin. `deployments/local.json` (your own devnet) is git-ignored.
+
+## Run records (C9)
+`node scripts/deploy/run-records.mjs --network <name>` plays the demo stories on a real chain and records every
+transaction as evidence: hash, height, result, the contract's events, and the state before and after each story.
+Stories:
+- **lender:** a lender deposits.
+- **kyc:** a KYC level 1 ME ID gets `KycTooLow`.
+- **climb:** at tier 0 the partner app gives `PartnerLocked`. The borrower takes a loan, a second loan for the same ME ID
+  gets `OpenLoanOrDefault`, the on-time repay moves the borrower to tier 1, and the partner app unlocks.
+- **boost:** a "for contracts" fixed deposit makes the limit show a boost; the boosted loan is repaid with
+  `deposit_kept: true`.
+- **default:** a loan misses its due date and grace and is marked defaulted (an early `mark_default` gets `NotDue`).
+  The same ME ID gets `OpenLoanOrDefault`, a new wallet gets `NoMeId`, and repaying the default brings the tier back to 0.
+
+Refusals are sent with a fixed gas limit, so they land on chain as failed transactions with a hash. The script uses
+the judge set by default (`--set main` for the main pool), so a full run takes about ten minutes. It writes
+`deployments/runs/<network>-<set>-<time>.json` and `.md` and exits 1 if any step didn't do what its story expects.
+`--only` picks stories; `--lend`, `--loan`, `--fd` (MEC) and `--fd-term` (days) set the amounts.
+
+Actors: `--fresh-actors` makes throwaway wallets, funds them from the deployer and gives them ME IDs through the chain's
+own KYC issuer (`MED_EXEC`, default `docker exec medev`), so it only works on a chain we run. On the public testnet,
+the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_MNEMONIC_TESTNET`,
+`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
+git-ignored; devnet and testnet records are committed.
