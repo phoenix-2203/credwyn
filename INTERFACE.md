@@ -1,4 +1,4 @@
-# Credwyn interface — v1.2.0
+# Credwyn interface — v1.3.0
 
 **Status:** v1.0.0 proposed in the `interface-v1` PR (#8); v1.1.0 (additive) proposed with C5. Frozen once both lanes approve and `main` is tagged.
 
@@ -26,7 +26,7 @@ Execute
 |---|---|---|
 | `add_writer { addr }`, `remove_writer { addr }`, `update_admin { admin }` | admin | |
 | `record_loan_opened { did, loan_id, amount }` | writers | `loans_taken += 1`, `has_open_loan = true` |
-| `record_repaid { did, loan_id, on_time, new_tier }` | writers | `repaid_on_time` or `repaid_late += 1`, `tier = new_tier`, `has_open_loan = false` |
+| `record_repaid { did, loan_id, on_time, new_tier }` | writers | `repaid_on_time` or `repaid_late += 1`, `tier = new_tier`, `has_open_loan = false`. `new_tier` must be the current tier, or one more if `on_time` (v1.3.0), else `InvalidConfig` |
 | `record_default { did, loan_id }` | writers | `defaults += 1`, `open_default = true`, `has_open_loan = false` |
 | `record_default_cleared { did, loan_id }` | writers | `open_default = false`, `tier = 0` |
 
@@ -45,6 +45,10 @@ Rules
 - **One open loan per ME ID**, across all its wallets. An unpaid default also blocks borrowing → `OpenLoanOrDefault`.
 - `fee = amount × fee_bps / 10 000`, fixed at borrow. **Repay in full**: send ≥ `amount + fee`; excess is refunded.
 - On time (repaid at or before `due_at`) → tier + 1, capped at the top tier. Late → same tier.
+  **A tier step needs a real loan** (v1.3.0, QUESTIONS.md P15): `amount` ≥ `TIER_CREDIT_MIN_BPS` (50%) of the loan's tier
+  limit **and** held for at least `min_duration_seconds` before the repay. Otherwise the repay still counts as on time
+  (`repaid_on_time + 1`) but the tier stays (`tier_credit: false` on the repay event). A repay never lowers the
+  Passport tier, even in a pool with fewer tiers.
 - After `default_at = due_at + grace_seconds`, **anyone** can `mark_default`. Repaying a defaulted loan later is
   the way back: the default clears and the tier resets to 0.
 - Savings boost: `boost = deposit principal × boost_bps / 10 000`, **from tier 1 up** (`BoostLocked` at tier 0) and
@@ -121,7 +125,7 @@ Every event has `action` plus:
   `record_default` (`did, loan_id, writer`), `record_default_cleared` (`did, loan_id, writer`), `add_writer` / `remove_writer` (`addr`)
 - pool: `deposit` (`lender, amount, shares`), `withdraw` (`lender, shares, amount`),
   `borrow` (`did, borrower, loan_id, amount, fee, boost, tier, due_at`),
-  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default`, plus `deposit_kept` for boosted loans, left out if the chain can't answer), `mark_default` (`did, loan_id, caller`)
+  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default, tier_credit` (v1.3.0), plus `deposit_kept` for boosted loans, left out if the chain can't answer), `mark_default` (`did, loan_id, caller`)
 - partner-demo: `unlock` (`did, address, tier`)
 
 ## deployments/<network>.json (CHAIN writes, PRODUCT reads)
@@ -148,6 +152,10 @@ Schema: `schema/deployment.json`.
 the main pool. Without `judge_passport`, the judge pool uses `passport`.
 
 ## Changelog
+- v1.3.0 (2026-12-10, investorquab, security pass): rule change, additive fields. An on-time repay earns a tier step only
+  for a loan ≥ half its tier limit held ≥ `min_duration_seconds` (`TIER_CREDIT_MIN_BPS = 5000` in `credwyn_types::pool`);
+  repay event gains `tier_credit`; a repay never lowers the Passport tier; the Passport accepts only the same tier or
+  one step up from `record_repaid`. QUESTIONS.md P15.
 - v1.2.0 (2026-12-10, investorquab, with C8): additive. `deployments/<network>.json` gets optional `judge_passport` and
   `judge_partner_demo` (Q09). New error `BoostLocked`; the boost starts at tier 1 and is capped at half the base limit
   (Q10, rule change, no type change; constants `BOOST_MIN_TIER`, `BOOST_CAP_BPS` in `credwyn_types::pool`).

@@ -26,7 +26,7 @@ fn main() {
 
     let passport = generate_api! {
         name: "credwyn-passport",
-        version: "1.2.0", // keep equal to INTERFACE_VERSION (checked below)
+        version: "1.3.0", // keep equal to INTERFACE_VERSION (checked below)
         instantiate: passport::InstantiateMsg,
         execute: passport::ExecuteMsg,
         query: passport::QueryMsg,
@@ -40,7 +40,7 @@ fn main() {
 
     let pool = generate_api! {
         name: "credwyn-pool",
-        version: "1.2.0", // keep equal to INTERFACE_VERSION (checked below)
+        version: "1.3.0", // keep equal to INTERFACE_VERSION (checked below)
         instantiate: pool::InstantiateMsg,
         execute: pool::ExecuteMsg,
         query: pool::QueryMsg,
@@ -50,7 +50,7 @@ fn main() {
 
     let partner = generate_api! {
         name: "credwyn-partner-demo",
-        version: "1.2.0", // keep equal to INTERFACE_VERSION (checked below)
+        version: "1.3.0", // keep equal to INTERFACE_VERSION (checked below)
         instantiate: partner_demo::InstantiateMsg,
         execute: partner_demo::ExecuteMsg,
         query: partner_demo::QueryMsg,
