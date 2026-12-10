@@ -42,7 +42,7 @@ _Last updated: 2026-12-10_
 
 ## Next
 - Testnet: one loan above the base limit with the boost (needs more than 4 MEC of judge-pool liquidity).
-- P14 answer → maybe a small pool change (only the boost actually used goes on the loan).
+- P14 = A: no contract change (PRODUCT adjusts the "boosted" wording).
 - Security pass on the contracts before the submission.
 
 ## Blockers
