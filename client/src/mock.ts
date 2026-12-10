@@ -19,6 +19,8 @@ import cfgFile from "../../config/credwyn.default.json";
 const DAY = 86_400;
 const mec = (n: number) => (BigInt(Math.round(n * 1e4)) * UMEC_PER_MEC / 10_000n).toString();
 const PARTNER_MIN_TIER = 1;
+/** Shares the pool locks forever at its first deposit (credwyn-pool LOCKED_SHARES, C8). */
+const LOCKED_SHARES = 1_000n;
 
 /** Pool settings from config/credwyn.default.json (CHAIN's file, the same one the deploy script reads). */
 export const DEFAULT_MOCK_CONFIG: PoolConfig = {
@@ -90,11 +92,12 @@ function seedState(now: number): MockState {
     const opened = now - openedDaysAgo * DAY;
     const due = opened + days * DAY;
     const closed = lateDays === null ? null : due + lateDays * DAY;
+    const markedAt = due + 2 * DAY; // a default is marked a day after the one-day grace ends
     return {
       loan_id: id, did, borrower, amount: mec(amount), fee: bps(mec(amount), DEFAULT_MOCK_CONFIG.fee_bps).toString(), boost: "0",
       fixed_deposit_id: null, tier, opened_at: opened, due_at: due, default_at: due + DAY,
       status: closed === null ? "defaulted" : "repaid", on_time: closed === null ? null : lateDays! <= 0,
-      closed_at: closed, cleared_at: null,
+      closed_at: closed ?? markedAt, cleared_at: null,
     };
   };
   const ada = "1000000000101", efe = "1000000000103";
@@ -126,7 +129,7 @@ function seedState(now: number): MockState {
       [ada]: [past(1, ada, a.ada, 2, 0, 80, 14, -2), past(3, ada, a.ada, 5, 1, 50, 14, 0), past(5, ada, a.ada, 5, 2, 25, 14, 3)],
       [efe]: [past(2, efe, a.efe, 2, 0, 60, 14, -1), past(7, efe, a.efe, 5, 1, 30, 14, null)],
     },
-    pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(5), feesEarned: mec(0.28), loansMade: 5 },
+    pool: { liquidity: mec(500), outstanding: "0", totalShares: mec(500), defaultedPrincipal: mec(5), feesEarned: mec(0.28), loansMade: 7 },
     shares: { [a.funmi]: mec(500) },
     unlocked: {},
     depositKept: {},
@@ -196,7 +199,9 @@ export class MockClient implements CredwynClient {
     return id;
   }
 
-  /** Boost for a deposit, or a reason code why there's none. */
+  /** The tier this pool lends at: the Passport tier capped at the pool's top tier (as the contract does). */
+  private poolTier(passportTier: number) { return Math.min(passportTier, this.s.config.tier_limits.length - 1); }
+
   /** Boost for a deposit (capped at the base limit, interface v1.1), or a reason code why there's none. */
   private boost(address: string, fixedDepositId: number | null | undefined, dueAt: number, baseLimit: bigint): { boost: bigint; reason: string | null } {
     if (fixedDepositId == null || this.s.config.boost_bps === 0) return { boost: 0n, reason: null };
@@ -257,8 +262,8 @@ export class MockClient implements CredwynClient {
     await this.wait();
     const c = this.s.config;
     const id = this.s.meIds[address] ?? null;
-    const tier = id ? (this.s.passports[id.did]?.tier ?? 0) : 0;
-    const base = big(c.tier_limits[tier] ?? "0");
+    const tier = id ? this.poolTier(this.s.passports[id.did]?.tier ?? 0) : 0;
+    const base = id ? big(c.tier_limits[tier]) : 0n;
     const dueAt = this.t() + (args.duration_seconds ?? c.max_duration_seconds);
     const res = (eligible: boolean, reason: string | null, boost = 0n, boostReason: string | null = null): LimitResponse => ({
       did: id?.did ?? null, eligible, reason, kyc_level: id ? kycLevelFromName(id.kycLevel) : 0, tier,
@@ -266,8 +271,8 @@ export class MockClient implements CredwynClient {
       total_limit: (eligible ? minBig(base + boost, big(this.s.pool.liquidity)) : 0n).toString(),
     });
     try {
-      this.requireBorrower(address);
       if (c.paused) return res(false, "Paused");
+      this.requireBorrower(address);
       const b = this.boost(address, args.fixed_deposit_id, dueAt, base);
       return res(true, null, b.boost, b.reason);
     } catch (e) {
@@ -294,15 +299,16 @@ export class MockClient implements CredwynClient {
     await this.wait();
     const c = this.s.config;
     if (c.paused) throw new CredwynError("Paused");
-    const id = this.requireBorrower(sender);
     if (args.duration_seconds < c.min_duration_seconds) throw new CredwynError("DurationTooShort");
     if (args.duration_seconds > c.max_duration_seconds) throw new CredwynError("DurationTooLong");
+    const id = this.requireBorrower(sender);
     const amount = big(args.amount);
     if (amount <= 0n) throw new CredwynError("ExceedsLimit", "amount must be positive");
     const now = this.t();
     const dueAt = now + args.duration_seconds;
     const p = this.passportFor(id.did);
-    const base = big(c.tier_limits[p.tier] ?? "0");
+    const tier = this.poolTier(p.tier);
+    const base = big(c.tier_limits[tier]);
     const b = this.boost(sender, args.fixed_deposit_id, dueAt, base);
     if (b.reason) throw new CredwynError(b.reason as "DepositNotOwned" | "DepositUnlocksTooEarly");
     if (amount > base + b.boost) throw new CredwynError("ExceedsLimit");
@@ -310,8 +316,8 @@ export class MockClient implements CredwynClient {
 
     const loan: Loan = {
       loan_id: this.s.nextLoanId++, did: id.did, borrower: sender, amount: amount.toString(),
-      fee: bps(amount, c.fee_bps).toString(), boost: b.boost.toString(), fixed_deposit_id: args.fixed_deposit_id ?? null,
-      tier: p.tier, opened_at: now, due_at: dueAt, default_at: dueAt + c.grace_seconds, status: "open",
+      fee: bps(amount, c.fee_bps).toString(), boost: b.boost.toString(), fixed_deposit_id: b.boost > 0n ? args.fixed_deposit_id ?? null : null,
+      tier, opened_at: now, due_at: dueAt, default_at: dueAt + c.grace_seconds, status: "open",
       on_time: null, closed_at: null, cleared_at: null,
     };
     (this.s.loans[id.did] ??= []).push(loan);
@@ -338,14 +344,14 @@ export class MockClient implements CredwynClient {
       const onTime = now <= loan.due_at;
       this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString();
       Object.assign(p, onTime
-        ? { repaid_on_time: p.repaid_on_time + 1, tier: Math.min(p.tier + 1, this.s.config.tier_limits.length - 1) }
-        : { repaid_late: p.repaid_late + 1 });
+        ? { repaid_on_time: p.repaid_on_time + 1, tier: Math.min(loan.tier + 1, this.s.config.tier_limits.length - 1) }
+        : { repaid_late: p.repaid_late + 1, tier: loan.tier });
       Object.assign(loan, { status: "repaid", on_time: onTime, closed_at: now });
     } else {
       // repaying a defaulted loan: principal returns to liquidity, default cleared, tier back to 0
       this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) - big(loan.amount)).toString();
       Object.assign(p, { open_default: false, tier: 0 });
-      Object.assign(loan, { status: "repaid", on_time: false, closed_at: now, cleared_at: now });
+      Object.assign(loan, { status: "repaid", on_time: false, cleared_at: now }); // closed_at stays the default date
     }
     if (loan.fixed_deposit_id != null) {
       this.s.depositKept[loan.loan_id] = this.s.deposits.some(d => d.id === loan.fixed_deposit_id && d.account === sender);
@@ -363,11 +369,16 @@ export class MockClient implements CredwynClient {
     if (a <= 0n || this.bal(sender) < a) throw new CredwynError("InvalidFunds", "send a positive amount of umec you hold");
     const total = big(this.s.pool.totalShares);
     const value = this.totalValue();
-    const minted = total === 0n || value === 0n ? a : a * total / value;
+    // Q05: shares exist but everything behind them has defaulted; the contract refuses until a default is repaid
+    if (total > 0n && value === 0n) throw new CredwynError("InvalidFunds", "pool has no value (all lent funds defaulted)");
+    const first = total === 0n;
+    const minted = first ? a : a * total / value;
+    const mine = first ? minted - LOCKED_SHARES : minted; // the first deposit leaves LOCKED_SHARES in the pool for good
+    if (mine <= 0n) throw new CredwynError("InvalidFunds", "deposit too small");
     this.setBal(sender, this.bal(sender) - a);
     this.s.pool.liquidity = (big(this.s.pool.liquidity) + a).toString();
     this.s.pool.totalShares = (total + minted).toString();
-    this.s.shares[sender] = (big(this.s.shares[sender] ?? "0") + minted).toString();
+    this.s.shares[sender] = (big(this.s.shares[sender] ?? "0") + mine).toString();
     return this.tx();
   }
 
@@ -392,6 +403,7 @@ export class MockClient implements CredwynClient {
     if (!loan || loan.status !== "open") throw new CredwynError("NoOpenLoan");
     if (this.t() <= loan.default_at) throw new CredwynError("NotDue");
     loan.status = "defaulted";
+    loan.closed_at = this.t();
     this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString(); // written off
     this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) + big(loan.amount)).toString();
     const p = this.passportFor(did);
