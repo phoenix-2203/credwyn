@@ -41,6 +41,18 @@ const STEPS: Step[] = [
   { title: "One record, every ME app", what: "A community app reads the passport and gives members at tier 1 or higher, with no unpaid default, a Trusted member badge.", look: "Ada can claim it; Efe can't while her default is open.", wallet: "ada", go: "/passport" },
 ];
 
+// Story wallets on the public testnet (scripts/seed/testnet.mjs). Addresses are public test wallets.
+const ON_CHAIN: Record<string, { name: string; address: string; story: string }[]> = {
+  testnet: [
+    { name: "Ada", address: "me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev", story: "Two loans repaid on time, the second with a savings deposit: tier 2." },
+    { name: "Chika", address: "me1hlynzz86mpm2kpg7vwwe8dm0hx8t3zt3yzt6fc", story: "Repaid late: the loan is closed, her tier stays at 0." },
+    { name: "Efe", address: "me14xtpv308e9nlvke839xyc8tsjyghcjhy3zd5tm", story: "Borrowed and didn't repay. After the grace period anyone can mark it defaulted, and her ME ID is locked." },
+    { name: "Bayo", address: "me1ule9a4as636cme7exz4y76m9c927gdxsvt75fc", story: "Verified and new: tier 0, can borrow 2 MEC." },
+  ],
+};
+const RUN_RECORD = "https://github.com/phoenix-2203/credwyn/blob/main/deployments/runs/testnet-judge-20261210T215011Z.md";
+const network = process.env.NEXT_PUBLIC_CREDWYN_NETWORK ?? "devnet";
+
 export default function JudgePage() {
   const { mock, connect } = useSession();
   const router = useRouter();
@@ -72,10 +84,11 @@ export default function JudgePage() {
     }
   };
 
-  // Real mode: the guided steps need demo wallets and a movable clock, which only the simulated pool has.
-  // Until judge mode runs on chain (QUESTIONS.md Q09), send judges to the demo build.
+  // Real mode: the guided steps need demo wallets and a movable clock, which only the simulated pool has, so
+  // judges get the demo build for those. Here they can open the story wallets' passports on chain, and the run record.
   if (!mock) {
     const demo = process.env.NEXT_PUBLIC_CREDWYN_DEMO_URL;
+    const onChain = ON_CHAIN[network] ?? [];
     return (
       <main className="screen">
         <h1>Try it as a judge</h1>
@@ -89,6 +102,26 @@ export default function JudgePage() {
           The guided demo has ready-made wallets and a clock you can move forward, so you can see a loan go from
           borrowed to repaid, late or defaulted in a few minutes. It uses a simulated pool in your browser.
         </p>
+        {onChain.length > 0 && (
+          <section aria-labelledby="chain-title" style={{ display: "grid", gap: 10 }}>
+            <h2 id="chain-title">The same rules on ME Hub {network}</h2>
+            <p className="muted">
+              These people used the real pool. Open a passport to see it read straight from the chain, no wallet needed.
+            </p>
+            <ul className="judge-chain">
+              {onChain.map(p => (
+                <li key={p.address}>
+                  <Link href={`/passport/?address=${p.address}`}><strong>{p.name}</strong></Link>
+                  <span>{p.story}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">
+              Every step of a full run (borrow, repay, savings boost, default, refused wallets) with its transaction:{" "}
+              <a href={RUN_RECORD}>run record on GitHub</a>.
+            </p>
+          </section>
+        )}
       </main>
     );
   }
