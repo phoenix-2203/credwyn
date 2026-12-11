@@ -35,7 +35,7 @@ from a fresh wallet doesn't help: it has no ME ID, so it's refused."
 ## 3:20–3:45 · Lenders and the savings boost
 **Screen:** Lend page (deposit, shares, fee earned); Borrow page with a fixed deposit selected (Ada, tier 2).
 **Say:** "Lenders fund the pool and earn the 2% fee. Once you've repaid on time, an ME fixed deposit can raise your
-limit by up to half. Deposits can be withdrawn early on ME Hub, so it's a signal, not collateral, and the passport
+limit by a quarter of the deposit, up to half. Deposits can be withdrawn early on ME Hub, so it's a signal, not collateral, and the Passport page
 shows if it was withdrawn."
 
 ## 3:45–4:00 · Proof and close
