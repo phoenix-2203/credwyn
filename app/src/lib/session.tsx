@@ -129,7 +129,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       </main></div>
     );
   }
-  if (!value) return <div className="boot" aria-busy="true" />;
+  if (!value) {
+    // Static export: nothing renders until the chain client is ready, so say what's happening instead of a blank page.
+    return (
+      <div className="boot" aria-busy="true">
+        <p className="boot-mark">Credwyn</p>
+        <p className="boot-note">{MODE === "real" ? `Connecting to ME Hub ${NETWORK}…` : "Loading…"}</p>
+      </div>
+    );
+  }
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

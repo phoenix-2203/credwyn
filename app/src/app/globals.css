@@ -58,7 +58,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .dark :focus-visible, .tabbar :focus-visible, .on-indigo :focus-visible { outline-color: var(--palm); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mono { font-family: var(--mono); letter-spacing: 0.02em; }
-.boot { min-height: 100dvh; background: var(--paper); }
+.boot { min-height: 100dvh; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 6px; }
+.boot-mark { font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--indigo); margin: 0; }
+.boot-note { margin: 0; color: var(--ink-soft); animation: boot-fade 1.6s ease-in-out infinite alternate; }
+@keyframes boot-fade { from { opacity: .45; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .boot-note { animation: none; } }
 
 /* ---------- shell ---------- */
 .shell { min-height: 100dvh; padding-bottom: calc(var(--tabbar) + 72px); }
