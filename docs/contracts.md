@@ -25,7 +25,8 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
 
 - **Who can borrow:** an address with an active ME ID at or above the pool's KYC level (`NoMeId`, `DidInactive`,
   `KycTooLow`). The pool asks the chain itself; the app can't fake it.
-- **How much:** the limit for the borrower's Passport tier (default 2 / 5 / 10 / 25 MEC), never more than the pool holds.
+- **How much:** the limit for the borrower's Passport tier (2 / 4 / 7 / 10 MEC in `config/credwyn.default.json`, as
+  deployed; the unit tests use 2 / 5 / 10 / 25), never more than the pool holds.
 - **One loan at a time per ME ID**, checked in the pool and again in the Passport, so even a second pool can't lend to
   someone who already has a loan or an unpaid default (`OpenLoanOrDefault`).
 - **Fee:** 2% by default, fixed when the loan opens. Repay in full; extra is refunded.
@@ -51,7 +52,7 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   records whether it was kept (`deposit_kept` in the repay event).
 
 Tested with 23 cw-multi-test cases (pool + Passport together, incl. 6 for the boost) and end to end on a local ME devnet: deposit, borrow,
-repay on time (tier 0 → 1, limit 2 → 5 MEC, lender earned the fee), `NotDue`, default after the grace period, refused
+repay on time (tier 0 → 1, limit 2 → 5 MEC under the earlier 2 / 5 / 10 / 25 limits, lender earned the fee), `NotDue`, default after the grace period, refused
 re-borrow, and the way back (default cleared, tier reset, principal and fee recovered). On the devnet the boost was
 only tested for a missing deposit (`DepositNotOwned`), because the devnet can't create fixed deposits yet (QUESTIONS P04).
 
