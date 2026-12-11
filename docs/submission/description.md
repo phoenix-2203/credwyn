@@ -5,7 +5,7 @@ before we submit. No figures here may come from our simulation or from anywhere 
 
 ## One line
 
-Small MEC loans that grow with every on-time repayment, with the credit record kept on your ME ID, so it follows
+Small MEC loans that grow with each on-time repayment of a real loan, with the credit record kept on your ME ID, so it follows
 you to every wallet and every ME app.
 
 ## The problem
@@ -22,19 +22,21 @@ happen at all.
   borrowing until you repay it, then you start again at tier 0.
 - **The record belongs to your ME ID, not your wallet.** The contracts ask ME Hub which ME ID owns the wallet that is
   borrowing. Loans, tiers and defaults are recorded against that ME ID. A defaulter who moves to a new wallet is
-  refused, because the new wallet has no ME ID of its own. One person has one open loan at a time in each pool.
+  refused, because the new wallet has no ME ID of its own. One person has one open loan at a time across every Credwyn pool that shares a
+  Passport, and an unpaid default blocks them all.
 - **Only verified people borrow.** Borrowing needs ME ID KYC level 2. A wallet with no ME ID, or a lower level, is
   turned away with a plain reason.
 - **Savings boost.** From tier 1, a borrower who holds an ME Hub fixed deposit that stays locked past the due date
-  gets a higher limit, by up to half the tier limit. ME Hub lets people withdraw deposits early, so we treat the boost
+  gets a higher limit: a quarter of the deposit, capped at half the tier limit. ME Hub lets people withdraw deposits early, so we treat the boost
   as a sign of commitment, not as security: it starts only after one on-time repayment, it is capped, and the deposit
-  is checked again at repayment. The passport shows whether it was kept.
+  is checked again at repayment. The repayment records whether it was kept, and the app's Passport page shows it.
 - **Lenders earn the fee.** Lenders put MEC into a shared pool and get pool shares. Borrowers pay a 2% fee, which goes
-  to the pool. Anyone can mark a loan as defaulted once its grace period ends; a small keeper script does this
-  automatically.
-- **Passport any ME app can read.** The Credwyn Passport is a public contract with counts only (loans, on time, late,
+  to the pool. Anyone can mark a loan as defaulted once its grace period ends; the Lend page has a button for
+  it, and a keeper script can do it on a schedule.
+- **Passport any ME app can read.** The Credwyn Passport is a public contract that stores counts only (loans, on time, late,
   defaults, tier), no amounts and no personal data. To show this working, a second app (a community demo) reads the
-  passport on chain and gives tier 1+ members a Trusted member badge.
+  passport on chain and gives members at tier 1 or higher, with no unpaid default,
+  a Trusted member badge.
 
 - **Checked before we shipped.** Our own security pass found that three tiny loans could take a new ME ID to the top
   tier, and that a second pool could lower a borrower's tier. Both are fixed in the contracts (v1.3.0) and covered
