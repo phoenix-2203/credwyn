@@ -6,11 +6,11 @@ _For the submission's "use of ME" section. Every point here is something the cod
 |---|---|---|
 | **ME ID (DID)** | The pool asks ME Hub which ME ID owns the borrowing wallet (`/metaearth.did.Query/Did`) and keys every loan, tier and default to that ME ID. A new wallet without its own ME ID can't borrow, so a defaulter can't start over. | `credwyn-pool`, `credwyn-passport` |
 | **ME ID KYC level** | Borrowing needs `KYC_LEVEL_TWO`. Lower levels are refused with `KycTooLow`. | `credwyn-pool` |
-| **One address per ME ID** | ME Hub maps one main address to each ME ID, so "one open loan per ME ID" means one per verified person in each pool. | `credwyn-pool` |
-| **Fixed deposits (x/wstaking)** | From tier 1, a deposit that stays locked past the due date raises the borrower's limit by up to half the tier limit. The pool reads it on chain (`FixedDepositForSctPrompt` on the testnet), checks it again at repayment and records whether it was kept, which the passport shows. | `credwyn-pool`, app Passport |
+| **One address per ME ID** | ME Hub maps one main address to each ME ID, so "one open loan per ME ID" means one per verified person across the pools on a Passport. | `credwyn-pool` |
+| **Fixed deposits (x/wstaking)** | From tier 1, a deposit that stays locked past the due date raises the borrower's limit by a quarter of the deposit, up to half the tier limit. The pool reads it on chain (`FixedDepositForSctPrompt` on the testnet), checks it again at repayment and records whether it was kept, which the app's Passport page shows. | `credwyn-pool`, app Passport |
 | **MEC** | Loans, fees and lender deposits are all in MEC (`umec`). | all |
 | **CosmWasm on ME Hub** | All logic is on chain; the app only reads contracts and sends transactions. | `contracts/` |
-| **A credit record other ME apps can use** | `credwyn-passport` is public and holds counts only. The partner demo contract reads it on chain and gives a Trusted member badge at tier 1+. Any ME app can do the same with one query. | `credwyn-partner-demo` |
+| **A credit record other ME apps can use** | `credwyn-passport` is public and holds counts only. The partner demo contract reads it on chain and gives a Trusted member badge at tier 1 or higher with no unpaid default. Any ME app can do the same with one query. | `credwyn-partner-demo` |
 
 ## What we learned about ME Hub
 
