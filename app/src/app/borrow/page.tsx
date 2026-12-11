@@ -13,7 +13,8 @@ import { bigEnoughForStep, stepFrom, tierLimitOf, TIER_CREDIT_MIN_BPS } from "@/
 const BOOST_MIN_TIER = 1;
 const BOOST_CAP_BPS = 5_000;
 
-const DURATIONS = [600, 3_600, 7 * 86_400, 14 * 86_400, 30 * 86_400];
+// 2 hours: the shortest main-pool loan that can still move a tier (it must be held 1 hour, and be repaid by the due date)
+const DURATIONS = [600, 3_600, 7_200, 7 * 86_400, 14 * 86_400, 30 * 86_400];
 
 export default function BorrowPage() {
   const { address } = useSession();
@@ -192,6 +193,12 @@ function BorrowForm({ data, duration, setDuration, depositId, setDepositId }: {
             <label key={d}><input type="radio" name="duration" checked={duration === d} onChange={() => setDuration(d)} />{durationLabel(d)}</label>
           ))}
         </div>
+        {duration <= config.min_duration_seconds && (
+          <span className="hint">
+            Too short to move your tier: a loan has to be held at least {durationLabel(config.min_duration_seconds)}, and
+            this one is due by then. Repaying it on time still counts on your record.
+          </span>
+        )}
       </fieldset>
 
       {deposits.length > 0 && config.boost_bps > 0 && (
