@@ -135,7 +135,7 @@ export default function PassportPage() {
           <section className="panel" aria-labelledby="partner-title">
             <h2 id="partner-title">Trusted member badge</h2>
             <p className="muted">
-              A community app reads this passport and gives tier 1+ members a Trusted member badge. It sees your counts
+              A community app reads this passport and gives members at tier 1 or higher, with no unpaid default, a Trusted member badge. It sees your counts
               and tier, never amounts.
             </p>
             {/* `unlocked` is history; `eligible` is the live answer (docs/contracts.md, security pass) */}

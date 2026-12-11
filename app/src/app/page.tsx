@@ -71,7 +71,7 @@ export default function Home() {
         <div className="lwho">
           <div><h3>Borrowers</h3><p>People with no credit history who want to build one. Start small, prove it, borrow more. The record moves with you to any wallet you link to your ME ID.</p><Link href="/borrow">Borrow</Link></div>
           <div><h3>Lenders</h3><p>Put MEC in the pool and earn the fees. Limits start at {tiers[0]} MEC and grow only with on-time repayment, and a defaulter can&apos;t come back with a new wallet.</p><Link href="/lend">Lend</Link></div>
-          <div><h3>ME apps</h3><p>Read any ME ID&apos;s passport on chain with one query. Our demo community app gives tier 1+ members a Trusted member badge without seeing a single amount.</p><Link href="/passport">See a passport</Link></div>
+          <div><h3>ME apps</h3><p>Read any ME ID&apos;s passport on chain with one query. Our demo community app gives members at tier 1 or higher with no unpaid default a Trusted member badge without seeing a single amount.</p><Link href="/passport">See a passport</Link></div>
         </div>
       </section>
 

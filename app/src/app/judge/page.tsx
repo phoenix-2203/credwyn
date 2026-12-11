@@ -38,7 +38,7 @@ const STEPS: Step[] = [
     },
   },
   { title: "The way back", what: "Efe has an unpaid default from last month.", look: "Repay it: the default clears and she restarts at tier 0, with the default still on her record.", wallet: "efe", go: "/borrow" },
-  { title: "One record, every ME app", what: "A community app reads the passport and gives tier 1+ members a Trusted member badge.", look: "Ada can claim it; Efe can't while her default is open.", wallet: "ada", go: "/passport" },
+  { title: "One record, every ME app", what: "A community app reads the passport and gives members at tier 1 or higher, with no unpaid default, a Trusted member badge.", look: "Ada can claim it; Efe can't while her default is open.", wallet: "ada", go: "/passport" },
 ];
 
 export default function JudgePage() {
