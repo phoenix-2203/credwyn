@@ -22,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
   const walletLabel = identity ? identity.name
     : address ? `${walletKind === "keplr" ? "Keplr " : ""}${address.slice(0, 7)}…${address.slice(-4)}`
-    : <>Connect<span className="wallet-word"> wallet</span></>;
+    : <span>Connect<span className="wallet-word"> wallet</span></span>;
 
   return (
     <div className="shell">
