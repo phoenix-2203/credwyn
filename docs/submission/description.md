@@ -92,6 +92,14 @@ happen at all.
 
 Full record with every step and the state before and after: `deployments/runs/testnet-judge-20261210T215011Z.md` in the repo; every transaction in it was checked on chain.
 
+## What's next
+
+- **Earnings for each lender:** what your share is worth now against what you put in, from your own deposit and
+  withdraw transactions.
+- **Yield on idle MEC:** putting the MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest
+  as well as the fees. This needs a contract change and a check that contracts can open fixed deposits on ME Hub.
+- **More ways to read the passport:** an ME Pass entry point, and more apps reading tiers, as the badge contract does.
+
 ## Built with
 
 - CosmWasm contracts in Rust (cosmwasm-std 1.5) on ME Hub: `credwyn-passport`, `credwyn-pool`,
