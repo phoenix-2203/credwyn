@@ -42,6 +42,20 @@ happen at all.
   tier, and that a second pool could lower a borrower's tier. Both are fixed in the contracts (v1.3.0) and covered
   by attack tests; the known limits that remain are written up in `docs/contracts.md`.
 
+## What makes Credwyn different
+
+- **A passport, not a score.** Credwyn keeps no hidden score. There are four public tiers (2, 4, 7, 10 MEC), fixed
+  rules, and a record of counts anyone can read. A borrower knows exactly what moves them up; a lender knows exactly
+  what was checked.
+- **A default follows the person.** A default is recorded on the ME ID and blocks borrowing from every wallet until it
+  is repaid. A fresh wallet is refused because it has no ME ID. Both cases are in the testnet run record.
+- **Climbing takes real loans.** A tier only moves for a loan of at least half the tier limit, held for the pool's
+  minimum time, so nobody reaches the top with tiny loans repaid at once.
+- **Both sides of the market.** Lenders fund the pool, earn every fee and can withdraw their share at any time.
+  Borrowers need no collateral.
+- **Built from ME's own parts.** ME ID and its KYC level decide who can borrow, ME fixed deposits can raise a limit,
+  loans are in MEC, and another contract on ME Hub already reads the passport to give a badge.
+
 ## Try it (experience mode)
 
 - **Guided demo, no wallet needed:** https://demo.credwyn.104-251-218-80.sslip.io/judge/ walks through the whole loop
