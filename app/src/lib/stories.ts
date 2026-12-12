@@ -1,0 +1,10 @@
+// Story wallets on the public testnet (scripts/seed/testnet.mjs). Addresses are public test wallets.
+export const ON_CHAIN: Record<string, { name: string; address: string; story: string }[]> = {
+  testnet: [
+    { name: "Ada", address: "me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev", story: "Two loans repaid on time, the second with a savings deposit: tier 2." },
+    { name: "Chika", address: "me1hlynzz86mpm2kpg7vwwe8dm0hx8t3zt3yzt6fc", story: "Repaid late: the loan is closed, her tier stays at 0." },
+    { name: "Efe", address: "me14xtpv308e9nlvke839xyc8tsjyghcjhy3zd5tm", story: "Borrowed and didn't repay. After the grace period anyone can mark it defaulted, and her ME ID is locked." },
+    { name: "Bayo", address: "me1ule9a4as636cme7exz4y76m9c927gdxsvt75fc", story: "Verified and new: tier 0, can borrow 2 MEC." },
+  ],
+};
+export const RUN_RECORD = "https://github.com/phoenix-2203/credwyn/blob/main/deployments/runs/testnet-judge-20261210T215011Z.md";
