@@ -196,3 +196,19 @@
 .lclose h2 { color: var(--palm); font-size: clamp(36px, 7vw, 64px); }
 .lclose .lclose-2 { color: var(--on-dark); border-color: var(--on-dark); }
 .lclose .lclose-2:hover { background: rgb(246 247 251 / 0.12); }
+
+/* live network chip, live dot, hero link */
+.net-chip { display: inline-flex; align-items: center; gap: 8px; justify-self: start; font-size: 14px; font-weight: 600; color: var(--teal-text); background: var(--palm-soft); padding: 6px 12px; border-radius: 999px; }
+.net-chip.demo { color: var(--ink-soft); background: var(--ontime-soft); }
+.live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--palm); box-shadow: 0 0 0 3px rgb(18 179 163 / 0.25); margin-right: 6px; vertical-align: 1px; }
+.net-chip .live-dot { margin-right: 0; }
+.hero-open { color: var(--on-dark); font-weight: 600; margin-top: 4px; }
+
+/* Built on ME Network: ledger rows */
+.onme-rows { margin: 0; display: grid; border-top: 2px solid var(--ink); }
+.onme-rows > div { display: grid; gap: 6px 32px; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.onme-rows dt { font-family: var(--display); font-weight: 800; font-size: 20px; letter-spacing: -0.02em; color: var(--indigo); }
+.onme-rows dd { margin: 0; display: grid; gap: 8px; max-width: 68ch; }
+.onme-rows code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--teal-text); }
+@media (min-width: 860px) { .onme-rows > div { grid-template-columns: 220px minmax(0, 1fr); } }
+.proof a { color: var(--on-dark); }
