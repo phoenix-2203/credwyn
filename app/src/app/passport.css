@@ -219,3 +219,13 @@
 .ldiff h3 { font-size: 20px; color: var(--indigo); }
 .ldiff p { color: var(--ink-soft); max-width: 52ch; }
 @media (min-width: 860px) { .ldiff { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* What lending has earned */
+.yield { display: grid; gap: 6px; padding: 16px 18px; border-radius: var(--r); background: var(--palm-soft); }
+.yield-head { font-size: 18px; line-height: 1.4; color: var(--ink); }
+.yield-head b { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.yield-pct { display: inline-block; margin-left: 10px; padding: 2px 9px; border-radius: 999px; background: var(--palm); color: var(--ink); font-weight: 700; font-size: 14px; vertical-align: 2px; font-variant-numeric: tabular-nums; }
+.yield-note { font-size: 14px; color: var(--ink-soft); }
+.yield-dark { background: rgb(18 179 163 / 0.12); border: 1px solid rgb(18 179 163 / 0.35); }
+.yield-dark .yield-head { color: var(--on-dark); }
+.yield-dark .yield-note { color: var(--on-dark-soft); }

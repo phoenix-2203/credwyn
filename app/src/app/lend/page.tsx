@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
+import { LenderYield } from "@/components/LenderYield";
 import { formatMec, parseMec } from "@credwyn/client";
 import { useRead, useSession } from "@/lib/session";
 import { mec, relative } from "@/lib/format";
@@ -49,13 +50,14 @@ export default function LendPage() {
       <div>
         <h1>Lend</h1>
         <p className="lede">
-          Put MEC in the pool and earn the fees borrowers pay. Limits start small and grow only with on-time repayment,
+          Put MEC in the pool and earn the fee every borrower pays. Limits start small and grow only with on-time repayment,
           and one ME ID can hold one loan, so a defaulter can't come back with a new wallet.
         </p>
       </div>
 
       <section className="panel" aria-labelledby="pool-title">
         <h2 id="pool-title">The pool</h2>
+        <LenderYield pool={pool} />
         <dl className="pool-figures">
           <div><dt>Total value</dt><dd>{mec(pool.total_value, 2)}</dd></div>
           <div><dt>Available now</dt><dd>{mec(pool.liquidity, 2)}</dd></div>
