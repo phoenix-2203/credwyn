@@ -1,34 +1,35 @@
-/* Credwyn: an indigo credit passport. The record is stamped in ink on a ledger page; the tier is set big in palm
-   yellow. Indigo carries the brand, palm yellow marks "you, now", kola red is only for defaults. */
+/* Credwyn: a navy credit passport with a teal mark. Navy carries the brand, teal marks "you, now" (the square in the
+   logo, the current tier), kola red is only for defaults. */
 :root {
-  --indigo: #1b2559;
-  --indigo-2: #24307d;
-  --ink: #0f1433;
-  --ink-soft: #3d4466;
-  --paper: #f3f5fb;
+  --indigo: #0b1220;
+  --indigo-2: #1c2b45;
+  --ink: #0b1220;
+  --ink-soft: #4a5160;
+  --paper: #f4f5f7;
   --page: #ffffff;
-  --rule: #d6dbec;
-  --ledger-rule: #e3e7f3;
-  --palm: #f2b705;
-  --palm-soft: #fdf3d3;
+  --rule: #dde1e8;
+  --ledger-rule: #e9ecf1;
+  --palm: #12b3a3;
+  --palm-soft: #ddf4f1;
+  --teal-text: #0b7f74;
   --kola: #ad2a1e;
   --kola-soft: #f8e4e1;
   --late: #8a5a00;
   --late-soft: #fbf0d9;
-  --ontime: #24307d;
-  --ontime-soft: #e6eaf8;
-  --on-dark: #f6f7fb;
-  --on-dark-soft: #d5daf0;
+  --ontime: #1c2b45;
+  --ontime-soft: #e8ecf3;
+  --on-dark: #f5f7fa;
+  --on-dark-soft: #c4ccd8;
 
-  --display: "Anybody Variable", "Anybody", system-ui, sans-serif;
-  --body: "Atkinson Hyperlegible", system-ui, sans-serif;
-  --mono: "Space Mono", ui-monospace, monospace;
+  --display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --body: "Inter Variable", "Inter", system-ui, sans-serif;
+  --mono: "Inter Variable", "Inter", system-ui, sans-serif;
 
   /* resist-dye rings: the passport's security print */
-  --resist: radial-gradient(circle at 50% 50%, transparent 0 15px, rgb(243 245 251 / 0.1) 15px 17px, transparent 17px 25px, rgb(243 245 251 / 0.07) 25px 27px, transparent 27px);
+  --resist: radial-gradient(circle at 50% 50%, transparent 0 15px, rgb(245 247 250 / 0.05) 15px 17px, transparent 17px 25px, rgb(245 247 250 / 0.035) 25px 27px, transparent 27px);
   --resist-size: 60px 60px;
 
-  --r: 4px;
+  --r: 10px;
   --r-book: 14px;
   --tabbar: 64px;
   --wide: 1200px;
@@ -41,25 +42,25 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--body);
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
-  font-variant-numeric: tabular-nums;
+
   overflow-x: hidden;
 }
-h1, h2, h3 { font-family: var(--display); line-height: 1.05; margin: 0; font-weight: 850; }
-h1 { font-size: 40px; font-stretch: 75%; color: var(--indigo); }
-h2 { font-size: 26px; font-stretch: 85%; }
-h3 { font-size: 19px; font-stretch: 90%; font-weight: 800; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; font-weight: 800; letter-spacing: -0.025em; word-spacing: 0.06em; }
+h1 { font-size: 40px; color: var(--indigo); }
+h2 { font-size: 26px; }
+h3 { font-size: 19px; font-weight: 800; }
 p { margin: 0; }
 a { color: var(--indigo-2); }
 button, input, select, textarea { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 2px; }
 .dark :focus-visible, .tabbar :focus-visible, .on-indigo :focus-visible { outline-color: var(--palm); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.mono { font-family: var(--mono); letter-spacing: 0.02em; }
+.mono { font-family: var(--mono); letter-spacing: 0.01em; font-feature-settings: "tnum" 1; }
 .boot { min-height: 100dvh; background: var(--paper); display: grid; place-content: center; justify-items: center; gap: 6px; }
-.boot-mark { font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--indigo); margin: 0; }
+.boot-mark { margin: 0; }
 .boot-note { margin: 0; color: var(--ink-soft); animation: boot-fade 1.6s ease-in-out infinite alternate; }
 @keyframes boot-fade { from { opacity: .45; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .boot-note { animation: none; } }
@@ -71,7 +72,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
   backdrop-filter: blur(6px); border-bottom: 1px solid transparent;
 }
 .topbar-in { max-width: var(--wide); margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
-.wordmark { font-family: var(--display); font-weight: 900; font-stretch: 120%; font-size: 23px; color: var(--indigo); text-decoration: none; }
+.wordmark { display: inline-flex; text-decoration: none; border-radius: 6px; }
+.logo { display: inline-flex; align-items: center; gap: 0.3em; font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--indigo); }
+.logo-dark { color: var(--on-dark); }
+.logo-word { display: inline-flex; align-items: baseline; }
+.logo-dot { display: inline-block; width: 0.17em; height: 0.17em; border-radius: 0.03em; background: var(--palm); margin-left: 0.05em; }
 .topnav { display: none; gap: 4px; margin-left: 12px; }
 .topnav a { text-decoration: none; color: var(--ink); padding: 8px 12px; border-radius: var(--r); font-weight: 700; }
 .topnav a[aria-current="page"] { background: var(--indigo); color: var(--on-dark); }
@@ -82,10 +87,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .wallet-btn .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--palm); box-shadow: 0 0 0 2px var(--indigo); }
 .wallet-btn.off .dot { background: var(--rule); box-shadow: none; }
 
-main.screen { max-width: 640px; margin: 0 auto; padding: 12px 20px 0; display: grid; gap: 22px; }
+main.screen { max-width: 640px; margin: 0 auto; padding: 32px 20px 0; display: grid; gap: 22px; }
 main.screen.wide { max-width: var(--wide); }
 main.screen > *, .panel > *, .field > * { min-width: 0; }
-.screen-head { display: grid; gap: 6px; }
+.screen-head { display: grid; gap: 10px; }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: calc(var(--tabbar) + env(safe-area-inset-bottom));
@@ -138,8 +143,8 @@ main.screen > *, .panel > *, .field > * { min-width: 0; }
 .field .hint { color: var(--ink-soft); font-size: 15px; }
 .amount { display: flex; align-items: baseline; gap: 8px; border-bottom: 3px solid var(--indigo); padding: 2px 0; }
 .amount input {
-  flex: 1; min-width: 0; width: 0; border: none; background: transparent; font-family: var(--display); font-stretch: 80%;
-  font-size: 48px; font-weight: 850; padding: 0; outline: none; color: var(--indigo);
+  flex: 1; min-width: 0; width: 0; border: none; background: transparent; font-family: var(--display);
+  font-size: 48px; font-weight: 800; padding: 0; outline: none; color: var(--indigo);
 }
 .amount span { font-family: var(--display); font-weight: 800; font-size: 22px; color: var(--ink-soft); }
 .amount:focus-within { border-bottom-color: var(--palm); box-shadow: 0 3px 0 var(--ink); }
@@ -176,3 +181,5 @@ main.screen > *, .panel > *, .field > * { min-width: 0; }
 .judge-chain { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .judge-chain li { display: grid; gap: 2px; padding: 10px 14px; background: var(--page); border: 1px solid var(--rule); border-radius: 10px; }
 .judge-chain span { color: var(--ink-soft); }
+/* Tabular figures only where numbers line up (Inter widens hyphens under tnum) */
+.mono, .counts, .ladder, .pool-figures, .proof-figures, .ledger-page, .amount, table, .pp-num, .lhero-num, .limit-head { font-variant-numeric: tabular-nums; }

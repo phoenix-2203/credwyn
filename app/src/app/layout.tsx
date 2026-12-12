@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/anybody/standard.css";
-import "@fontsource/space-mono/400.css";
-import "@fontsource/atkinson-hyperlegible/400.css";
-import "@fontsource/atkinson-hyperlegible/700.css";
+import "@fontsource-variable/plus-jakarta-sans/index.css";
+import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import "./passport.css";
 import { SessionProvider } from "@/lib/session";
@@ -14,7 +12,7 @@ export const metadata: Metadata = {
   description: "Small MEC loans that grow with every on-time repayment. Your credit record lives on your ME ID.",
 };
 
-export const viewport: Viewport = { themeColor: "#1b2559", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#0b1220", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
