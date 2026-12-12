@@ -19,8 +19,12 @@ export function DemoControls() {
 
   return (
     <div className="demo">
+      <button className="demo-toggle" aria-expanded={open} aria-controls="demo-panel" onClick={() => setOpen(o => !o)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>
+        <span className="demo-label">Demo clock</span>
+      </button>
       {open && (
-        <div className="demo-panel" role="region" aria-label="Demo controls">
+        <div id="demo-panel" className="demo-panel" role="region" aria-label="Demo controls">
           <p><strong>Demo clock</strong> {now ? dayTime(now) : "…"}</p>
           <p className="muted">Move time forward to make a loan due, late, or ready to mark as defaulted.</p>
           <div className="demo-row">
@@ -41,9 +45,6 @@ export function DemoControls() {
           <button className="btn quiet" onClick={() => { if (confirm("Reset all demo wallets and loans?")) mock.reset(); }}>Reset the demo</button>
         </div>
       )}
-      <button className="demo-toggle" aria-expanded={open} onClick={() => setOpen(o => !o)}>
-        {open ? "Close" : "Demo clock"}
-      </button>
     </div>
   );
 }
