@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Logo } from "@/components/Logo";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useSession } from "@/lib/session";
@@ -27,7 +28,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a className="sr-only" href="#content">Skip to content</a>
       <header className="topbar">
         <div className="topbar-in">
-          <Link href="/" className="wordmark">Credwyn</Link>
+          <Link href="/" className="wordmark" aria-label="Credwyn home"><Logo size={28} /></Link>
           <nav className="topnav" aria-label="Main">
             {TABS.map(t => <Link key={t.href} href={t.href} aria-current={current(t.href)}>{t.label}</Link>)}
           </nav>

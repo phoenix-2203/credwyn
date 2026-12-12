@@ -5,6 +5,7 @@
 //   NEXT_PUBLIC_CREDWYN_CLIENT=real: RealClient on NEXT_PUBLIC_CREDWYN_NETWORK (devnet | testnet), reading
 //   deployments/<network>.json; wallets are Keplr or a test wallet (recovery phrase kept for this tab only).
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Logo } from "@/components/Logo";
 import {
   MockClient, RealClient, DEMO_IDENTITIES,
   type CredwynClient, type DemoIdentity, type Deployment, type MockState,
@@ -133,7 +134,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Static export: nothing renders until the chain client is ready, so say what's happening instead of a blank page.
     return (
       <div className="boot" aria-busy="true">
-        <p className="boot-mark">Credwyn</p>
+        <p className="boot-mark"><Logo size={40} /></p>
         <p className="boot-note">{MODE === "real" ? `Connecting to ME Hub ${NETWORK}…` : "Loading…"}</p>
       </div>
     );
