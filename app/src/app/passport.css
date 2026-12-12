@@ -212,3 +212,10 @@
 .onme-rows code { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; color: var(--teal-text); }
 @media (min-width: 860px) { .onme-rows > div { grid-template-columns: 220px minmax(0, 1fr); } }
 .proof a { color: var(--on-dark); }
+
+/* A passport, not a score */
+.ldiff { display: grid; gap: 0 40px; border-top: 2px solid var(--ink); }
+.ldiff > div { display: grid; gap: 6px; align-content: start; padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.ldiff h3 { font-size: 20px; color: var(--indigo); }
+.ldiff p { color: var(--ink-soft); max-width: 52ch; }
+@media (min-width: 860px) { .ldiff { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

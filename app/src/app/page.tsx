@@ -43,6 +43,19 @@ export default function Home() {
         <HeroPassport tiers={tiers} />
       </section>
 
+      <section className="lsec" aria-labelledby="diff-title">
+        <div className="lsec-head">
+          <h2 id="diff-title">A passport, not a score.</h2>
+          <p className="lede">No hidden number decides what you can borrow. Four public tiers, fixed rules, and a record anyone can read.</p>
+        </div>
+        <div className="ldiff">
+          <div><h3>A default follows the person</h3><p>It sits on the ME ID and blocks borrowing from every wallet until it is repaid. A fresh wallet has no ME ID, so it&apos;s refused.</p></div>
+          <div><h3>Climbing takes real loans</h3><p>A tier moves only for a loan of at least half your limit, kept for the minimum time. Tiny loans repaid at once don&apos;t count.</p></div>
+          <div><h3>Lenders earn, borrowers need no collateral</h3><p>Lenders fund the pool, earn every {fee} fee and withdraw their share at any time. Borrowers lock up nothing.</p></div>
+          <div><h3>Any ME app can read it</h3><p>The passport is public on ME Hub. A separate contract already reads it to give a Trusted member badge, seeing counts, never amounts.</p></div>
+        </div>
+      </section>
+
       <OnMe />
 
       <section id="how" className="lsec" aria-labelledby="how-title">
