@@ -73,7 +73,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 }
 .topbar-in { max-width: var(--wide); margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
 .wordmark { display: inline-flex; text-decoration: none; border-radius: 6px; }
-.logo { display: inline-flex; align-items: center; gap: 0.3em; font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--indigo); }
+.logo { display: inline-flex; align-items: center; gap: 0.18em; font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--indigo); }
 .logo-dark { color: var(--on-dark); }
 .logo-word { display: inline-flex; align-items: baseline; }
 .logo-dot { display: inline-block; width: 0.17em; height: 0.17em; border-radius: 0.03em; background: var(--palm); margin-left: 0.05em; }
