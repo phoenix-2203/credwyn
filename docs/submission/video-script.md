@@ -1,7 +1,7 @@
 # Video script (draft, target 4 minutes, English)
 
-_Screen recording of the app on testnet, with voice-over. Times are a guide. Record judge mode so loans finish in
-minutes. Don't show recovery phrases on screen._
+_Screen recording of the live app on the testnet, with voice-over. Times are a guide. A loan has to be held 1 hour to
+move a tier, so pause the recording during the wait and cut it. Don't show recovery phrases on screen._
 
 ## 0:00–0:30 · The problem
 **Screen:** landing page.
@@ -15,8 +15,8 @@ it's kept on your ME ID, the verified identity ME Network gives each person. So 
 read it."
 
 ## 1:00–2:10 · Borrow and repay
-**Screen:** connect a wallet with an ME ID (KYC level 2) → Borrow → pick 2 MEC, judge pool → sign → Borrow shows
-"Repay in 1 minute to move up a tier" → wait → Repay → stamp lands, tier 0 → tier 1.
+**Screen:** connect Bayo's wallet (ME ID, KYC level 2) → Borrow → 2 MEC, 2 hours → Borrow shows "Repay in 1 hour to
+move up a tier" → pause the recording for an hour → Repay → stamp lands, tier 0 → tier 1.
 **Say:** "The contract asks ME Hub who owns this wallet and checks the KYC level. I borrow 2 MEC, which is tier 0.
 To count toward a higher tier, a loan has to be real: at least half my limit, and kept for a minimum time, so nobody
 can climb with tiny loans. … I repay on time, and the passport moves me to tier 1. Next time I can borrow 4."
