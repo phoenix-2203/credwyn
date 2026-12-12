@@ -4,6 +4,9 @@ import cfg from "../../../config/credwyn.default.json";
 import { LimitDemo } from "@/components/LimitDemo";
 import { durationLabel } from "@/lib/format";
 import { LiveProof } from "@/components/LiveProof";
+import { HeroPassport } from "@/components/HeroPassport";
+import { OnMe } from "@/components/OnMe";
+import { NetworkChip } from "@/components/NetworkChip";
 
 // Tier amounts and the fee come from the same config file the contracts are deployed with.
 const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 0));
@@ -26,6 +29,7 @@ export default function Home() {
     <main className="landing">
       <section className="lhero" aria-labelledby="hero-title">
         <div className="lhero-copy">
+          <NetworkChip />
           <h1 id="hero-title">Show them you&apos;re good for it.</h1>
           <p className="lede">
             Credwyn lends small amounts of MEC to anyone with a verified ME ID. Repay on time and your limit climbs from
@@ -36,18 +40,10 @@ export default function Home() {
             <Link className="btn secondary auto" href="#how">See how your limit grows</Link>
           </div>
         </div>
-        <div className="lhero-book on-indigo" aria-label="Example passport: Ada, tier 2">
-          <div className="pp-meta"><span>Example: Ada</span><span className="mono">ME ID 1000000000101</span></div>
-          <div className="lhero-tier">
-            <span className="lhero-label">Tier</span>
-            <span className="lhero-num" aria-hidden="true">2</span>
-            <span className="lhero-line"><b>{tiers[2]} MEC</b> today. {tiers[3]} MEC after one more on-time repayment.</span>
-          </div>
-          <ol className="ladder" aria-label="Tiers">
-            {tiers.map((t, i) => <li key={t} className={i === 2 ? "current" : i < 2 ? "reached" : ""}>{t} MEC</li>)}
-          </ol>
-        </div>
+        <HeroPassport tiers={tiers} />
       </section>
+
+      <OnMe />
 
       <section id="how" className="lsec" aria-labelledby="how-title">
         <div className="lsec-head">
