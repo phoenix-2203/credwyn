@@ -6,5 +6,5 @@ export function NetworkChip() {
   const { mode, real } = useSession();
   return mode === "real" && real
     ? <p className="net-chip"><span className="live-dot" aria-hidden="true" />Live on ME Hub {real.deployment.network}</p>
-    : <p className="net-chip demo">Demo: a simulated pool in your browser</p>;
+    : <p className="net-chip net-chip-demo">Demo: a simulated pool in your browser</p>;
 }
