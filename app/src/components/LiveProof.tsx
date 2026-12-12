@@ -3,6 +3,7 @@
 // from the simulated pool and say so.
 import { useRead, useSession } from "@/lib/session";
 import { mec } from "@/lib/format";
+import { RUN_RECORD } from "@/lib/stories";
 
 export function LiveProof() {
   const { mode, real } = useSession();
@@ -25,7 +26,8 @@ export function LiveProof() {
       {mode === "real" && real && (
         <p className="muted proof-addr">
           Pool <span className="mono-id">{real.deployment.pool.address}</span><br />
-          Passport <span className="mono-id">{real.deployment.passport.address}</span>
+          Passport <span className="mono-id">{real.deployment.passport.address}</span><br />
+          {real.deployment.network === "testnet" && <a href={RUN_RECORD}>Run record: every rule played on the testnet, with its transactions</a>}
         </p>
       )}
     </section>
