@@ -5,19 +5,22 @@ import "./globals.css";
 import "./passport.css";
 import { SessionProvider } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
+import { THEME_SCRIPT } from "@/components/ThemeToggle";
 
 export const metadata: Metadata = {
-  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.ico", sizes: "any" }, { url: "/credwyn-icon.svg", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" },
   title: "Credwyn",
   description: "Small MEC loans that grow with every on-time repayment. Your credit record lives on your ME ID.",
 };
 
-export const viewport: Viewport = { themeColor: "#0b1220", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f4f5f7" }, { media: "(prefers-color-scheme: dark)", color: "#070b14" }], width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
+        {/* Theme before first paint, so dark mode never flashes light */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         <SessionProvider>
           <AppShell>{children}</AppShell>
         </SessionProvider>
