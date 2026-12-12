@@ -24,7 +24,7 @@ export function LimitLine({ start, points, tiers, next, label }: {
   return (
     <svg className="limit-line" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
       {tiers.map(t => <text key={t} className="axis" x="0" y={y(BigInt(t)) + 4}>{formatMec(t, 0)}</text>)}
-      <path className="ink" d={d} />
+      <path className="ink" d={d} pathLength={1} />
       {nextD && <path className={`next${next === 0n ? " drop" : ""}`} d={nextD} />}
     </svg>
   );
