@@ -27,10 +27,12 @@ can climb with tiny loans. … I repay on time, and the passport moves me to tie
 counts and my tier, never amounts."
 
 ## 2:40–3:20 · Defaults can't be escaped
-**Screen:** a loan past its grace → Lend page "Mark as defaulted" (or the keeper log) → passport shows the default →
-back on the same ME ID, a second loan is refused → switch to a new wallet → borrow is refused (no ME ID).
+**Screen:** the guided demo (demo site, its clock moved past the grace period): Efe's overdue loan → Lend page "Mark
+as defaulted" → her passport shows the default → a second loan is refused → Efe's new wallet → refused (no ME ID).
+Then the live testnet: Efe's real passport, default on record, repaid.
 **Say:** "If a loan isn't repaid, anyone can mark it as defaulted. Now this ME ID can't borrow until it pays. Trying
-from a fresh wallet doesn't help: it has no ME ID, so it's refused."
+from a fresh wallet doesn't help: it has no ME ID, so it's refused. On the testnet, Efe did default, then repaid: the
+money went back to the lenders, and the default stays on her record."
 
 ## 3:20–3:45 · Lenders and the savings boost
 **Screen:** Lend page (deposit, shares, fee earned); Borrow page with a fixed deposit selected (Ada, tier 2).
