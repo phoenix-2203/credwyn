@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { useSession } from "@/lib/session";
 import { WalletSheet } from "./WalletSheet";
 import { DemoControls } from "./DemoControls";
+import { ThemeToggle } from "./ThemeToggle";
 
 const TABS = [
   { href: "/passport", label: "Passport" },
@@ -21,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
   const walletLabel = identity ? identity.name
     : address ? `${walletKind === "keplr" ? "Keplr " : ""}${address.slice(0, 7)}…${address.slice(-4)}`
-    : "Connect wallet";
+    : <>Connect<span className="wallet-word"> wallet</span></>;
 
   return (
     <div className="shell">
@@ -32,9 +33,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <nav className="topnav" aria-label="Main">
             {TABS.map(t => <Link key={t.href} href={t.href} aria-current={current(t.href)}>{t.label}</Link>)}
           </nav>
-          <button className={`wallet-btn${address ? "" : " off"}`} onClick={() => setWalletOpen(true)} aria-haspopup="dialog">
-            <span className="dot" aria-hidden="true" />{walletLabel}
-          </button>
+          <div className="topbar-end">
+            <DemoControls />
+            <ThemeToggle />
+            <button className={`wallet-btn${address ? "" : " off"}`} onClick={() => setWalletOpen(true)} aria-haspopup="dialog">
+              <span className="dot" aria-hidden="true" />{walletLabel}
+            </button>
+          </div>
         </div>
       </header>
       <div id="content">{children}</div>
@@ -43,7 +48,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         <a href="https://github.com/phoenix-2203/credwyn">Source on GitHub</a>
         <span>Built for the MetaEarth HARBOR hackathon.</span>
       </footer>
-      <DemoControls />
       <div className="tabbar">
         <nav aria-label="Main, phone">
           {TABS.map(t => <Link key={t.href} href={t.href} aria-current={current(t.href)}>{t.label}</Link>)}
