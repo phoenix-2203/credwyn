@@ -3,7 +3,7 @@
 Swap PRODUCT/CHAIN and the status file for your lane.
 
 ```
-I'm Abayomi, owner of the PRODUCT lane of Credwyn (MetaEarth HARBOR hackathon, submission due 21 Dec 2026 15:59 UTC). My teammate owns the CHAIN lane and may have pushed work since my last session.
+I'm ph0enix, owner of the PRODUCT lane of Credwyn (MetaEarth HARBOR hackathon, submission due 21 Dec 2026 15:59 UTC). My teammate owns the CHAIN lane and may have pushed work since my last session.
 
 Before doing anything else, catch up from the repo:
 1. Run `git fetch --all` and `git pull` on main, then read CLAUDE.md, INTERFACE.md, DECISIONS.md, status/product.md and status/chain.md.

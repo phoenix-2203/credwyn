@@ -1,6 +1,6 @@
 # devnet/ — shared Credwyn dev chain (P3)
 
-A single-node ME Hub chain on Abayomi's VPS, served over HTTPS by the VPS's existing Caddy, so both lanes
+A single-node ME Hub chain on ph0enix's VPS, served over HTTPS by the VPS's existing Caddy, so both lanes
 can deploy and test without the public testnet. It runs MetaEarth's own private-network image
 (`openmetaearth/me-hub`, `docker/Dockerfile`) at commit **d5d0e10** (me-hub v2.0.20, the version the public
 testnet runs; wasmd v0.43.0, wasmvm v1.4.1, Cosmos SDK 0.47). GitHub Actions builds that image
