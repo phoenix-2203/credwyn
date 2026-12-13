@@ -4,6 +4,7 @@
 
 ![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
 ![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
 ![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
 ![Run record](https://img.shields.io/badge/run%20record-16%20txs%20on%20chain-success)
@@ -270,3 +271,7 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 |---|---|
 | Abayomi ([@phoenix-2203](https://github.com/phoenix-2203)) | Product: the web app, client, simulation, demo stories, submission |
 | Investorquab ([@Investorquab](https://github.com/Investorquab)) | Chain: the three contracts, interface, deployments, run records, security passes |
+
+## Licence
+
+[MIT](LICENSE), © 2026 Quabnix Labs.

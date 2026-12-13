@@ -4,6 +4,7 @@
 
 ![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
 ![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 ![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
 ![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
 
@@ -148,3 +149,7 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 |---|---|
 | Abayomi（[@phoenix-2203](https://github.com/phoenix-2203)） | 产品：网页应用、客户端、模拟、演示故事、提交材料 |
 | Investorquab（[@Investorquab](https://github.com/Investorquab)） | 链上：三个合约、接口、部署、运行记录、安全审查 |
+
+## 许可证
+
+[MIT](LICENSE)，© 2026 Quabnix Labs。
