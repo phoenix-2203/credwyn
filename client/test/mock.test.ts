@@ -270,3 +270,16 @@ test("v1.3.0: a tier step needs a loan of half the tier limit, held min_duration
   await c.repay(bayo);
   assert.equal((await c.passport(did)).tier, 1);
 });
+
+test("borrowers: every ME ID that has borrowed, once, with its first wallet", async () => {
+  const c = mk();
+  const bayo = DEMO_IDENTITIES.find(i => i.key === "bayo")!.address;
+  const before = await c.borrowers();
+  assert.ok(before.length > 0, "seeded history has borrowers");
+  assert.equal(new Set(before.map(b => b.did)).size, before.length, "each ME ID once");
+  const did = (await c.meId(bayo))!.did;
+  assert.ok(!before.some(b => b.did === did), "Bayo hasn't borrowed yet");
+  await c.borrow(bayo, { amount: parseMec("1"), duration_seconds: 7_200 });
+  const after = await c.borrowers();
+  assert.deepEqual(after.find(b => b.did === did), { did, address: bayo });
+});

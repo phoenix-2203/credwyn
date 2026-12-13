@@ -260,6 +260,10 @@ export class MockClient implements CredwynClient {
     return structuredClone([...(this.s.loans[did] ?? [])].reverse().slice(0, Math.min(limit, 30)));
   }
 
+  async borrowers(): Promise<{ did: Did; address: string }[]> {
+    return Object.entries(this.s.loans).filter(([, l]) => l.length > 0).map(([did, l]) => ({ did, address: l[0].borrower }));
+  }
+
   async overdueLoans(): Promise<Loan[]> {
     await this.wait();
     const now = this.t();
