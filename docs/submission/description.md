@@ -5,14 +5,29 @@ before we submit. No figures here may come from our simulation or from anywhere 
 
 ## One line
 
-Small MEC loans that grow with each on-time repayment of a real loan, with the credit record kept on your ME ID, so it follows
-you to every wallet and every ME app.
+A credit record on your ME ID that any ME app can read, built with small MEC loans that grow with each on-time
+repayment.
 
 ## The problem
 
-Someone with no credit history can't get credit, and on most chains a bad history is easy to escape: make a new
-wallet and start over. That makes lenders treat every borrower as a stranger, so loans stay expensive or don't
-happen at all.
+On ME Network everyone has a verified identity, but nobody has a credit history. A new ME ID holder can't show that
+they repay, so nobody lends to them. And an ME app that needs to trust someone (a marketplace, a savings circle, a
+shop selling on credit) has nothing to check.
+
+Off chain, banks and credit unions solve this with credit-builder loans: a small loan whose real purpose is to build a
+record of on-time repayment. On most chains that can't work, because a bad record is easy to escape: make a new wallet
+and start over. On ME Network it can, because the record can live on the ME ID instead of the wallet.
+
+## Who it's for
+
+- **Borrowers:** anyone with a verified ME ID who wants a credit record. They start at 2 MEC; the point of the first
+  loans is the stamp on the Passport, which unlocks larger limits and shows in any app that reads it.
+- **ME apps:** anything that needs to know whether someone keeps their word. One query returns an ME ID's tier and
+  counts (loans, on time, late, defaults), never amounts. Our partner demo contract does exactly this on chain.
+- **Lenders:** MEC holders who fund the pool. They earn the 2% fee on every loan. An unpaid default is written off
+  against the pool, and the borrower's ME ID is locked until they repay, in Credwyn and in every app that reads the
+  Passport. New borrowers start at 2 MEC, so a stranger can't cost much. How the money flows, and how Credwyn could
+  earn: [business model](business-model.md).
 
 ## What Credwyn does
 
