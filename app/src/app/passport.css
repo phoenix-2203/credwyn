@@ -273,3 +273,5 @@
 .step-live.done .step-body h2 { color: var(--ink-soft); }
 .step-body p { margin: 0; color: var(--ink-soft); }
 .step-body .btn { justify-self: start; width: auto; }
+.real-users { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; padding: 12px 16px; border-radius: var(--r); background: rgb(18 179 163 / 0.12); border: 1px solid rgb(18 179 163 / 0.35); color: var(--on-dark); font-size: 16px; }
+.real-users b { font-family: var(--display); font-size: 22px; font-variant-numeric: tabular-nums; }

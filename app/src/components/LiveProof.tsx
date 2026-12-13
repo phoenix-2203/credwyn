@@ -5,6 +5,7 @@ import { useRead, useSession } from "@/lib/session";
 import { mec } from "@/lib/format";
 import { RUN_RECORD } from "@/lib/stories";
 import { LenderYield } from "@/components/LenderYield";
+import { RealUsers } from "@/components/RealUsers";
 
 export function LiveProof() {
   const { mode, real } = useSession();
@@ -16,6 +17,7 @@ export function LiveProof() {
         <h2 id="proof-title">The pool right now</h2>
         <p className="muted">Read just now from {where}.</p>
       </div>
+      <RealUsers />
       {pool && <LenderYield pool={pool} dark />}
       {error ? <p className="muted">Couldn't read the pool. It refreshes on its own.</p> : (
         <dl className="proof-figures" aria-busy={!pool}>
