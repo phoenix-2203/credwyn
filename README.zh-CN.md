@@ -2,6 +2,11 @@
 
 [English](README.md) · **简体中文**
 
+![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
+![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
+![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
+![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
+
 **记在你的 ME ID 上、任何 ME 应用都能读取的信用记录。**
 
 Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世界各地建立信用的方式一样：借一笔小额贷款，按时还款。每个人都从 2 MEC 起步，无需抵押；每按时还清一笔贷款，就升一级，额度依次提高到 4、7、10 MEC。记录保存在你的 ME ID 上，而不是钱包上，所以它跟着你走到每一个钱包、每一个 ME 应用；违约者也无法换个新钱包重新开始。出借人为资金池提供 MEC，赚取每位借款人支付的手续费；任何 ME 应用都可以在信任一个人之前查看他的 Passport（信用护照）。
@@ -58,6 +63,26 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 - **升级需要真实的贷款。** 只有金额不少于等级额度一半、并持有满资金池最短期限的贷款，才能让等级上升。立刻还清的小额贷款仍算按时，但等级不变。
 - **可随身携带的信用。** Passport 存在 ME Hub 上，以 ME ID 为键。任何 ME 应用，或代表它的智能体，都可以在提供信用之前查看借款人的 Passport；合作方演示合约已经在链上这样做了。
 - **市场的两端。** 出借人赚取全部手续费，可随时取回自己的份额；借款人无需抵押。
+
+## 对比
+
+| | Credwyn | 抵押借贷 | 绑定钱包的评分 |
+|---|---|---|---|
+| 无需先锁定资产即可借款 | 是 | 否：抵押多于借款 | 取决于出借方 |
+| 良好记录跟随你到新钱包 | 是，记在你的 ME ID 上 | 不保留记录 | 否，留在旧钱包 |
+| 违约者能用新钱包重新开始 | 不能：没有 ME ID 就不能借 | 无关：由抵押品覆盖 | 能 |
+| 其他应用能查看你的记录 | 能，一次链上查询 | 不能 | 有时 |
+
+## 资金何时流动
+
+| 时刻 | MEC 流向 | Passport 记录 |
+|---|---|---|
+| 出借人存入 | 出借人 → 资金池，换取份额 | 无 |
+| 贷款开立 | 资金池 → 借款人 | 已开立贷款 |
+| 贷款还清 | 借款人 → 资金池，本金 + 2% 手续费；手续费提高每份额价值 | 按时或逾期；若贷款计入则升级 |
+| 贷款违约（宽限期后任何人可标记） | 无资金流动；从资金池中冲销 | 违约；该 ME ID 不能再借 |
+| 违约被还清 | 借款人 → 资金池，本金 + 手续费 | 回头路：回到第 0 级，违约记录保留 |
+| 出借人取回 | 资金池 → 出借人，份额价值 | 无 |
 
 ## 如何使用 ME
 
@@ -117,4 +142,9 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 
 ## 团队
 
-[提交前填写团队名称和成员。]
+**Quabnix Labs**
+
+| 成员 | 分工 |
+|---|---|
+| Abayomi（[@phoenix-2203](https://github.com/phoenix-2203)） | 产品：网页应用、客户端、模拟、演示故事、提交材料 |
+| Investorquab（[@Investorquab](https://github.com/Investorquab)） | 链上：三个合约、接口、部署、运行记录、安全审查 |

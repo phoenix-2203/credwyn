@@ -2,6 +2,12 @@
 
 **English** · [简体中文](README.zh-CN.md)
 
+![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
+![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
+![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
+![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
+![Run record](https://img.shields.io/badge/run%20record-16%20txs%20on%20chain-success)
+
 **A credit record on your ME ID that any ME app can read.**
 
 Credwyn is a credit-builder for ME Network. You build your record the way people build credit everywhere: a small
@@ -25,7 +31,7 @@ Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and tra
 
 ## Contents
 
-[The problem](#the-problem) · [How it works](#how-it-works) · [A real loan, step by step](#a-real-loan-step-by-step) · [What makes Credwyn different](#what-makes-credwyn-different) · [How it uses ME](#how-it-uses-me) · [Live on ME Hub testnet](#live-on-me-hub-testnet) · [HARBOR requirements](#harbor-requirements) · [Screens](#screens) · [What has been verified](#what-has-been-verified) · [Trust model and limits](#trust-model-and-limits) · [Architecture](#architecture) · [Run it](#run-it) · [Roadmap](#roadmap)
+[The problem](#the-problem) · [How it works](#how-it-works) · [A real loan, step by step](#a-real-loan-step-by-step) · [What makes Credwyn different](#what-makes-credwyn-different) · [How it compares](#how-it-compares) · [Use cases](#use-cases) · [When money moves](#when-money-moves) · [How it uses ME](#how-it-uses-me) · [Live on ME Hub testnet](#live-on-me-hub-testnet) · [HARBOR requirements](#harbor-requirements) · [Screens](#screens) · [What has been verified](#what-has-been-verified) · [Trust model and limits](#trust-model-and-limits) · [Architecture](#architecture) · [Run it](#run-it) · [Roadmap](#roadmap)
 
 ---
 
@@ -95,6 +101,37 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 - **Both sides of the market.** Lenders earn every fee and can withdraw their share at any time; borrowers post no
   collateral. The Lend page shows what lending has earned, from the pool's own numbers.
 
+## How it compares
+
+| | Credwyn | Collateral lending | A score tied to a wallet |
+|---|---|---|---|
+| Borrow without locking up assets first | Yes | No: you post more than you borrow | Depends on the lender |
+| Your good record follows you to a new wallet | Yes, it's on your ME ID | No record kept | No, it stays with the old wallet |
+| A defaulter can start fresh with a new wallet | No: no ME ID, no loan | Not relevant: the collateral covers it | Yes |
+| Other apps can check your record | Yes, one on-chain query | No | Sometimes |
+
+## Use cases
+
+| Use | Who | Status |
+|---|---|---|
+| **Build a credit record from nothing:** small loans repaid on time, like a credit-builder loan | Anyone with a verified ME ID | **Live** on the testnet |
+| **Check someone before trusting them:** one query for an ME ID's tier and counts | ME apps: community apps, marketplaces, savings circles | **Live:** the partner demo contract gives a Trusted member badge on chain |
+| **Earn on idle MEC:** fund the pool, earn the fee on every loan | MEC holders | **Live** on the testnet |
+| **Borrow more with savings behind you:** an ME fixed deposit raises the limit | Borrowers at tier 1 and up | **Live** on the testnet |
+| **Pay later at a shop or app** that runs its own pool on the shared Passport | Merchants and ME apps | Plan ([business model](docs/submission/business-model.md)) |
+| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Plan |
+
+## When money moves
+
+| Moment | MEC moves | The Passport records |
+|---|---|---|
+| A lender deposits | Lender → pool, for shares | Nothing |
+| A loan opens | Pool → borrower, the amount | Loan opened |
+| A loan is repaid | Borrower → pool, amount + 2% fee; the fee raises every share's value | On time or late; tier up if the loan counts |
+| A loan defaults (anyone marks it after the grace period) | Nothing moves; the loan is written off against the pool | Default; the ME ID can't borrow |
+| A default is repaid | Borrower → pool, amount + fee | The way back: tier 0 again, the default stays on record |
+| A lender withdraws | Pool → lender, their shares' value | Nothing |
+
 ## How it uses ME
 
 | ME feature | How Credwyn uses it |
@@ -129,6 +166,7 @@ Hub devnet ([`deployments/devnet.json`](deployments/devnet.json)), with the same
 - Run records: [contract addresses](deployments/testnet.json) and a [transaction-by-transaction record](deployments/runs/testnet-judge-20261210T215011Z.md) ✓
 - Experience mode: a live online entry point and a guided demo, plus local run instructions ([Run it](#run-it)) ✓
 - Project description: [`docs/submission/description.md`](docs/submission/description.md) ✓
+- Team of 2 to 5, every member with ME ID advanced verification: Quabnix Labs, 2 members ✓
 - Demo video, 3–5 minutes, in English: [link to add]
 
 ## Screens
@@ -226,4 +264,9 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 ## Team
 
-[Team name and members: fill in before submitting.]
+**Quabnix Labs**
+
+| Member | Role |
+|---|---|
+| Abayomi ([@phoenix-2203](https://github.com/phoenix-2203)) | Product: the web app, client, simulation, demo stories, submission |
+| Investorquab ([@Investorquab](https://github.com/Investorquab)) | Chain: the three contracts, interface, deployments, run records, security passes |
