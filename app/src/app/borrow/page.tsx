@@ -7,6 +7,7 @@ import { messageFor } from "@/lib/messages";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { feeReserve } from "@/lib/fees";
 import { bigEnoughForStep, stepFrom, tierLimitOf, TIER_CREDIT_MIN_BPS } from "@/lib/ledger";
+import { downloadLoanCalendar } from "@/lib/calendar";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
 /** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
@@ -98,6 +99,11 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
       <button className="btn" disabled={pending || short} onClick={() => run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")}>
         Repay {mec(owed)}
       </button>
+      {loan.status === "open" && !late && (
+        <button className="btn secondary" onClick={() => downloadLoanCalendar(loan, config)}>
+          Add reminders to my calendar
+        </button>
+      )}
       {defaultable && (
         <>
           <Notice tone="bad" title="The grace period is over">
