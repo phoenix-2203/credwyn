@@ -36,8 +36,8 @@ export default function Home() {
             {" "}{tiers[0]} to {tiers[tiers.length - 1]} MEC. Your record stays with your ME ID, so every ME app can see you kept your word.
           </p>
           <div className="cta-row">
-            <Link className="btn auto" href="/judge">Try it as a judge</Link>
-            <Link className="btn secondary auto" href="#how">See how your limit grows</Link>
+            <Link className="btn auto" href="/start">Get started</Link>
+            <Link className="btn secondary auto" href="/judge">Try it as a judge</Link>
           </div>
         </div>
         <HeroPassport tiers={tiers} />
