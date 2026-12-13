@@ -32,8 +32,9 @@ export default function Home() {
           <NetworkChip />
           <h1 id="hero-title">Show them you&apos;re good for it.</h1>
           <p className="lede">
-            Credwyn lends small amounts of MEC to anyone with a verified ME ID. Repay on time and your limit climbs from
-            {" "}{tiers[0]} to {tiers[tiers.length - 1]} MEC. Your record stays with your ME ID, so every ME app can see you kept your word.
+            Credwyn is a credit record on your ME ID that any ME app can read. You build it the way people build credit
+            everywhere: a small loan, repaid on time. Start at {tiers[0]} MEC, and each on-time repayment raises your limit,
+            up to {tiers[tiers.length - 1]} MEC.
           </p>
           <div className="cta-row">
             <Link className="btn auto" href="/start">Get started</Link>
@@ -78,9 +79,9 @@ export default function Home() {
       <section className="lsec" aria-labelledby="who-title">
         <h2 id="who-title">Who it&apos;s for</h2>
         <div className="lwho">
-          <div><h3>Borrowers</h3><p>People with no credit history who want to build one. Start small, prove it, borrow more. The record moves with you to any wallet you link to your ME ID.</p><Link href="/borrow">Borrow</Link></div>
-          <div><h3>Lenders</h3><p>Put MEC in the pool and earn the fees. Limits start at {tiers[0]} MEC and grow only with on-time repayment, and a defaulter can&apos;t come back with a new wallet.</p><Link href="/lend">Lend</Link></div>
-          <div><h3>ME apps</h3><p>Read any ME ID&apos;s passport on chain with one query. Our demo community app gives members at tier 1 or higher with no unpaid default a Trusted member badge without seeing a single amount.</p><Link href="/passport">See a passport</Link></div>
+          <div><h3>Borrowers</h3><p>Anyone with a verified ME ID and no credit history yet. It works like a credit-builder loan: borrow a little, repay on time, and your Passport shows it, on every wallet linked to your ME ID.</p><Link href="/start">Get started</Link></div>
+          <div><h3>Lenders</h3><p>You earn the {fee} fee on every loan. If a loan defaults, the pool writes it off and the borrower&apos;s ME ID is locked until they repay, in Credwyn and in every app that reads the Passport. New borrowers start at {tiers[0]} MEC, so a stranger can&apos;t cost much.</p><Link href="/lend">Lend</Link></div>
+          <div><h3>ME apps</h3><p>Check someone&apos;s Passport with one query before you trust them: a marketplace, a savings circle, a shop selling on credit. Our demo community app already does, giving a Trusted member badge without seeing a single amount.</p><Link href="/passport">See a passport</Link></div>
         </div>
       </section>
 
