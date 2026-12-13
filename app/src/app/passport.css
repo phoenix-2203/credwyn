@@ -200,7 +200,7 @@
 .faq p { padding: 0 4px 16px; color: var(--ink-soft); max-width: 64ch; }
 .lclose { max-width: calc(var(--wide) - 40px); margin: 0 auto; width: calc(100% - 40px); background: var(--card); background-image: var(--resist); background-size: var(--resist-size); color: var(--on-dark); border-radius: var(--r-book); padding: 36px 24px; display: grid; gap: 16px; }
 .lclose h2 { color: var(--palm); font-size: clamp(36px, 7vw, 64px); }
-.lclose .lclose-2 { color: var(--on-dark); border-color: var(--on-dark); }
+.lclose .lclose-2 { background: transparent; color: var(--on-dark); border-color: rgb(245 247 250 / 0.5); box-shadow: none; }
 .lclose .lclose-2:hover { background: rgb(246 247 251 / 0.12); }
 
 /* live network chip, live dot, hero link */
