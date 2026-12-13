@@ -32,7 +32,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   judge passport `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7`, judge pool `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v`,
   judge partner `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t`.
   CHAIN **can't reach the devnet** from its session (the host is blocked), so only PRODUCT can redeploy it.
-- What PRODUCT needs to do (Abayomi, please check each):
+- What PRODUCT needs to do (ph0enix, please check each):
   1. **Devnet:** after #57 merges, `node scripts/deploy/deploy.mjs --network devnet --force` from main (build with
      `scripts/deploy/build.sh` first). Post the new `deployments/devnet.json` on #57 or an issue; CHAIN commits it.
   2. **Testnet run records:** re-run `node scripts/deploy/run-records.mjs --network testnet --lend 3 --loan 1 --fd 1
@@ -49,7 +49,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
      you disagree with as a new question.
   6. **Also open for PRODUCT:** issue #56 (call a loan "boosted" only above the base limit, P14 = A), and the P16
      follow-up (Lend view: "repaid defaults are shared by the lenders at the time of repayment").
-- Answer: all six done by PRODUCT on 2026-12-10 (Abayomi): 1) devnet redeployed with v1.3.0, checksums equal to the
+- Answer: all six done by PRODUCT on 2026-12-10 (ph0enix): 1) devnet redeployed with v1.3.0, checksums equal to the
   testnet's code 105–107, file posted on #57; 2) run records redone on the testnet judge set with the P13 wallets, all
   steps as expected (`testnet-judge-20261210T215011Z`, posted on #57); 3) old v1.2.0 testnet: Efe's open loan repaid,
   Funmi's old deposits withdrawn; 4) mock, app, sim and story on the v1.3.0 rule (#58); 5) #57 reviewed, no
@@ -72,7 +72,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P15 · Security pass: dust loans climbed to the top tier; a pool could demote borrowers
 - Raised: 2026-12-10 · investorquab (security pass) · BOTH
-- Status: open (needs Abayomi: interface v1.3.0 + redeploy)
+- Status: open (needs ph0enix: interface v1.3.0 + redeploy)
 - Context: (1) a 1 umec loan has no fee and repaying at once counted as on time, so three dust loans took a fresh
   KYC-2 ME ID to the top tier for gas alone, and every ME app reading the Passport saw a "trusted" record.
   (2) A pool with fewer tiers on the same Passport wrote a lower tier on repay (tier 3 → 1). (3) The Passport accepted
@@ -80,7 +80,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) fix in the contracts (interface v1.3.0): a tier step needs a loan ≥ half its tier limit held ≥
   `min_duration_seconds`; the repay never lowers the tier; the Passport accepts only the same tier or one step up.
   Then redeploy the testnet and the devnet (new addresses) and re-run the C9 records. B) document only.
-- Answer: proposed **A** by investorquab (PR `chain/C10-security-pass`). Needs Abayomi's approval (interface).
+- Answer: proposed **A** by investorquab (PR `chain/C10-security-pass`). Needs ph0enix's approval (interface).
 - Follow-up: PRODUCT: mock, sim and app copy ("loans under half your limit, or repaid within the first hour, don't move
   your tier"); the guided demo on chain must hold a loan for `min_duration_seconds` (60 s in judge mode) before
   repaying. The main pool's 1-hour `min_duration_seconds` still allows a climb in about 3 hours for fees of about 0.13 MEC; the real
@@ -114,11 +114,11 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   in the borrower's wallet for the deposit, fees and gas. Each actor also needs a little MEC for gas. The faucet gives
   2 MEC per address per day, and the deploy wallet has about 1.95 MEC left.
 - Options: A) make three new test wallets for the run, verify them at the faucet (two with Advanced Verification) and
-  claim the faucet on each. B) use PRODUCT's demo borrowers (Ada etc.), with Abayomi running the script with their keys.
+  claim the faucet on each. B) use PRODUCT's demo borrowers (Ada etc.), with ph0enix running the script with their keys.
   C) record only the stories the existing wallets allow.
-- Answer: **B**, chosen by Abayomi 2026-12-10 (#50): PRODUCT's verified testnet wallets (plain secp256k1). Borrower: Bayo
+- Answer: **B**, chosen by ph0enix 2026-12-10 (#50): PRODUCT's verified testnet wallets (plain secp256k1). Borrower: Bayo
   (KYC 2). Defaulter: Efe (KYC 2). KYC 1 wallet and lender: Funmi. The new wallet is generated. Ada and Chika stay for the app
-  demo. Abayomi ran it the same day (`--lend 3 --loan 1 --fd 1 --fd-term 1`): every step did what the stories expect.
+  demo. ph0enix ran it the same day (`--lend 3 --loan 1 --fd 1 --fd-term 1`): every step did what the stories expect.
   CHAIN checked all 16 transactions on the testnet REST: each is on chain with the expected result.
   Record: `deployments/runs/testnet-judge-20261210T145147Z.md`.
 - Follow-up: the run is idempotent per actor only once: after `climb` the borrower is at tier 1, so a second full run
@@ -136,12 +136,12 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   again). No contract change. B) make the judge pool also check the main Passport's lock (contract + interface change,
   and judge play could then block a real borrower). C) go back to one shared Passport (undoes Q09 = B).
 - Answer: **A**: show `OpenLoanOrDefault` inside one set (borrow twice in the judge pool, or default there and borrow
-  again). Proposed by investorquab, confirmed by Abayomi 2026-12-10 (#49). The app copy and the guided demo already fit.
+  again). Proposed by investorquab, confirmed by ph0enix 2026-12-10 (#49). The app copy and the guided demo already fit.
 - Follow-up: done in C9: the run records show it in the judge set (testnet run 2026-12-10). PRODUCT: judge steps, landing copy and the video script use a second loan in the same pool for the
   `OpenLoanOrDefault` story. The "new wallet → `NoMeId`" story is unchanged.
 
 ### P11 · Public testnet RPC refuses POST, so CosmJS can't connect
-- Raised: 2026-12-10 · Abayomi · BOTH
+- Raised: 2026-12-10 · ph0enix · BOTH
 - Status: resolved
 - Context: `https://beta-hub-26657.explorer-testnet.me` answers GET (`/status` 200) but every JSON-RPC POST gets the server's
   own "503 Service Temporarily Unavailable" page (5 tries over 30 s, 11:45 Lagos). CosmJS connects by POST, so
@@ -156,10 +156,10 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   `scripts/deploy/deploy.mjs --network testnet` deployed all six contracts over RPC (`deployments/testnet.json`).
   So it looks intermittent; the deploy script still has no REST fallback.
 - Answer: **A + C**: it was temporary (POST worked again from 15:40 Lagos, 3/3 from the cloud session and the VPS
-  path), and the app's client and the seed scripts now fall back to REST by themselves (PR #45). Abayomi, 2026-12-10.
+  path), and the app's client and the seed scripts now fall back to REST by themselves (PR #45). ph0enix, 2026-12-10.
 
 ### Q11 · The testnet faucet's face-scan ME ID is KYC level 1; the pool needs level 2
-- Raised: 2026-12-10 · Abayomi · BOTH (pool config is CHAIN's)
+- Raised: 2026-12-10 · ph0enix · BOTH (pool config is CHAIN's)
 - Status: answered
 - Context: two demo wallets got testnet ME IDs through the faucet's "Real-Person Verification" (face scan). Both came
   back `KYC_LEVEL_ONE`, so the pool refuses them (`KycTooLow`). "Advanced Verification" is the other option; its level
@@ -167,7 +167,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) get level 2 through Advanced Verification for each borrower. B) deploy the testnet pool with
   `min_kyc_level` 1 and say so in the submission. C) both: try A first, fall back to B.
 - Answer: **A**: Advanced Verification gives `KYC_LEVEL_TWO` (Ada's wallet, 2026-12-10). The pool keeps level 2.
-  Abayomi, 2026-12-10.
+  ph0enix, 2026-12-10.
 - Follow-up: Funmi (lender) stays at level 1 and shows the "KYC too low" refusal on the testnet (Dami's role).
 
 ### Q08 · What does the partner demo "unlock" in the story?
@@ -177,7 +177,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   judges it should read as a real second app using the same record.
 - Options: A) "verified member" badge in a community app. B) a bigger allowance in a second pool / rent deposit waiver.
   C) a MECircle-style perk, if that team agrees (DECISIONS stretch item).
-- Answer: **A**: a "Trusted member" badge in a community app, given to tier 1+ ME IDs with no open default. Chosen by Abayomi, 2026-12-08.
+- Answer: **A**: a "Trusted member" badge in a community app, given to tier 1+ ME IDs with no open default. Chosen by ph0enix, 2026-12-08.
 - Follow-up: PRODUCT updates the app wording (Passport, landing, judge mode) and the video script; no contract change.
 
 ### Q07 · Should withdrawing the boost deposit early cost the borrower anything?
@@ -187,7 +187,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   event, but nothing else happens: a borrower who empties the deposit and repays on time still climbs a tier.
 - Options: A) leave it visible only (current). B) no tier climb on that repayment if `deposit_kept = false`. C) also
   show a "deposit withdrawn" stamp in the app's Passport view.
-- Answer: **C** (which includes A): repayment still counts and the tier still climbs, but the Passport view shows a "deposit withdrawn" mark on that loan, read from `deposit_kept` on the repay event. Chosen by Abayomi, 2026-12-08.
+- Answer: **C** (which includes A): repayment still counts and the tier still climbs, but the Passport view shows a "deposit withdrawn" mark on that loan, read from `deposit_kept` on the repay event. Chosen by ph0enix, 2026-12-08.
 - Follow-up: PRODUCT, in P7 (needs the real repay events); no contract change.
 - Done 2026-12-09 (PR #36): `depositKept(did)` in the client reads `deposit_kept` from repay events; stamps say "Savings deposit kept" / "withdrawn early". Mock demo panel can withdraw a deposit early.
 
@@ -199,7 +199,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   (P8 seed, C9 run records) and for real lenders, someone has to call it.
 - Options: A) a small keeper script (cron) that marks overdue loans. B) a "Mark default" button in the Lend view, anyone
   can press it. C) both.
-- Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by Abayomi, 2026-12-08.
+- Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by ph0enix, 2026-12-08.
 - Follow-up: PRODUCT: Lend view now (on the mock); keeper script in `scripts/seed/` with P7/P8, once contracts are on the devnet.
 - Done 2026-12-09 (PR #35): `scripts/seed/keeper.mjs --network devnet [--judge]`, tested on devnet (marked a judge-pool loan). Cron line in the script header.
 
@@ -239,7 +239,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options: A) keep it for the demo and say so in the docs (judges see tiers climb in minutes). B) judge pool on its
   own Passport (Q04 option C): judges' tiers don't carry to the main pool or the partner demo. C) main pool ignores
   tiers earned in the judge pool (needs a per-pool tier in the Passport: interface change).
-- Answer: **B**: the judge pool gets its own Passport, plus a judge-mode partner demo (Trusted member badge) reading it, so judges still see a tier climb and the badge in minutes, while judge-mode tiers can't be used to borrow from the main pool. Protects the main pool's scarce test MEC. Chosen by Abayomi, 2026-12-09.
+- Answer: **B**: the judge pool gets its own Passport, plus a judge-mode partner demo (Trusted member badge) reading it, so judges still see a tier climb and the badge in minutes, while judge-mode tiers can't be used to borrow from the main pool. Protects the main pool's scarce test MEC. Chosen by ph0enix, 2026-12-09.
 - Follow-up: CHAIN updates the deploy script (judge Passport + judge partner demo, both in `deployments/<network>.json`). PRODUCT's judge mode reads them; the main app shows the main Passport only.
 
 ### P09 · Sim test hardcodes the old tier limits, so CI's `sim` check fails on C7
@@ -249,7 +249,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   2/4/7/10 (Q02), so the `sim` job on PR #19 fails; the other 9 sim tests and every other check pass. `sim/` is PRODUCT's.
   Issue #21.
 - Options: A) the test reads the expected values from the config file. B) update the literal to the new tiers.
-- Answer: **A**: the test reads tiers, fee and boost from the config file (PR #22, Abayomi, 2026-12-08). Issue #21 closed.
+- Answer: **A**: the test reads tiers, fee and boost from the config file (PR #22, ph0enix, 2026-12-08). Issue #21 closed.
 - Follow-up: none.
 
 ### P08 · This session can't reach the shared devnet, so `deployments/devnet.json` isn't written yet
@@ -259,12 +259,12 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   written in can't reach `rpc.credwyn.104-251-218-80.sslip.io` (the environment tool refuses sslip.io hosts). So the
   devnet deployment the app needs (`deployments/devnet.json`) still has to be run from a machine that can reach it.
 - Options: A) investorquab runs `node scripts/deploy/deploy.mjs --network devnet --build` from a laptop and commits the
-  JSON. B) Abayomi runs it on the VPS (`--network devnet` with RPC on localhost) and sends the JSON in an issue; CHAIN
+  JSON. B) ph0enix runs it on the VPS (`--network devnet` with RPC on localhost) and sends the JSON in an issue; CHAIN
   commits it. C) give the devnet a hostname the cloud environment can allow.
-- Answer: **B**: Abayomi runs the deploy on the VPS after the devnet reset and sends `deployments/devnet.json` in an
+- Answer: **B**: ph0enix runs the deploy on the VPS after the devnet reset and sends `deployments/devnet.json` in an
   issue labelled `chain`; CHAIN commits it. Chosen by investorquab, 2026-12-08. Also OK'd: reset the VPS devnet now
   (nothing of ours was deployed there yet).
-- Follow-up: steps in issue for Abayomi; then P7 can switch the app to the real contracts.
+- Follow-up: steps in issue for ph0enix; then P7 can switch the app to the real contracts.
 
 ### P07 · Minimum fee of 10 000 umec per transaction
 - Raised: 2026-12-07 · investorquab (C4 devnet run) · PRODUCT
@@ -282,7 +282,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   dependency bump that needs newer Rust would pass CI and only fail at deploy.
 - Options: A) add a CI step that builds every contract with `cargo +1.81.0 … --target wasm32-unknown-unknown`.
   B) check by hand before deploys.
-- Answer: **A**, part of the user's "go with your defaults" (investorquab, 2026-12-08): a `wasm` CI job runs `scripts/deploy/build.sh` with Rust 1.81. Merged with the C7 stack, approved by Abayomi 2026-12-08.
+- Answer: **A**, part of the user's "go with your defaults" (investorquab, 2026-12-08): a `wasm` CI job runs `scripts/deploy/build.sh` with Rust 1.81. Merged with the C7 stack, approved by ph0enix 2026-12-08.
 - Follow-up: none.
 
 ### Q03 · Second-wallet demo: what error should judges see?
@@ -291,11 +291,11 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Context: spike C1-2 showed each ME ID has one main address, and `Query/Did` doesn't resolve sub-accounts. So a
   second wallet is refused with `NoMeId` (it has no ME ID), not `OpenLoanOrDefault`. The plan's "refused second wallet"
   run record (C9) and seed story (P8) assumed the second.
-  Abayomi's wallet spike adds: ME's own SDK binds the ETH-derived address as a sub-account of the Cosmos-derived one,
+  ph0enix's wallet spike adds: ME's own SDK binds the ETH-derived address as a sub-account of the Cosmos-derived one,
   so a user's "ETH" address will also get `NoMeId` and must use the main (Cosmos) address to borrow.
 - Options: A) show `NoMeId` and explain "no ME ID, no loan; a new ME ID needs a new KYC". B) also show
   `OpenLoanOrDefault` by having the same ME ID try a second loan (e.g. from the judge pool).
-- Answer: **B** (both stories). Judges see a defaulter's *new wallet* refused with `NoMeId` ("a new ME ID needs a new KYC"), and the *same* ME ID refused a second loan with `OpenLoanOrDefault` (e.g. from the judge pool while a main-pool loan is open). Chosen by Abayomi, 2026-12-08.
+- Answer: **B** (both stories). Judges see a defaulter's *new wallet* refused with `NoMeId` ("a new ME ID needs a new KYC"), and the *same* ME ID refused a second loan with `OpenLoanOrDefault` (e.g. from the judge pool while a main-pool loan is open). Chosen by ph0enix, 2026-12-08.
 - Follow-up: PRODUCT fixes the mock (its second wallet wrongly shared Ada's ME ID), judge steps and landing copy; P8 seed story and C9 run records use both cases.
 
 ### P05 · Fixed-deposit response format not yet seen on chain
@@ -303,7 +303,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Status: open
 - Context: spike C1-4 couldn't open a real fixed deposit on the devnet (needs a KYC record, see P04). The expected JSON
   (`{"FixedDeposit":{…,"start_time":"<RFC3339>",…}}`) is inferred from the encoding seen for `Query/Did`.
-- Answer: Seen from the CLI on a test chain with the #10 fix: `{"FixedDeposit":[{"id":"0","account":"me1…","principal":{"denom":"umec","amount":"4000000000"},"interest":{…},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.05…"}]}` (Abayomi, 2026-12-08). Note: **the first deposit's id is 0**, and timestamps have nanoseconds. Not yet seen through the contract's stargate query.
+- Answer: Seen from the CLI on a test chain with the #10 fix: `{"FixedDeposit":[{"id":"0","account":"me1…","principal":{"denom":"umec","amount":"4000000000"},"interest":{…},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.05…"}]}` (ph0enix, 2026-12-08). Note: **the first deposit's id is 0**, and timestamps have nanoseconds. Not yet seen through the contract's stargate query.
 - Follow-up: CHAIN: make sure `fixed_deposit_id: 0` works (not treated as "none") and RFC3339 with nanoseconds parses; confirm via the contract once the VPS devnet is reset.
   CHAIN check (investorquab, 2026-12-08): both already work. The pool takes `fixed_deposit_id` as an optional number, so
   `0` is a real id, and the request sends `id = 0` explicitly. The timestamp parser skips fractional seconds. The list
@@ -318,13 +318,13 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   KYC'd test ME IDs, fixed deposits and sub-accounts on the devnet. Issue #10.
 - Options: A) add the experience region at genesis (me-hub `scripts/setup_experience_region_node.sh`). B) use the
   public testnet for KYC'd identities.
-- Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, Abayomi, 2026-12-08).
+- Answer: **A**, but not by genesis: creating a region needs the global DAO's signature, so a second gentx is rejected. `devnet/image/bootstrap.sh` runs `med tx staking create-experience-node` as `global_dao` on first start and adds `me_earth` fixed-deposit terms (1/7/30/90 days). Tested on a fresh chain: `kyc approve`, `deposit-fixed`, restarts (PR #17, ph0enix, 2026-12-08).
 - Follow-up: Live on the VPS after a devnet reset (`devnet/README.md`); then P05 and the savings-boost demo can be checked there.
 
 ## Answered / resolved
 
 ### Q10 · The savings boost costs a fraudster nothing, and in the sim it raises losses once they use it
-- Raised: 2026-12-10 · Abayomi (P03 sim) · BOTH (contract/config change is CHAIN's)
+- Raised: 2026-12-10 · ph0enix (P03 sim) · BOTH (contract/config change is CHAIN's)
 - Status: answered
 - Context: P03 (`sim/results/results.md`, last table). A fixed deposit can be withdrawn early, so opening one costs only
   the interest given up. A fraudster can open one just big enough to max the boost (capped at the tier limit), strike,
@@ -343,7 +343,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Context: on ME a fixed deposit can be withdrawn early (see Q01), but `sim/` assumed the deposit stays locked.
 - Answer: in the sim the boost never covered losses, so a withdrawal alone changes nothing; the real risk is that a
   refundable deposit is free for fraudsters to game. Added `fraud_games_boost` and `boost_cap` and a sensitivity table.
-  Led to Q10. Abayomi, 2026-12-10.
+  Led to Q10. ph0enix, 2026-12-10.
 - Follow-up: none.
 
 ### Q04 · Judge mode: a separate "judge pool" writing to the same Passport?
@@ -360,7 +360,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Follow-up: C7 deploys it as `judge_pool` in `deployments/<network>.json`; the app's judge mode points at it.
 
 ### Q02 · Tier settings lose more than a flat limit to patient fraud (issue #5)
-- Raised: 2026-12-07 · Abayomi (P2 simulation) · CHAIN
+- Raised: 2026-12-07 · ph0enix (P2 simulation) · CHAIN
 - Status: answered
 - Context: with tiers 2/5/10/25 MEC, simulated patient fraudsters repay three small loans and default at 25 MEC. Tiers
   only beat a flat 10 MEC limit when more than ~60% of fraud is impatient. Simulated, illustrative numbers. Issue #5.
@@ -391,12 +391,12 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   Logged in DECISIONS.md.
 
 ### P02 · CLAUDE.md said coin type 118; ME keys default to 60
-- Raised: 2026-12-07 · Abayomi (P3) · BOTH
+- Raised: 2026-12-07 · ph0enix (P3) · BOTH
 - Status: resolved
 - Context: `med` creates `eth_secp256k1` keys on coin type 60; plain `secp256k1` (118) keys are also accepted. Stock CosmJS
   signs only plain `secp256k1`.
 - Answer: fixed the tech facts in CLAUDE.md (2026-12-07, investorquab). Test and deploy wallets use plain secp256k1.
-  Update 2026-12-08: Abayomi's P1 wallet spike found CosmJS can sign for both plain secp256k1 and eth_secp256k1
+  Update 2026-12-08: ph0enix's P1 wallet spike found CosmJS can sign for both plain secp256k1 and eth_secp256k1
   accounts on the devnet (`client/spikes/wallet/README.md`).
 - Follow-up: none for CHAIN.
 

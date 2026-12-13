@@ -15,7 +15,7 @@ Event: MetaEarth Hackathon 2026: HARBOR, track "On-chain finance and trading".
 | Lane | Owner | Folders |
 |---|---|---|
 | CHAIN | teammate | `contracts/`, `schema/` (generated), `config/`, `deployments/`, `scripts/deploy/`, `docs/contracts.md`, `status/chain.md` |
-| PRODUCT | Abayomi | `app/`, `client/`, `sim/`, `scripts/seed/`, `devnet/`, `docs/submission/`, `status/product.md` |
+| PRODUCT | ph0enix | `app/`, `client/`, `sim/`, `scripts/seed/`, `devnet/`, `docs/submission/`, `status/product.md` |
 | BOTH (PR + both approve) | — | `packages/credwyn-types/`, `INTERFACE.md`, `DECISIONS.md`, `CLAUDE.md`, `.github/` |
 
 Need something from the other lane? Open a GitHub issue labelled `chain` or `product`. Don't edit their files.

@@ -1,4 +1,4 @@
-# Status — PRODUCT lane (owner: Abayomi)
+# Status — PRODUCT lane (owner: ph0enix)
 _Last updated: 2026-12-10_
 
 ## Done
@@ -17,7 +17,7 @@ _Last updated: 2026-12-10_
 - Partner stack (#8 → #19, interface v1.1 + all contracts + deploy scripts) approved and merged
 - Mock, landing page and sim follow the merged config (tiers 2/4/7/10, 1-hour minimum loan, capped boost)
 - Issue #21 fixed (sim test reads the config)
-- QUESTIONS.md answered (Abayomi): Q03 both stories, Q06 button + keeper, Q07 passport mark, Q08 Trusted member badge
+- QUESTIONS.md answered (ph0enix): Q03 both stories, Q06 button + keeper, Q07 passport mark, Q08 Trusted member badge
 - Q03/Q06/Q08 done in the app on the mock: Efe's new wallet (no ME ID) refused, overdue list in Lend, badge wording
 
 - Devnet reset onto me-hub d5d0e10 (matches the testnet); KYC + both deposit kinds tested
@@ -86,8 +86,8 @@ _Last updated: 2026-12-10_
   `deposit-fixed` work there. The reset wipes devnet state, so redeploy afterwards.
 - 2026-12-10: thanks for v1.2.0 and the run-records script. PRODUCT ran it on the public testnet with our wallets
   (Funmi lender + KYC 1, Bayo borrower, Efe defaulter): all steps passed; the .md is on #50, the .json is with
-  Abayomi. Please commit `deployments/devnet.json` from #28 and the run record into `deployments/runs/`.
+  ph0enix. Please commit `deployments/devnet.json` from #28 and the run record into `deployments/runs/`.
 - The deploy script has no REST fallback; if the testnet RPC refuses POST again, `client/src/rest.ts` and
   `scripts/seed/lib/rest-client.mjs` have the sign + broadcast + wait code.
 - 2026-12-10 evening: P17 done (see QUESTIONS.md). Please commit `deployments/devnet.json` (v1.3.0, on #57) and
-  `deployments/runs/testnet-judge-20261210T215011Z.{md,json}` (the .md is on #57; Abayomi has the .json).
+  `deployments/runs/testnet-judge-20261210T215011Z.{md,json}` (the .md is on #57; ph0enix has the .json).
