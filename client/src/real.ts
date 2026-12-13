@@ -242,6 +242,18 @@ export class RealClient implements CredwynClient {
     return loans.filter((l): l is Loan => !!l && l.status === "open" && now > l.default_at);
   }
 
+  async borrowers(): Promise<{ did: Did; address: string }[]> {
+    const txs = await this.events([["wasm._contract_address", this.poolAddr], ["wasm.action", "borrow"]]);
+    const seen = new Map<string, string>();
+    for (const tx of txs) for (const ev of tx) {
+      if (!ev.type.startsWith("wasm")) continue;
+      const get = (k: string) => ev.attributes.find(x => x.key === k)?.value;
+      const did = get("did"), who = get("borrower");
+      if (get("_contract_address") === this.poolAddr && get("action") === "borrow" && did && who && !seen.has(did)) seen.set(did, who);
+    }
+    return [...seen].map(([did, address]) => ({ did, address }));
+  }
+
   async depositKept(did: Did): Promise<Record<number, boolean>> {
     const txs = await this.events([["wasm._contract_address", this.poolAddr], ["wasm.action", "repay"], ["wasm.did", did]]);
     const out: Record<number, boolean> = {};

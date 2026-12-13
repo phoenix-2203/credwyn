@@ -56,6 +56,9 @@ export interface CredwynClient {
   /** Open loans past their grace period, which anyone can mark as defaulted (QUESTIONS.md Q06).
    *  Not a contract query: the real client builds it from borrow/repay/default events. */
   overdueLoans(): Promise<Loan[]>;
+  /** Every ME ID that has ever borrowed from this pool, with the first wallet it borrowed from. Not a contract query:
+   *  the real client builds it from borrow events. */
+  borrowers(): Promise<{ did: Did; address: string }[]>;
   lender(address: string): Promise<LenderResponse>;
   /** For repaid loans that used a savings boost: loan id -> whether the fixed deposit was still there at repayment
    *  (QUESTIONS.md Q07). Loans the chain couldn't answer for are left out. Built from `repay` events, not a query. */
