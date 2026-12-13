@@ -1,5 +1,7 @@
 <p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="340"></p>
 
+**English** · [简体中文](README.zh-CN.md)
+
 **A credit record on your ME ID that any ME app can read.**
 
 Credwyn is a credit-builder for ME Network. You build your record the way people build credit everywhere: a small
