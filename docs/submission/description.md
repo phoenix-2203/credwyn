@@ -131,8 +131,12 @@ Full record with every step and the state before and after: `deployments/runs/te
 
 ## Team
 
-- Abayomi ([GitHub phoenix-2203]): product, app, demo network, simulation.
-- [investorquab]: contracts, chain integration, deployment.
+**Quabnix Labs**
+
+- Abayomi ([@phoenix-2203](https://github.com/phoenix-2203)): product: the web app, client, demo network, simulation,
+  submission.
+- Investorquab ([@Investorquab](https://github.com/Investorquab)): chain: the contracts, interface, deployments, run
+  records, security passes.
 
 ## Links
 
