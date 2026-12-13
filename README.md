@@ -269,7 +269,7 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 | Member | Role |
 |---|---|
-| Abayomi ([@phoenix-2203](https://github.com/phoenix-2203)) | Product: the web app, client, simulation, demo stories, submission |
+| ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)) | Product: the web app, client, simulation, demo stories, submission |
 | Investorquab ([@Investorquab](https://github.com/Investorquab)) | Chain: the three contracts, interface, deployments, run records, security passes |
 
 ## Licence
