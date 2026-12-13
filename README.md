@@ -1,14 +1,16 @@
 <p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="340"></p>
 
-**Credit that grows with you, kept on your ME ID.**
+**A credit record on your ME ID that any ME app can read.**
 
-Credwyn lends small amounts of MEC to anyone with a verified ME ID, and nothing else: no collateral, no credit file
-from a bank. Everyone starts at 2 MEC. Each loan repaid on time moves you up a tier, to 4, 7 and then 10 MEC. The record
-is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME app, and a defaulter can't start
-fresh with a new one. Lenders fund the pool and earn the fee every borrower pays.
+Credwyn is a credit-builder for ME Network. You build your record the way people build credit everywhere: a small
+loan, repaid on time. Everyone starts at 2 MEC with no collateral; each loan repaid on time moves you up a tier, to 4,
+7 and then 10 MEC. The record is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME
+app, and a defaulter can't start fresh with a new one. Lenders fund the pool and earn the fee every borrower pays; any
+ME app can check a Passport before it trusts someone.
 
 - **Demo video:** [link to add]
-- **Try it, live on ME's public testnet:** https://app.credwyn.104-251-218-80.sslip.io
+- **Try it, live on ME's public testnet:** https://app.credwyn.104-251-218-80.sslip.io ([Get started](https://app.credwyn.104-251-218-80.sslip.io/start/): five steps, each checked live)
+- **Check every claim in one command** (read-only, no wallet, about 10 seconds): `node scripts/seed/judge-check.mjs`
 - **Guided demo, no wallet needed (about 5 minutes):** https://demo.credwyn.104-251-218-80.sslip.io/judge/
 - **A real passport, read from the chain:** [Ada, tier 2](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
 - **Run record:** every rule played on the testnet, each transaction linked: [`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)
@@ -27,14 +29,18 @@ Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and tra
 
 ## The problem
 
-- **No history, no credit.** Someone who has never borrowed can't show they're good for it, so nobody lends to them.
+- **No history, no credit.** On ME Network everyone has a verified identity, but nobody has a credit history. Someone
+  who has never borrowed can't show they're good for it, so nobody lends to them, and an ME app that needs to trust
+  someone has nothing to check.
 - **On chain, a bad history is easy to escape.** A borrower who doesn't repay makes a new wallet and starts clean.
   Lenders can't tell a newcomer from someone running away from a default.
 - **So lending on chain asks for collateral.** You lock up more than you borrow, which shuts out the people who need
   a small loan most.
 
-ME Network gives each person one verified identity, the ME ID. Credwyn keeps the credit record there instead of on
-the wallet, which fixes both problems at once.
+Off chain, banks and credit unions answer this with credit-builder loans: a small loan whose real purpose is to build
+a record. ME Network gives each person one verified identity, the ME ID, so Credwyn can keep that record there instead
+of on the wallet, which fixes both problems at once. Who pays whom, what lenders risk and how Credwyn could earn:
+[business model](docs/submission/business-model.md).
 
 ## How it works
 
@@ -143,6 +149,7 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 | The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 17 pass |
 | Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
+| One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 30 checks pass |
 | The web app against the testnet in a browser: connect, KYC refusal, lend and withdraw, borrow and repay | Playwright, on a local build of the live site | no page errors |
 | Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job, [`artifacts/checksums.txt`](artifacts/checksums.txt) | match |
 | Two security reviews (8 and 10 December), with findings fixed or documented | [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130) | see below |
