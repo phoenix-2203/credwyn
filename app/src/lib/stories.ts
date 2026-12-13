@@ -8,3 +8,15 @@ export const ON_CHAIN: Record<string, { name: string; address: string; story: st
   ],
 };
 export const RUN_RECORD = "https://github.com/phoenix-2203/credwyn/blob/main/deployments/runs/testnet-judge-20261210T215011Z.md";
+
+// ME IDs that belong to the team (story wallets and our own), left out of the "outside the team" count so it only
+// counts people we don't control. Add a team member's ME ID here before they borrow.
+export const TEAM_DIDS: Record<string, string[]> = {
+  testnet: [
+    "2612109848812", // Ada
+    "2612104035633", // Bayo
+    "2612107890498", // Chika
+    "2612106001305", // Efe
+    "2612108325122", // Funmi (lender, KYC level 1)
+  ],
+};
