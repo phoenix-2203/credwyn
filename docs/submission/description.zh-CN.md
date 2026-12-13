@@ -35,4 +35,7 @@ _HARBOR 提交表单的中文版本，赛道"链上金融与交易"。以[英文
 
 ## 团队
 
-[提交前填写。]
+**Quabnix Labs**
+
+- Abayomi（[@phoenix-2203](https://github.com/phoenix-2203)）：产品：网页应用、客户端、演示网络、模拟、提交材料。
+- Investorquab（[@Investorquab](https://github.com/Investorquab)）：链上：合约、接口、部署、运行记录、安全审查。
