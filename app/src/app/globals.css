@@ -5,9 +5,9 @@
   --indigo-2: #1c2b45;
   --ink: #0b1220;
   --ink-soft: #4a5160;
-  --paper: #f4f5f7;
+  --paper: #f8fafd;
   --page: #ffffff;
-  --rule: #dde1e8;
+  --rule: #dfe6ef;
   --ledger-rule: #e9ecf1;
   --palm: #12b3a3;
   --palm-soft: #ddf4f1;
@@ -26,15 +26,15 @@
   --on-fill: #ffffff;
   --card: #0b1220;
   --card-edge: transparent;
-  --surface-2: #f9fafb;
+  --surface-2: #f3f6fa;
   --shadow-sm: 0 1px 2px rgb(11 18 32 / 0.04), 0 1px 1px rgb(11 18 32 / 0.03);
   --shadow-md: 0 1px 2px rgb(11 18 32 / 0.05), 0 8px 24px -6px rgb(11 18 32 / 0.10);
   --shadow-lg: 0 2px 4px rgb(11 18 32 / 0.06), 0 24px 48px -12px rgb(11 18 32 / 0.28);
   color-scheme: light;
 
-  --display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+  --display: "Geist Variable", "Geist", system-ui, sans-serif;
   --body: "Inter Variable", "Inter", system-ui, sans-serif;
-  --mono: "Inter Variable", "Inter", system-ui, sans-serif;
+  --mono: "Geist Mono Variable", "Geist Mono", ui-monospace, monospace;
 
   /* resist-dye rings: the passport's security print */
   --resist: radial-gradient(circle at 50% 50%, transparent 0 15px, rgb(245 247 250 / 0.05) 15px 17px, transparent 17px 25px, rgb(245 247 250 / 0.035) 25px 27px, transparent 27px);
@@ -74,10 +74,10 @@ body {
 
   overflow-x: hidden;
 }
-h1, h2, h3 { font-family: var(--display); line-height: 1.1; margin: 0; font-weight: 800; letter-spacing: -0.025em; word-spacing: 0.06em; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.08; margin: 0; font-weight: 650; letter-spacing: -0.035em; }
 h1 { font-size: 40px; color: var(--indigo); }
 h2 { font-size: 26px; }
-h3 { font-size: 19px; font-weight: 800; }
+h3 { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
 p { margin: 0; }
 a { color: var(--indigo-2); }
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -100,7 +100,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topbar-in { max-width: var(--wide); margin: 0 auto; display: flex; align-items: center; gap: 24px; padding: 12px 20px; }
 .topbar-end { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .wordmark { display: inline-flex; text-decoration: none; border-radius: 6px; }
-.logo { display: inline-flex; align-items: center; gap: 0.18em; font-family: var(--display); font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--indigo); }
+.logo { display: inline-flex; align-items: center; gap: 0.18em; font-family: "Plus Jakarta Sans Variable", var(--display); /* the wordmark keeps its own face */ font-weight: 800; letter-spacing: -0.045em; line-height: 1; color: var(--indigo); }
 .logo-dark { color: var(--on-dark); }
 .logo-word { display: inline-flex; align-items: baseline; }
 .logo-dot { display: inline-block; width: 0.17em; height: 0.17em; border-radius: 0.03em; background: var(--palm); margin-left: 0.05em; }
