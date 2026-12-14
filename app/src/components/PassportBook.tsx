@@ -205,7 +205,7 @@ export function Booklet({ ref, holder, did, chainLabel, tiers, slots, shown, tie
             <span className="pb-lab">Holder</span><span className="pb-val">{holder.toUpperCase()}</span>
             <span className="pb-lab">ME ID</span><span className="pb-val">{did}</span>
             <span className="pb-lab">Tier</span>
-            <div className="pb-tierbox">
+            <div className={`pb-tierbox${locked ? " locked" : ""}`}>
               <div className="pb-odo"><div style={{ transform: `translateY(-${locked ? 0 : tier}em)` }}>{tiers.map((_, i) => <div key={i}>{i}</div>)}</div></div>
               <div className="pb-lim">{locked ? "locked" : "limit"}<b key={`${tier}${locked}`}>{locked ? "Unpaid default" : `${tiers[tier]} MEC`}</b></div>
               {badgeKey && <em key={badgeKey} className="pb-badge">+1 tier</em>}

@@ -4,8 +4,9 @@
 import { useState } from "react";
 import { DEFAULT_MOCK_CONFIG, bps, type Loan } from "@credwyn/client";
 import { ledger, type EntryKind } from "@/lib/ledger";
-import { LedgerPage } from "./Ledger";
-import { IndigoPassport } from "./IndigoPassport";
+import { LimitLine } from "./Ledger";
+import { Booklet } from "./PassportBook";
+import { formatMec } from "@credwyn/client";
 
 const DAY = 86_400;
 const T0 = Date.UTC(2026, 9, 3) / 1000; // 3 Oct 2026
@@ -20,10 +21,10 @@ const loan = (id: number, tier: number, at: number, status: Loan["status"], onTi
 };
 const HISTORY: Loan[] = [loan(1, 0, T0, "repaid", true), loan(3, 1, T0 + 32 * DAY, "repaid", true), loan(5, 2, T0 + 60 * DAY, "repaid", false)];
 type Pick = Exclude<EntryKind, "open" | "cleared">;
-const CHOICES: { id: Pick; label: string; cls: string }[] = [
-  { id: "ontime", label: "On time", cls: "btn" },
-  { id: "late", label: "Late", cls: "btn secondary" },
-  { id: "default", label: "Not repaid", cls: "btn danger" },
+const CHOICES: { id: Pick; label: string; result: string }[] = [
+  { id: "ontime", label: "Repaid on time", result: "Tier 3 · limit 10 MEC" },
+  { id: "late", label: "Repaid late", result: "Tier holds · limit 7 MEC" },
+  { id: "default", label: "Not repaid", result: "ME ID locked on every wallet" },
 ];
 const SAYS: Record<Pick, string> = {
   ontime: "On time: a stamp, tier 3, and the limit steps up to the top, 10 MEC. Her 0.14 MEC fee goes to the lenders.",
@@ -34,30 +35,43 @@ const SAYS: Record<Pick, string> = {
 export function LimitDemo() {
   const [pick, setPick] = useState<Pick | null>(null);
   const loans = pick
-    ? [...HISTORY, loan(7, 2, T0 + 90 * DAY, pick === "default" ? "defaulted" : "repaid", pick === "default" ? null : pick === "ontime")]
+    ? [...HISTORY, loan(7 + CHOICES.findIndex(c => c.id === pick), 2, T0 + 90 * DAY, pick === "default" ? "defaulted" : "repaid", pick === "default" ? null : pick === "ontime")]
     : HISTORY;
   const entries = ledger(loans, cfg);
-  const tier = pick === "ontime" ? 3 : 2;
+  const tiers = cfg.tier_limits.map(t => formatMec(t, 0));
+  const tier = pick === "ontime" ? 3 : pick === "default" ? 0 : 2;
   const locked = pick === "default";
-  const fresh = new Set(pick ? [`7:${pick}`] : []);
+  const points = entries.filter(e => e.limitAfter !== null).map(e => e.limitAfter!);
 
   return (
-    <div className="spread">
-      <IndigoPassport did="1000000000101" kyc={2} tier={locked ? 0 : tier} config={cfg} locked={locked} holder="Ada"
-        next={!locked && tier < 3 ? cfg.tier_limits[tier + 1] : null} />
-      <LedgerPage entries={entries} tiers={cfg.tier_limits} fresh={fresh} title="Ada's ledger"
-        next={pick ? null : BigInt(cfg.tier_limits[3])} />
-      <div className="spread-side">
-        <fieldset className="field" style={{ border: "none", padding: 0, margin: 0 }}>
+    <div className="try ed-indent">
+      <div className="try-book pb pb-page">
+        <div className="pb-scene">
+          <Booklet holder="Ada (example) · KYC level 2" did="1000000000101" chainLabel="EXAMPLE" tiers={tiers}
+            slots={entries.slice(-3)} shown={Math.min(3, entries.length)} tier={tier} locked={locked} open idle
+            still={new Set(HISTORY.map(l => l.loan_id))} badgeKey={pick === "ontime" ? "up" : null}
+            nextLabel={locked ? "REPAY TO\nREOPEN" : tier < 3 ? `NEXT\n${tiers[tier + 1]} MEC` : "TOP TIER"}
+            label={`Ada's example passport: ${locked ? "locked by an unpaid default" : `tier ${tier}, limit ${tiers[tier]} MEC`}`} />
+        </div>
+      </div>
+      <div className="try-side">
+        <fieldset className="try-q">
           <legend>Ada borrows 7 MEC again. How does it end?</legend>
-          <div className="spread-choices">
-            {CHOICES.map(c => (
-              <button key={c.id} type="button" className={`${c.cls} auto`} aria-pressed={pick === c.id} onClick={() => setPick(c.id)}>{c.label}</button>
-            ))}
-          </div>
+          {CHOICES.map(c => (
+            <label key={c.id} className={`try-c try-${c.id}`}>
+              <input type="radio" name="ada-ending" checked={pick === c.id} onChange={() => setPick(c.id)} />
+              <span className="try-l">{c.label}</span>
+              <span className="try-r">{c.result}</span>
+            </label>
+          ))}
         </fieldset>
-        <p aria-live="polite" className="spread-says">{pick ? SAYS[pick] : "Pick an ending. The passport, the ledger and the line follow the same rules as the contracts on ME Hub."}</p>
-        {pick && <button type="button" className="btn quiet" onClick={() => setPick(null)}>Start again</button>}
+        <p aria-live="polite" className="try-says">{pick ? SAYS[pick] : "Pick an ending. The passport and the line follow the same rules as the contracts on ME Hub."}</p>
+        <figure className="try-fig">
+          <p className="ed-fig-t">Ada&apos;s limit, loan by loan</p>
+          <LimitLine start={BigInt(cfg.tier_limits[0])} points={points} tiers={cfg.tier_limits} next={pick ? null : BigInt(cfg.tier_limits[3])}
+            label={`Limit after each loan: ${points.map(p => formatMec(p, 0)).join(", ")} MEC`} />
+        </figure>
+        {pick && <button type="button" className="try-reset" onClick={() => setPick(null)}>↻ Start again</button>}
       </div>
     </div>
   );

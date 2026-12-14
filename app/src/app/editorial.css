@@ -13,7 +13,7 @@
 }
 
 /* serif headlines across the app */
-main.screen h1, .ed h1, .ed h2 {
+main.screen h1, .ed h1, .ed-head h2, .ed-close h2 {
   font-family: var(--serif); font-weight: 400; letter-spacing: -0.03em; font-variation-settings: "opsz" 144, "SOFT" 30;
 }
 main.screen h1 { font-size: clamp(40px, 6vw, 60px); }
@@ -70,7 +70,7 @@ main.screen h1 { font-size: clamp(40px, 6vw, 60px); }
 .ed-head { display: grid; gap: 14px; margin-bottom: 36px; }
 .ed-num { margin: 0; font: 500 12px var(--mono); color: var(--ink-soft); letter-spacing: .06em; text-transform: uppercase; border-top: 1px solid var(--ink); padding-top: 12px; max-width: 200px; }
 .ed-num b { display: block; color: var(--teal-text); font-weight: 500; font-size: 13px; }
-.ed h2 { font-size: clamp(36px, 5.4vw, 56px); line-height: 1.03; color: var(--ink); max-width: 18em; }
+.ed-head h2 { font-size: clamp(36px, 5.4vw, 56px); line-height: 1.03; color: var(--ink); max-width: 18em; }
 .ed-sub { margin-top: 16px; color: var(--ink-soft); font-size: 18px; max-width: 40em; }
 @media (min-width: 980px) {
   .ed-head { grid-template-columns: 200px minmax(0, 1fr); gap: 40px; }
@@ -149,3 +149,38 @@ main.screen h1 { font-size: clamp(40px, 6vw, 60px); }
 .panel, .ledger-page, .lwho > div, .judge-chain li, .judge-steps li { background: var(--page); }
 
 .ed .hx-cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); }
+
+/* § 04 Try it (P41): the example passport as a booklet, the ending as three choices, the line beside it */
+.try { display: grid; gap: 28px; align-items: center; }
+@media (min-width: 980px) { .try { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; } }
+.try-side { display: grid; gap: 18px; align-content: start; }
+.try-q { border: 0; padding: 0; margin: 0; display: grid; gap: 10px; }
+.try-q legend { font: 500 12.5px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 12px; padding: 0; }
+.try-c {
+  position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 12px; align-items: center; cursor: pointer;
+  padding: 14px 16px; border: 1px solid var(--rule); border-radius: 14px; background: var(--page); transition: border-color .15s, box-shadow .15s, transform .15s;
+}
+.try-c:hover { border-color: var(--ink-soft); }
+.try-c input { appearance: none; margin: 0; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-soft); display: grid; place-content: center; cursor: pointer; }
+.try-c input::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c, var(--palm)); transform: scale(0); transition: transform .2s cubic-bezier(.3,1.5,.5,1); }
+.try-c input:checked::after { transform: scale(1); }
+.try-c input:checked { border-color: var(--c, var(--palm)); }
+.try-c:has(input:checked) { border-color: var(--ink); box-shadow: 5px 5px 0 var(--c, var(--palm)); transform: translate(-2px, -2px); }
+.try-c:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.try-l { font: 500 19px var(--serif); letter-spacing: -.01em; }
+.try-r { font: 500 12px var(--mono); color: var(--ink-soft); text-align: right; }
+.try-ontime { --c: var(--palm); } .try-late { --c: #d99a00; } .try-default { --c: #d6452b; }
+.try-says { margin: 0; font: 400 20px/1.45 var(--serif); color: var(--ink); min-height: 4.4em; font-variation-settings: "opsz" 36; }
+.try-fig { margin: 0; padding: 16px 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--page); display: grid; gap: 6px; }
+.try-fig .limit-line { max-width: none; }
+.try-fig .limit-line .ink { stroke: var(--palm); stroke-width: 3.5; }
+.try-fig .limit-line .next { stroke: var(--ink-soft); }
+.try-reset { justify-self: start; border: 1px solid var(--rule); background: var(--page); color: var(--ink-soft); border-radius: 8px; padding: 5px 11px; font: 500 12.5px var(--mono); cursor: pointer; }
+.try-reset:hover { color: var(--ink); border-color: var(--ink-soft); }
+.try-book .pb-scene { height: 420px; }
+@media (max-width: 600px) {
+  .try-book .pb-scene { height: 280px; }
+  .try-c { grid-template-columns: 22px minmax(0, 1fr); }
+  .try-r { grid-column: 2; text-align: left; }
+}
+.pb-tierbox.locked .pb-odo, .pb-tierbox.locked .pb-lim b { color: #c8442c; }
