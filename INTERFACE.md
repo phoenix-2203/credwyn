@@ -1,4 +1,4 @@
-# Credwyn interface — v1.3.0
+# Credwyn interface — v1.4.0
 
 **Status:** v1.0.0 proposed in the `interface-v1` PR (#8); v1.1.0 (additive) proposed with C5. Frozen once both lanes approve and `main` is tagged.
 
@@ -63,6 +63,15 @@ Rules
   until a defaulter repays (QUESTIONS.md Q05). The first deposit into a pool locks 1 000 shares for good (anti share
   inflation), so the first lender gets `amount - 1000` shares; later deposits mint at the share price.
 - `max_duration_seconds` and `grace_seconds` are at most 10 years (`InvalidConfig`).
+- **Agent credit lines** (v1.4.0, QUESTIONS.md Q12). An ME ID holder (the owner) can `delegate` to an agent wallet
+  with a `cap`, and `revoke` it. The agent then calls `agent_borrow { owner, … }`: the loan is on the **owner's ME
+  ID** (it is the ME ID's one open loan, written to its Passport) and the umec go to the agent. The owner's ME ID must
+  pass every normal borrow check (active, KYC, no open loan or default). Limit per loan:
+  `min(cap, base_limit × AGENT_CAP_BPS / 10 000, liquidity)` with `AGENT_CAP_BPS = 5000` (half the tier limit), no
+  savings boost. An on-time repay (by the agent with `agent_repay { owner }`, or by the owner with `repay {}`) earns the
+  owner's tier step under the normal rules; a default is the owner's default and locks the ME ID. At most
+  `MAX_AGENT_LINES = 5` lines per ME ID. A revoke stops new agent loans; an open agent loan stays and can still be
+  repaid by the agent or the owner.
 
 Execute
 | Message | Who | Notes |
@@ -72,7 +81,11 @@ Execute
 | `borrow { amount, duration_seconds, fixed_deposit_id? }` | ME ID holder | |
 | `repay {}` + umec | any wallet of the ME ID | repays the open or defaulted loan |
 | `mark_default { did }` | anyone | after `default_at` |
-| `pause {}`, `unpause {}` | admin | pause blocks borrow + deposit only |
+| `delegate { agent, cap }` | ME ID holder (owner) | v1.4.0. New line, or a new cap for an existing one. `InvalidConfig` if `agent` is the sender or `cap` is 0; `TooManyAgentLines` past 5 |
+| `revoke { agent }` | any wallet of the owner's ME ID | v1.4.0. `NoAgentLine` if there is none |
+| `agent_borrow { owner, amount, duration_seconds }` | agent with a line | v1.4.0. `NoAgentLine` without one; the owner's ME ID checks apply; umec go to the agent |
+| `agent_repay { owner }` + umec | the agent that borrowed | v1.4.0. Repays the owner's ME ID's agent loan (open or defaulted) in full; works after a revoke. `Unauthorized` for anyone else or for the owner's own loan |
+| `pause {}`, `unpause {}` | admin | pause blocks borrow, agent_borrow + deposit only |
 | `update_config { admin?, min_kyc_level?, tier_limits?, fee_bps?, grace_seconds?, min_duration_seconds?, max_duration_seconds?, boost_bps? }` | admin | existing loans keep their terms |
 
 No admin power over single loans.
@@ -86,8 +99,12 @@ Query
   `{ did?, eligible, reason?, kyc_level, tier, base_limit, boost, boost_reason?, total_limit }`.
   `duration_seconds` defaults to `max_duration_seconds`; `total_limit` is also capped by liquidity.
 - `lender { address }` → `{ shares, value }`
+- `agent_lines { owner?, agent? }` (v1.4.0) → `{ lines: [{ line: { owner, did, agent, cap, created_at }, eligible, reason?, available }] }`.
+  By the owner's ME ID (`owner`: any of its wallets), by agent, or the one line (both); neither → `InvalidConfig`.
+  `available` = what `agent_borrow` would allow now (0 when not eligible; `reason` says why, e.g. `OpenLoanOrDefault`).
 
-`Loan = { loan_id, did, borrower, amount, fee, boost, fixed_deposit_id?, tier, opened_at, due_at, default_at, status: "open" | "repaid" | "defaulted", on_time?, closed_at?, cleared_at? }`
+`Loan = { loan_id, did, borrower, amount, fee, boost, fixed_deposit_id?, tier, opened_at, due_at, default_at, status: "open" | "repaid" | "defaulted", on_time?, closed_at?, cleared_at?, agent? }`
+(`agent`, v1.4.0: set for agent loans, where `borrower` is that agent too; absent otherwise.)
 
 ## credwyn-partner-demo
 A tiny "second app" that reads the Passport: one record, every ME app.
@@ -117,6 +134,8 @@ find the first known code. The same codes appear in `reason` / `boost_reason` fi
 | `NotDue` | `mark_default` before `default_at` |
 | `InsufficientShares` | withdrawing more shares than held |
 | `PartnerLocked` | partner unlock refused |
+| `NoAgentLine` | no agent line from that ME ID to that agent (v1.4.0) |
+| `TooManyAgentLines` | an ME ID already has 5 agent lines (v1.4.0) |
 | `Paused`, `Unauthorized`, `InvalidFunds`, `InvalidConfig` | |
 
 ## Events (`wasm` event attributes)
@@ -124,8 +143,9 @@ Every event has `action` plus:
 - passport: `record_loan_opened` (`did, loan_id, amount, writer`), `record_repaid` (`did, loan_id, on_time, new_tier, writer`),
   `record_default` (`did, loan_id, writer`), `record_default_cleared` (`did, loan_id, writer`), `add_writer` / `remove_writer` (`addr`)
 - pool: `deposit` (`lender, amount, shares`), `withdraw` (`lender, shares, amount`),
-  `borrow` (`did, borrower, loan_id, amount, fee, boost, tier, due_at`),
-  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default, tier_credit` (v1.3.0), plus `deposit_kept` for boosted loans, left out if the chain can't answer), `mark_default` (`did, loan_id, caller`)
+  `borrow` (`did, borrower, loan_id, amount, fee, boost, tier, due_at`, plus `agent, owner` for agent loans (v1.4.0)),
+  `repay` (`did, payer, loan_id, paid, on_time, new_tier, cleared_default, tier_credit` (v1.3.0), plus `deposit_kept` for boosted loans, left out if the chain can't answer, plus `agent` for agent loans (v1.4.0)), `mark_default` (`did, loan_id, caller`),
+  `delegate` (`did, owner, agent, cap`) and `revoke` (`did, owner, agent`) (v1.4.0)
 - partner-demo: `unlock` (`did, address, tier`)
 
 ## deployments/<network>.json (CHAIN writes, PRODUCT reads)
@@ -152,6 +172,11 @@ Schema: `schema/deployment.json`.
 the main pool. Without `judge_passport`, the judge pool uses `passport`.
 
 ## Changelog
+- v1.4.0 (2026-12-14, investorquab, agent credit lines, QUESTIONS.md Q12): additive, pool only. New execute
+  `delegate`, `revoke`, `agent_borrow`, `agent_repay`; query `agent_lines`; optional `Loan.agent`; errors
+  `NoAgentLine`, `TooManyAgentLines`; events `delegate`, `revoke` and an `agent` (+ `owner` on borrow) attribute on
+  agent loans; constants `AGENT_CAP_BPS = 5000`, `MAX_AGENT_LINES = 5` in `credwyn_types::pool`. Shipped by migrating
+  the pools in place (same addresses; Passport and partner demo unchanged).
 - v1.3.0 (2026-12-10, investorquab, security pass): rule change, additive fields. An on-time repay earns a tier step only
   for a loan ≥ half its tier limit held ≥ `min_duration_seconds` (`TIER_CREDIT_MIN_BPS = 5000` in `credwyn_types::pool`);
   repay event gains `tier_credit`; a repay never lowers the Passport tier; the Passport accepts only the same tier or

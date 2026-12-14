@@ -13,9 +13,13 @@
 //! credwyn-pool
 //! - `deposit`: `lender`, `amount`, `shares`
 //! - `withdraw`: `lender`, `shares`, `amount`
-//! - `borrow`: `did`, `borrower`, `loan_id`, `amount`, `fee`, `boost`, `tier`, `due_at`
+//! - `borrow`: `did`, `borrower`, `loan_id`, `amount`, `fee`, `boost`, `tier`, `due_at`, and for agent loans
+//!   (v1.4.0) `agent` and `owner`
 //! - `repay`: `did`, `payer`, `loan_id`, `paid`, `on_time`, `new_tier`, `cleared_default`, and
-//!   `deposit_kept` (v1.1.0, only for boosted loans: whether the boost deposit was still there at repay)
+//!   `deposit_kept` (v1.1.0, only for boosted loans: whether the boost deposit was still there at repay),
+//!   `tier_credit` (v1.3.0), and `agent` for agent loans (v1.4.0)
+//! - `delegate` (v1.4.0): `did`, `owner`, `agent`, `cap`
+//! - `revoke` (v1.4.0): `did`, `owner`, `agent`
 //! - `mark_default`: `did`, `loan_id`, `caller`
 //!
 //! credwyn-partner-demo
