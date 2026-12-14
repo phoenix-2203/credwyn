@@ -26,17 +26,19 @@ export function OnMe() {
   return (
     <section className="lsec onme" aria-labelledby="onme-title">
       <div className="lsec-head">
-        <h2 id="onme-title">Built on ME Network</h2>
-        <p className="lede">Credwyn only works because ME gives each person one verified identity. Here is what it uses, and how.</p>
+        <p className="hx-eyebrow">Built on ME Network</p>
+        <h2 id="onme-title">Every claim on this page can be checked on <span className="hx-accent">ME Hub</span>.</h2>
+        <p className="lede">Credwyn only works because ME gives each person one verified identity. Here is what it uses, and the call behind each.</p>
       </div>
-      <dl className="onme-rows">
+      <ul className="hx-cards">
         {ROWS.map(r => (
-          <div key={r.name}>
-            <dt>{r.name}</dt>
-            <dd><p>{r.text}</p><code>{r.call}</code></dd>
-          </div>
+          <li key={r.name}>
+            <code>{r.call}</code>
+            <h3>{r.name}</h3>
+            <p>{r.text}</p>
+          </li>
         ))}
-      </dl>
+      </ul>
       <p className="muted">Every rule has been played on ME&apos;s public testnet: <Link href="/judge">see the passports and the run record</Link>.</p>
     </section>
   );
