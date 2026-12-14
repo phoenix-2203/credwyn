@@ -164,3 +164,28 @@
 .amount input, .amount span, .loan-card .due { font-weight: 650; letter-spacing: -0.04em; }
 .pp-meid, .mono-id { font-family: var(--mono); }
 .yield-head b, .real-users b { font-family: var(--mono); font-weight: 500; }
+
+/* ---------- motion (P37): Ada's record replays in the hero; the tier band climbs into view ---------- */
+.hx-tx { min-height: 126px; }
+.hx-fresh { animation: hx-row-in .5s cubic-bezier(.2,.8,.2,1) both; }
+.hx-fresh .hx-s { animation: hx-stamp .5s .25s cubic-bezier(.2,.9,.3,1.4) both; }
+@keyframes hx-row-in { from { opacity: 0; transform: translateY(-10px); background: var(--palm-soft); } to { opacity: 1; transform: none; background: transparent; } }
+@keyframes hx-stamp { 0% { opacity: 0; transform: scale(2.2) rotate(-8deg); } 70% { opacity: 1; transform: scale(.92) rotate(2deg); } 100% { transform: none; } }
+.hx-pop { display: inline-block; animation: hx-pop .45s cubic-bezier(.2,.9,.3,1.3); }
+@keyframes hx-pop { from { transform: scale(.6); opacity: .2; } to { transform: none; opacity: 1; } }
+.hx-ring { transition: --p .9s cubic-bezier(.2,.7,.2,1); }
+.hx-up-badge {
+  position: absolute; z-index: 2; top: -6px; right: -16px; font: 600 12px var(--mono); font-style: normal; color: #0b1220;
+  background: var(--palm); padding: 4px 8px; border-radius: 999px; box-shadow: 0 6px 16px -6px rgb(18 179 163 / .7);
+  animation: hx-badge 1.05s ease-out both; pointer-events: none;
+}
+@keyframes hx-badge { 0% { opacity: 0; transform: translateY(8px) scale(.8); } 20% { opacity: 1; transform: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+.hx-tiers li.on { animation: hx-pop .4s ease-out; }
+.hx-replay { margin-left: auto; border: 1px solid var(--rule); background: var(--page); color: var(--ink-soft); border-radius: 8px; padding: 3px 9px; font: 500 12px var(--mono); cursor: pointer; }
+.hx-replay:hover { color: var(--ink); border-color: var(--ink-soft); }
+.hx-bar > span:nth-child(2) { flex: 1; text-align: right; }
+.hx-climb .hx-steps li { transform-origin: bottom; transform: scaleY(.04); opacity: .3; transition: transform .7s cubic-bezier(.2,.8,.2,1), opacity .5s; transition-delay: calc(var(--i) * 180ms); }
+.hx-climb .hx-steps li > * { opacity: 0; transition: opacity .4s; transition-delay: calc(var(--i) * 180ms + 450ms); }
+.hx-climb.in .hx-steps li { transform: none; opacity: 1; }
+.hx-climb.in .hx-steps li > * { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .hx-climb .hx-steps li, .hx-climb .hx-steps li > * { transform: none; opacity: 1; } }

@@ -7,6 +7,7 @@ import { LiveProof } from "@/components/LiveProof";
 import { HeroConsole, LiveHead } from "@/components/HeroConsole";
 import { HeroNums } from "@/components/HeroNums";
 import { OnMe } from "@/components/OnMe";
+import { Reveal } from "@/components/Motion";
 
 // Tier amounts and the fee come from the same config file the contracts are deployed with.
 const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 0));
@@ -77,13 +78,13 @@ export default function Home() {
       <section className="lsec" aria-labelledby="steps-title">
         <div className="hx-band">
           <h2 id="steps-title">Each on-time repayment moves you up a tier.</h2>
-          <ol className="hx-steps" aria-label="Tiers">
+          <Reveal className="hx-climb"><ol className="hx-steps" aria-label="Tiers">
             {tiers.map((t, i) => (
-              <li key={t} style={{ "--h": `${34 + (66 * i) / (tiers.length - 1)}%` } as React.CSSProperties}>
+              <li key={t} style={{ "--h": `${42 + (58 * i) / (tiers.length - 1)}%`, "--i": i } as React.CSSProperties}>
                 <span>{i === 0 ? "Start" : `${i} on time`}</span><b>{t}<small> MEC</small></b>
               </li>
             ))}
-          </ol>
+          </ol></Reveal>
           <ol className="lsteps">
             <li><h3>Borrow {tiers[0]} MEC</h3><p>Connect a wallet with an ME ID at KYC level 2. Pick an amount and a time to repay, up to {days(cfg.max_duration_seconds)}. The MEC arrives in the same transaction.</p></li>
             <li><h3>Repay on time</h3><p>Pay back the amount plus the {fee} fee before the due date. The pool writes an on-time stamp into your passport.</p></li>

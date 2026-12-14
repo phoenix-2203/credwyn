@@ -23,19 +23,38 @@ export function HeroConsole({ tiers }: { tiers: string[] }) {
     const me = await s.client.meId(ada);
     if (!me) return null;
     const [pp, loans, config] = await Promise.all([s.client.passport(me.did), s.client.loans(me.did, 10), s.client.poolConfig()]);
-    return { me, pp, entries: ledger(loans, config).filter(e => e.kind !== "open").reverse().slice(0, 3) };
+    return { me, pp, config, entries: ledger(loans, config).filter(e => e.kind !== "open") }; // oldest first
   }, [ada]);
 
-  const tier = data?.pp.tier ?? 0;
   const top = tiers.length - 1;
-  // The one orchestrated moment: the ring fills to the tier as the passport arrives (skipped with reduced motion).
-  const [shown, setShown] = useState(0);
+  const entries = data?.entries ?? [];
+  // The hero's one orchestrated moment: Ada's real record replays, oldest loan first. Each repayment slides in and is
+  // stamped, the ring and the limit climb with it, then it settles on her live passport. Reduced motion: no replay.
+  const [step, setStep] = useState(0);
+  const [run, setRun] = useState(0);
   useEffect(() => {
     if (!data) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setShown(tier); return; }
-    const id = window.setTimeout(() => setShown(tier), 120);
-    return () => window.clearTimeout(id);
-  }, [data, tier]);
+    const n = data.entries.length;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setStep(n); return; }
+    setStep(0);
+    let i = 0;
+    const id = window.setInterval(() => { i += 1; setStep(i); if (i >= n) window.clearInterval(id); }, 1100);
+    return () => window.clearInterval(id);
+  }, [data, run]);
+  const done = !!data && step >= entries.length;
+  const tierAfter = (k: number) => {
+    if (k === 0 || !data) return 0;
+    const lim = entries[k - 1].limitAfter ?? 0n;
+    return Math.max(0, data.config.tier_limits.findIndex(t => BigInt(t) === lim));
+  };
+  const tier = done ? data!.pp.tier : tierAfter(step);
+  const rose = step > 0 && !done ? tierAfter(step) > tierAfter(step - 1) : false;
+  const shownEntries = entries.slice(0, step);
+  const counts = done ? { on: data!.pp.repaid_on_time, late: data!.pp.repaid_late, def: data!.pp.defaults } : {
+    on: shownEntries.filter(e => e.kind === "ontime").length,
+    late: shownEntries.filter(e => e.kind === "late").length,
+    def: shownEntries.filter(e => e.kind === "default" || e.kind === "cleared").length,
+  };
 
   const [q, setQ] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -58,10 +77,14 @@ export function HeroConsole({ tiers }: { tiers: string[] }) {
     setErr("Enter an ME ID (digits) or a wallet address starting with me1.");
   };
 
-  const pct = top > 0 ? (shown / top) * 100 : 0;
+  const pct = top > 0 ? (tier / top) * 100 : 0;
   return (
-    <div className="hx-console" aria-label={`Passport lookup. ${data ? `Showing Ada, tier ${tier}` : "Loading"}`}>
-      <div className="hx-bar"><span className="hx-dots" aria-hidden="true"><i /><i /><i /></span><span>passport lookup · read-only, no wallet</span></div>
+    <div className="hx-console" aria-label={`Passport lookup. ${data ? `Showing Ada, tier ${data.pp.tier}` : "Loading"}`}>
+      <div className="hx-bar">
+        <span className="hx-dots" aria-hidden="true"><i /><i /><i /></span>
+        <span>passport lookup · read-only, no wallet</span>
+        {done && entries.length > 0 && <button type="button" className="hx-replay" onClick={() => setRun(r => r + 1)} aria-label="Replay Ada's record">↻ replay</button>}
+      </div>
       <form className="hx-query" onSubmit={lookUp} role="search">
         <label htmlFor="hx-q" className="hx-k">ME ID</label>
         <input id="hx-q" value={q} onChange={e => setQ(e.target.value)} placeholder={data?.me.did ?? "2612109848812"}
@@ -71,23 +94,25 @@ export function HeroConsole({ tiers }: { tiers: string[] }) {
       <p id="hx-err" className="hx-err" role={err ? "alert" : undefined}>{err ?? ""}</p>
       <div className="hx-pass">
         <div className="hx-ring" style={{ "--p": `${pct}%` } as React.CSSProperties} aria-hidden="true">
-          <div><b>{data ? tier : "–"}</b><span>TIER</span></div>
+          <div><b key={tier} className="hx-pop">{data ? tier : "–"}</b><span>TIER</span></div>
+          {rose && <em key={`up${step}`} className="hx-up-badge">+1 tier</em>}
         </div>
         <dl className="hx-kv">
           <dt>holder</dt><dd>{mode === "real" ? "Ada" : "Ada (demo)"} · KYC level 2</dd>
-          <dt>limit</dt><dd><b>{tiers[tier]} MEC</b>{tier < top && <span className="hx-soft"> next {tiers[tier + 1]}</span>}</dd>
-          <dt>record</dt><dd>{data ? `${data.pp.repaid_on_time} on time · ${data.pp.repaid_late} late · ${data.pp.defaults} defaults` : "…"}</dd>
+          <dt>limit</dt><dd><b key={tier} className="hx-pop">{tiers[tier]} MEC</b>{tier < top && <span className="hx-soft"> next {tiers[tier + 1]}</span>}</dd>
+          <dt>record</dt><dd>{data ? `${counts.on} on time · ${counts.late} late · ${counts.def} defaults` : "…"}</dd>
           <dt>tiers</dt><dd><ol className="hx-tiers" aria-label={`Tier ${tier} of ${top}`}>{tiers.map((t, i) => <li key={t} className={i <= tier && data ? "on" : ""}>{t}</li>)}</ol></dd>
         </dl>
       </div>
       <ul className="hx-tx" aria-label="Latest stamps">
-        {(data?.entries ?? []).map(e => (
-          <li key={e.loan.loan_id}>
+        {[...shownEntries].reverse().slice(0, 3).map((e, i) => (
+          <li key={e.loan.loan_id} className={i === 0 && !done ? "hx-fresh" : undefined}>
             <span className="hx-d">{day(e.loan.closed_at ?? e.loan.opened_at)}</span>
             <span>{e.kind === "default" ? "Defaulted on" : "Repaid"} {formatMec(e.loan.amount, 0)} MEC</span>
             <span className={`hx-s hx-${e.kind}`}>{e.label}</span>
           </li>
         ))}
+        {data && step === 0 && entries.length > 0 && <li className="hx-loading"><span>Replaying Ada&apos;s record from ME Hub…</span></li>}
         {!data && <li className="hx-loading"><span>Reading the passport from ME Hub…</span></li>}
       </ul>
       {ada && <Link className="hx-open" href={`/passport/?address=${ada}`}>Open Ada&apos;s full passport</Link>}
