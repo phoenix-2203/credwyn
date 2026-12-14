@@ -21,12 +21,14 @@ ME app can check a Passport before it trusts someone.
 - **Try it, live on ME's public testnet:** https://app.credwyn.104-251-218-80.sslip.io ([Get started](https://app.credwyn.104-251-218-80.sslip.io/start/): five steps, each checked live)
 - **Check every claim in one command** (read-only, no wallet, about 10 seconds): `node scripts/seed/judge-check.mjs`
 - **Guided demo, no wallet needed (about 5 minutes):** https://demo.credwyn.104-251-218-80.sslip.io/judge/
-- **A real passport, read from the chain:** [Ada, tier 2](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
+- **A real passport, read from the chain:** look up any ME ID on the landing page, or open [Ada, tier 2](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
 - **Run record:** every rule played on the testnet, each transaction linked: [`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)
 
 Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and trading**.
 
-![Credwyn's landing page on the testnet, showing Ada's live passport at tier 2](docs/submission/screens/landing.png)
+![Credwyn's landing page on the testnet: Ada's passport opens and her real repayments are stamped in as her tier climbs to 2](docs/submission/screens/hero.gif)
+
+*The landing page on the public testnet. Ada's passport opens and her real repayments, read from ME Hub, are stamped in while her tier climbs.*
 
 ---
 
@@ -172,13 +174,37 @@ Hub devnet ([`deployments/devnet.json`](deployments/devnet.json)), with the same
 
 ## Screens
 
-| Landing | Passport |
+Everything on screen is read from ME Hub as the page loads: there are no sample numbers on the live site. The demo
+site runs the same app on a simulated pool and says so in its live strip.
+
+**What you'll see**
+
+- **A live strip under the nav:** the latest block, the pool's size, what 1 MEC lent has earned, loans made, loans
+  overdue and MEC lent out right now.
+- **The passport as a booklet.** On the landing page, Ada's passport opens and her real repayments are stamped in
+  one by one while her tier rolls up and her limit climbs. Then it follows your pointer. A box underneath opens any
+  passport by ME ID or address, with no wallet.
+- **A stamp when you repay.** Right after a repayment, your passport opens on the Borrow page and the loan is stamped
+  in, with "+1 tier" when it moves you up. The Passport page shows the same booklet with your full ledger beside it.
+- **Try it without a wallet.** Pick how Ada's next loan ends (on time, late or not repaid) and watch the passport,
+  her tier and her limit line follow the same rules as the contracts.
+- **Proof on the page:** a § 08 proof band with the judge check's output, the live pool and the contract addresses.
+- **Light and dark,** phone to desktop. Motion is switched off for visitors who ask for reduced motion.
+
+The look is a credit passport's: security-paper green with a guilloche rosette like a real passport page, navy
+ink and teal, Fraunces for headlines and figures, Inter for text and Geist Mono for chain data.
+
+| Landing (light) | Landing (dark) |
 |---|---|
-| ![Landing page with Ada's live passport](docs/submission/screens/landing.png) | ![Ada's passport read from the testnet](docs/submission/screens/passport.png) |
-| **Borrow** (guided demo, with a savings deposit) | **Lend** (what lending has earned) |
-| ![Borrow page with the savings boost](docs/submission/screens/borrow.png) | ![Lend page on the testnet](docs/submission/screens/lend.png) |
+| ![Landing page: live ME Hub strip, headline, Ada's passport booklet and live figures](docs/submission/screens/landing.png) | ![The same landing page in dark mode](docs/submission/screens/landing-dark.png) |
+| **Passport** (Ada's, read from the testnet) | **Try it** (no wallet: pick how Ada's next loan ends) |
+| ![Ada's passport page: the booklet, her counts and her ledger](docs/submission/screens/passport.png) | ![Try it section: the example passport stamped on time, tier 3, limit 10 MEC](docs/submission/screens/try-it.png) |
+| **Borrow** (guided demo, with a savings deposit) | **Repaid:** the stamp lands and the tier moves |
+| ![Borrow page with the savings boost](docs/submission/screens/borrow.png) | ![Right after a repayment: the passport opens and the loan is stamped on time, tier 0 to 1](docs/submission/screens/repaid.png) |
+| **Lend** (what lending has earned) | **Get started** (five steps, each checked live) |
+| ![Lend page on the testnet](docs/submission/screens/lend.png) | ![Get started page with five live steps](docs/submission/screens/start.png) |
 | **Judge** | **Passport, on a phone** |
-| ![Judge page with the testnet story passports](docs/submission/screens/judge.png) | <img src="docs/submission/screens/passport-phone.png" alt="Ada's passport on a phone" width="260"> |
+| ![Judge page with the testnet story passports](docs/submission/screens/judge.png) | <img src="docs/submission/screens/passport-phone.png" alt="Ada's passport on a phone" width="300"> |
 
 Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/submission/brand/).
 
