@@ -49,7 +49,7 @@ export default function Home() {
               <Link className="btn auto" href="/start">Get your passport</Link>
               <Link className="btn secondary auto" href="/judge">Try it as a judge</Link>
             </div>
-            <p className="ed-trust"><span>Live on ME Hub testnet</span><span>No collateral</span><span>46 contract tests · open source</span></p>
+            <p className="ed-trust"><span>Live on ME Hub testnet</span><span>No collateral</span><span>56 contract tests · open source</span></p>
           </div>
           <PassportBook tiers={tiers} />
         </div>
