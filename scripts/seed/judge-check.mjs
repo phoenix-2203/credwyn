@@ -4,7 +4,8 @@
 //   node scripts/seed/judge-check.mjs            (from the repo root; Node 18 or newer)
 //
 // It checks:
-//   1. Code: each contract's wasm, downloaded from the chain and hashed here, matches artifacts/checksums.txt and the
+//   1. Code: each contract's wasm, downloaded from the chain and hashed here, matches the sha256 published in
+//      docs/contracts.md (Deployments) and the
 //      chain's own data_hash, and every deployed contract runs the code id in deployments/testnet.json.
 //   2. Run record: every transaction in deployments/runs/testnet-judge-*.md is on chain, was sent by the wallet the record
 //      names, went to the right contract, and succeeded or failed exactly as the record expects.
@@ -47,16 +48,21 @@ const short = s => `${s.slice(0, 10)}…${s.slice(-6)}`;
 // ---------- 1. code ----------
 async function checkCode() {
   console.log("\n1. The code on chain is the code in this repo");
-  const sums = Object.fromEntries(readFileSync(join(ROOT, "artifacts/checksums.txt"), "utf8").trim().split("\n")
-    .map(l => l.trim().split(/\s+/)).map(([h, f]) => [f.replace(".wasm", ""), h.toLowerCase()]));
-  const byCode = { 105: "credwyn_passport", 106: "credwyn_pool", 107: "credwyn_partner_demo" };
+  // The published checksums: the Deployments table in docs/contracts.md (CHAIN keeps it current; artifacts/ is
+  // git-ignored, so a fresh clone has no checksums.txt). Row: | name | `sha256` | testnet code | devnet code |
+  const doc = readFileSync(join(ROOT, "docs/contracts.md"), "utf8");
+  const table = doc.slice(doc.indexOf("## Deployments"));
+  const published = {};
+  for (const m of table.matchAll(/^\|\s*([^|]+?)\s*\|\s*`([0-9a-f]{64})`\s*\|\s*\**(\d+)\**\s*\|/gm)) {
+    published[Number(m[3])] = { name: m[1].replace(/\*\*/g, ""), hash: m[2] };
+  }
   const codeIds = [...new Set(["passport", "pool", "partner_demo"].map(k => dep[k].code_id))];
   for (const id of codeIds) {
     const r = await get(`/cosmwasm/wasm/v1/code/${id}`);
-    const name = byCode[id] ?? `code ${id}`;
+    const want = published[id];
     const ours = createHash("sha256").update(Buffer.from(r.data, "base64")).digest("hex");
-    check(ours === sums[name] && ours === r.code_info.data_hash.toLowerCase(),
-      `code ${id} (${name}.wasm): the bytes on chain hash to artifacts/checksums.txt`, ours.slice(0, 16) + "…");
+    check(!!want && ours === want.hash && ours === r.code_info.data_hash.toLowerCase(),
+      `code ${id} (${want?.name ?? "not in docs/contracts.md"}): the bytes on chain hash to the published sha256`, ours.slice(0, 16) + "…");
   }
   for (const k of ["passport", "pool", "partner_demo", "judge_passport", "judge_pool", "judge_partner_demo"]) {
     const info = (await get(`/cosmwasm/wasm/v1/contract/${dep[k].address}`)).contract_info;
