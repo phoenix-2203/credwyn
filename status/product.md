@@ -62,8 +62,15 @@ _Last updated: 2026-12-14_
   deposits instead of offering them (issue #30). Tested on the testnet over RPC and REST (Chika, deposits 28 and 29,
   0.05 MEC for 1 day each) and in the browser on the mock.
 
+- P36–P43 (14 Dec, evening): new UI. "Open ledger" type and live block line (P36); hero motion (P37); 3D
+  passport booklet that opens and is stamped with Ada's real repayments, plus a live ME Hub block ribbon (P38); the
+  booklet on the Passport page and a stamping moment after each repayment (P39); editorial look across the site:
+  Fraunces, security-paper green, guilloche, numbered sections, live strip, proof band (P40); "Try it" rebuilt (P41);
+  README (EN and 中文) with the hero GIF, a write-up and ten new screens (P42); brand kit redone: covers, thumbnail,
+  social card, booklet, product shots (P43). Client: `head()` for the latest block.
+
 ## In progress
-- PR for P35 (closes #30).
+- Nothing open on PRODUCT.
 
 ## Next
 - ph0enix: deploy latest main to the VPS (`cd ~/credwyn && git pull && NETWORK=testnet bash app/deploy/setup.sh`).
