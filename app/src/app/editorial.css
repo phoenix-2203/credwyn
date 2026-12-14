@@ -191,3 +191,14 @@ main.screen h1 { font-size: clamp(40px, 6vw, 60px); }
 .stamp-open { --c: var(--ink-soft); }
 .limit-line .ink { stroke: var(--palm); stroke-width: 3.5; }
 .ledger-page h2 { font-family: var(--serif); font-weight: 500; letter-spacing: -.015em; }
+
+/* agents (P45) */
+.agent-lines { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.agent-lines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface-2); }
+.agent-lines li > div { display: grid; gap: 2px; min-width: 0; }
+.agent-lines .btn { min-height: 40px; }
+.agent-form { display: grid; gap: 14px; }
+.agent-ok { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--ink); }
+.agent-ok input { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--kola); }
+.agent-side { border-color: var(--palm); box-shadow: 5px 5px 0 var(--palm); }
+.agent-side h2 { font-family: var(--serif); font-weight: 500; }

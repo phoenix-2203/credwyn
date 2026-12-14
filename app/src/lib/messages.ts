@@ -6,6 +6,8 @@ export const MESSAGES: Record<ErrorCode, string> = {
   DidInactive: "Your ME ID isn't active. Reactivate it in ME Pass to borrow.",
   KycTooLow: "Your ME ID needs KYC level 2 to borrow. Raise it in ME Pass.",
   BoostLocked: "The savings boost starts at tier 1. Repay one loan on time first.",
+  NoAgentLine: "This wallet has no agent line from that ME ID, or the owner revoked it.",
+  TooManyAgentLines: "An ME ID can have 5 agent lines. Revoke one to add another.",
   OpenLoanOrDefault: "Your ME ID already has a loan open or an unpaid default. Repay it first, from any of your wallets.",
   ExceedsLimit: "That's more than your limit. Lower the amount.",
   DurationTooShort: "That loan is too short. Choose a longer time to repay.",

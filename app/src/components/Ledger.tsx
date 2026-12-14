@@ -66,6 +66,7 @@ export function LedgerPage({ entries, tiers, kept, fresh, title = "Ledger", next
                       )}
                       {!e.deposit && k === true && <span className="note">Savings deposit kept</span>}
                       {!e.deposit && k === false && <span className="note withdrawn">Savings deposit withdrawn early</span>}
+                      {e.loan.agent && <span className="note">Borrowed by agent {e.loan.agent.slice(0, 9)}…{e.loan.agent.slice(-5)}</span>}
                       {e.stepped === false && <span className="note">Too small or too short to move the tier</span>}
                       {e.kind === "open" && <span className="note">Due {day(e.loan.due_at)}</span>}
                     </td>

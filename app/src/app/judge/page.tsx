@@ -24,9 +24,28 @@ const ensureAdaLoan = async (m: MockClient, id: (k: string) => DemoIdentity) => 
   if (!loan || loan.status === "repaid") await m.borrow(id("ada").address, { amount: parseMec("2"), duration_seconds: 7 * 86_400 });
 };
 
+// the agent steps need Ada free of an open loan of her own (an earlier step may have opened one)
+const clearAdaLoan = async (m: MockClient, id: (k: string) => DemoIdentity) => {
+  const loan = await m.loan("1000000000101");
+  if (loan && loan.status === "open") {
+    const who = loan.agent ?? id("ada").address;
+    m.airdrop(who, (BigInt(loan.amount) + BigInt(loan.fee)).toString());
+    if (loan.agent) await m.agentRepay(loan.agent, id("ada").address); else await m.repay(who);
+  }
+};
+
 const STEPS: Step[] = [
   { title: "A good record", what: "Ada has repaid three loans, two on time.", look: "Her tier, the ladder, and a stamp for every loan.", wallet: "ada", go: "/passport" },
   { title: "Borrow with savings", what: "Ada's 40 MEC fixed deposit raises her limit while it stays locked.", look: "Pick the deposit and watch the limit change. Try the 8 MEC one with a 30-day loan.", wallet: "ada", go: "/borrow" },
+  { title: "Give an agent a line", what: "Ada lets her AI agent borrow on her ME ID, capped at half her tier limit.", look: "On her passport, under Agents: use her agent's wallet, set a cap, give the line. Its loans will be hers.", wallet: "ada", go: "/passport#agents", setup: clearAdaLoan },
+  {
+    title: "The agent borrows for Ada", what: "Ada's agent has no ME ID, only her line. It borrows on her ME ID and the MEC comes to the agent.", look: "Borrow, move the demo clock an hour, repay: Ada's passport gets the stamp and her tier moves.", wallet: "bot", go: "/borrow",
+    setup: async (m, id) => {
+      await clearAdaLoan(m, id);
+      const ada = id("ada").address, bot = id("bot").address;
+      if ((await m.agentLines({ owner: ada, agent: bot })).length === 0) await m.delegate(ada, bot, parseMec("3.5"));
+    },
+  },
   { title: "One loan per ME ID", what: "Ada borrows 2 MEC. Her ME ID now has a loan open.", look: "She can't open a second one until she repays, from this wallet or any other.", wallet: "ada", go: "/borrow", setup: ensureAdaLoan },
   { title: "A new wallet doesn't help", what: "Efe defaulted last month, so she makes a fresh wallet to borrow again.", look: "The new wallet has no ME ID, so it's refused. Another ME ID would need another KYC.", wallet: "efe2", go: "/borrow" },
   {
