@@ -4,13 +4,13 @@
   "rpc": "https://beta-hub-26657.explorer-testnet.me",
   "rest": "https://beta-hub-1317.explorer-testnet.me",
   "explorer": "https://www.explorer-testnet.me",
-  "interface_version": "1.3.0",
+  "interface_version": "1.4.0",
   "passport": {
     "code_id": 105,
     "address": "me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya"
   },
   "pool": {
-    "code_id": 106,
+    "code_id": 181,
     "address": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn"
   },
   "partner_demo": {
@@ -18,7 +18,7 @@
     "address": "me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh"
   },
   "judge_pool": {
-    "code_id": 106,
+    "code_id": 181,
     "address": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
   },
   "judge_passport": {
