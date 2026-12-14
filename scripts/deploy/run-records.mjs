@@ -13,6 +13,9 @@
 //   boost    "for contracts" fixed deposit → limit shows the boost → boosted loan → repay (deposit_kept)
 //   default  borrow → miss the due date and grace → anyone marks the default → the same ME ID is refused
 //            (OpenLoanOrDefault) → a new wallet is refused (NoMeId) → repaying the default is the way back (tier 0)
+//   agent    (v1.4.0, QUESTIONS.md Q12) an agent wallet without a line is refused (NoAgentLine) → the borrower
+//            delegates → over the cap is refused (ExceedsLimit) → agent borrows on the borrower's ME ID → the
+//            borrower's own loan is refused (OpenLoanOrDefault) → agent repays on time → revoke → refused (NoAgentLine)
 //
 // Use the judge set (default): its loans last minutes, so the whole run takes about ten minutes.
 //
@@ -43,13 +46,13 @@ const ROOT = resolve(HERE, "..", "..");
 const PREFIX = "me";
 const DENOM = "umec";
 const UMEC = 100_000_000n;
-const STORIES = ["lender", "kyc", "climb", "boost", "default"];
+const STORIES = ["lender", "kyc", "climb", "boost", "default", "agent"];
 // Error codes from INTERFACE.md, longest first so `DurationTooLong` wins over a shorter prefix.
 const CODES = [
   "NoMeId", "DidInactive", "KycTooLow", "OpenLoanOrDefault", "ExceedsLimit", "DurationTooShort", "DurationTooLong",
   "DepositNotOwned", "DepositUnlocksTooEarly", "BoostLocked", "InsufficientLiquidity", "NoOpenLoan",
   "InsufficientRepayment", "NotDue", "InsufficientShares", "PartnerLocked", "Paused", "Unauthorized", "InvalidFunds",
-  "InvalidConfig",
+  "InvalidConfig", "NoAgentLine", "TooManyAgentLines",
 ].sort((a, b) => b.length - a.length);
 const KNOWN_GLOBAL_DAO = "me139mq752delxv78jvtmwxhasyrycufsvr0mue6u";
 
@@ -284,7 +287,7 @@ async function main() {
   if (args.fresh) {
     if (args.network === "testnet") throw new Error("--fresh-actors needs our own KYC issuer: local or devnet only");
     const plan = [
-      ["borrower", 2, want.has("climb") || want.has("boost"), BigInt(mec(args.fd)) + 2n * UMEC],
+      ["borrower", 2, want.has("climb") || want.has("boost") || want.has("agent"), BigInt(mec(args.fd)) + 2n * UMEC],
       ["defaulter", 2, want.has("default"), UMEC],
       ["kyc1", 1, want.has("kyc"), UMEC / 5n],
     ];
@@ -441,6 +444,52 @@ async function main() {
         result: `open_default ${s2.passport?.open_default}, tier ${s2.passport?.tier}` };
       story.steps.push(back);
       check(back, s2.passport?.open_default === false && s2.passport?.tier === 0, back.result);
+    }
+  }
+
+  // ---- agent (v1.4.0)
+  if (want.has("agent")) {
+    begin("agent", "An agent borrows on its owner's ME ID: the owner's credit, the owner's one open loan");
+    const o = A.borrower;
+    if (!o) note("skipped: no borrower to act as the owner (RUN_BORROWER_MNEMONIC_<NETWORK> or --fresh-actors)");
+    else {
+      const agent = await freshActor("agent");
+      record.actors.agent = { address: agent.address, source: "generated, no ME ID (the owner's agent)" };
+      await send(lender, agent, (UMEC / 10n).toString(), "Credwyn C11: gas and fee for the agent");
+      const lines = (who) => [C.pool, { agent_lines: { owner: who.address } }];
+      const s0 = await snapshot("before", { limit: lim(o), passport: pp(o), lines: lines(o) });
+      if (s0.passport?.has_open_loan || s0.passport?.open_default) throw new Error("owner already has an open loan or default in this set");
+      const tier = Math.min(s0.passport?.tier ?? 0, cfg.tier_limits.length - 1);
+      const cap = (BigInt(cfg.tier_limits[tier]) / 2n).toString(); // AGENT_CAP_BPS: half the tier limit
+      const dur = Math.max(cfg.min_duration_seconds, judge ? 120 : 86400);
+      const ab = (amount) => ({ agent_borrow: { owner: o.address, amount, duration_seconds: dur } });
+      await exec(agent, "agent borrows without a line", C.pool, ab(cap), { expect: "NoAgentLine" });
+      await exec(o, `owner delegates to the agent, cap ${fmt(cap)}`, C.pool, { delegate: { agent: agent.address, cap } });
+      const s1 = await snapshot("line", { lines: lines(o) });
+      const available = s1.lines?.lines?.[0]?.available ?? "0";
+      await exec(agent, `agent borrows ${fmt((BigInt(cap) + 1n).toString())}, over the cap`, C.pool, ab((BigInt(cap) + 1n).toString()), { expect: "ExceedsLimit" });
+      const br = await exec(agent, `agent borrows ${fmt(available)} for ${dur}s on the owner's ME ID`, C.pool, ab(available));
+      const agentAttr = br.events?.find((e) => e.action === "borrow")?.agent;
+      const attrStep = { step: "borrow event names the agent", expect: agent.address, result: agentAttr ?? null };
+      story.steps.push(attrStep);
+      check(attrStep, agentAttr === agent.address, `agent ${agentAttr}`);
+      await exec(o, "owner borrows while the agent loan is open", C.pool, { borrow: { amount: available, duration_seconds: dur } },
+        { expect: "OpenLoanOrDefault" });
+      const loan = await q(C.pool, { loan: { did: s0.limit.did } });
+      await snapshot("agent loan open", { loan: [C.pool, { loan: { did: s0.limit.did } }], passport: pp(o) });
+      const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
+      await waitUntil(loan.opened_at + cfg.min_duration_seconds, "the minimum holding time");
+      const rp = await exec(agent, `agent repays ${fmt(owed)} before due`, C.pool, { agent_repay: { owner: o.address } },
+        { funds: [{ denom: DENOM, amount: owed }] });
+      const credit = rp.events?.find((e) => e.action === "repay")?.tier_credit;
+      if (credit !== undefined) story.steps.push({ note: `repay event: tier_credit ${credit}` });
+      const s2 = await snapshot("after the repay", { passport: pp(o), lines: lines(o) });
+      const tierStep = { step: "the owner's tier went up by one", expect: tier + 1, result: s2.passport?.tier };
+      story.steps.push(tierStep);
+      check(tierStep, s2.passport?.tier === Math.min(tier + 1, cfg.tier_limits.length - 1), `tier ${tier} → ${s2.passport?.tier}`);
+      await exec(o, "owner revokes the agent", C.pool, { revoke: { agent: agent.address } });
+      await exec(agent, "agent borrows after the revoke", C.pool, ab(available), { expect: "NoAgentLine" });
+      await snapshot("after", { lines: lines(o), limit: lim(o) });
     }
   }
 
