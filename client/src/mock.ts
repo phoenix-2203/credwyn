@@ -12,6 +12,7 @@ import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type
 import {
   kycLevelFromName, type Did, type FixedDeposit, type KycLevelName, type LenderResponse, type LimitResponse,
   type Loan, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
+  type AgentLine, type AgentLineInfo,
 } from "./types";
 import { UMEC_PER_MEC, bps } from "./units";
 import cfgFile from "../../config/credwyn.default.json";
@@ -74,6 +75,7 @@ export interface MockState {
   shares: Record<string, string>; // lender shares by address
   unlocked: Record<Did, boolean>;
   depositKept: Record<number, boolean>; // by loan id, set at repayment for boosted loans
+  agentLines?: AgentLine[]; // v1.4.0; optional so older saved demos still load
 }
 
 export interface MockOptions {
@@ -143,6 +145,10 @@ function seedState(now: number): MockState {
   };
 }
 
+/** v1.4.0 (credwyn_types::pool): an agent loan is at most half the owner's base tier limit; 5 lines per ME ID. */
+const AGENT_CAP_BPS = 5_000;
+const MAX_AGENT_LINES = 5;
+
 /** Fixed-deposit terms (days) the mock's ME Hub offers, as on the devnet (DECISIONS.md 2026-12-08). */
 const MOCK_DEPOSIT_TERMS = [1, 7, 30, 90];
 
@@ -166,6 +172,8 @@ export class MockClient implements CredwynClient {
   // ---------- mock-only controls ----------
   get identities(): DemoIdentity[] { return DEMO_IDENTITIES; }
   /** Move chain time forward (to make a loan due, late, or defaultable). */
+  /** Demo only: give a wallet test MEC (the demo's stand-in for the faucet). */
+  airdrop(address: string, amount: Uint128) { this.setBal(address, this.bal(address) + big(amount)); this.emit(); }
   advanceTime(seconds: number) { this.s.clockOffset += seconds; this.s.height += Math.ceil(seconds / 5); this.emit(); }
   /** Demo control: the owner takes a fixed deposit out early (ME Hub allows this; QUESTIONS.md Q07). */
   withdrawFixedDeposit(address: string, id: number) {
@@ -352,11 +360,16 @@ export class MockClient implements CredwynClient {
     if (!id) throw new CredwynError("NoMeId", `${sender} has no ME ID`);
     const loan = this.current(id.did);
     if (!loan) throw new CredwynError("NoOpenLoan");
+    return this.settle(loan, sender);
+  }
+
+  /** Full repayment of `loan` by `payer` (the contract's repay logic, shared by repay and agent_repay). */
+  private settle(loan: Loan, payer: string): TxResult {
     const owed = big(loan.amount) + big(loan.fee);
-    if (this.bal(sender) < owed) throw new CredwynError("InsufficientRepayment", "wallet balance is less than amount + fee");
-    this.setBal(sender, this.bal(sender) - owed);
+    if (this.bal(payer) < owed) throw new CredwynError("InsufficientRepayment", "wallet balance is less than amount + fee");
+    this.setBal(payer, this.bal(payer) - owed);
     const now = this.t();
-    const p = this.passportFor(id.did);
+    const p = this.passportFor(loan.did);
     if (loan.status === "open") {
       const onTime = now <= loan.due_at;
       this.s.pool.outstanding = (big(this.s.pool.outstanding) - big(loan.amount)).toString();
@@ -378,12 +391,104 @@ export class MockClient implements CredwynClient {
       Object.assign(loan, { status: "repaid", on_time: false, cleared_at: now }); // closed_at stays the default date
     }
     if (loan.fixed_deposit_id != null) {
-      this.s.depositKept[loan.loan_id] = this.s.deposits.some(d => d.id === loan.fixed_deposit_id && d.account === sender);
+      this.s.depositKept[loan.loan_id] = this.s.deposits.some(d => d.id === loan.fixed_deposit_id && d.account === payer);
     }
     this.s.pool.liquidity = (big(this.s.pool.liquidity) + owed).toString();
     this.s.pool.feesEarned = (big(this.s.pool.feesEarned) + big(loan.fee)).toString();
     Object.assign(p, { has_open_loan: false, updated_at: now });
     return this.tx();
+  }
+
+  // ---------- agent credit lines (v1.4.0) ----------
+  private get lines(): AgentLine[] { return (this.s.agentLines ??= []); }
+
+  async agentLines(by: { owner?: string; agent?: string }): Promise<AgentLineInfo[]> {
+    await this.wait();
+    if (!by.owner && !by.agent) throw new CredwynError("InvalidConfig", "give owner, agent or both");
+    const ownerDid = by.owner ? this.s.meIds[by.owner]?.did : undefined;
+    if (by.owner && !ownerDid) return [];
+    return this.lines.filter(l => (!ownerDid || l.did === ownerDid) && (!by.agent || l.agent === by.agent))
+      .map(l => structuredClone(this.lineInfo(l)));
+  }
+
+  private lineInfo(line: AgentLine): AgentLineInfo {
+    const c = this.s.config;
+    const owner = Object.values(this.s.meIds).find(m => m.did === line.did);
+    try {
+      if (c.paused) throw new CredwynError("Paused");
+      if (!owner) throw new CredwynError("NoMeId");
+      this.requireBorrower(owner.address);
+      const tier = this.poolTier(this.s.passports[line.did]?.tier ?? 0);
+      const base = big(c.tier_limits[tier]);
+      const available = minBig(minBig(big(line.cap), base * BigInt(AGENT_CAP_BPS) / 10_000n), big(this.s.pool.liquidity));
+      return { line, eligible: true, reason: null, available: available.toString() };
+    } catch (e) {
+      if (e instanceof CredwynError) return { line, eligible: false, reason: e.code, available: "0" };
+      throw e;
+    }
+  }
+
+  async delegate(sender: string, agent: string, cap: Uint128): Promise<TxResult> {
+    await this.wait();
+    const id = this.s.meIds[sender];
+    if (!id) throw new CredwynError("NoMeId", `${sender} has no ME ID`);
+    if (!agent || agent === sender || big(cap) <= 0n) throw new CredwynError("InvalidConfig", "the agent must be another wallet and the cap above 0");
+    const have = this.lines.find(l => l.did === id.did && l.agent === agent);
+    if (have) { have.cap = big(cap).toString(); return this.tx(); }
+    if (this.lines.filter(l => l.did === id.did).length >= MAX_AGENT_LINES) throw new CredwynError("TooManyAgentLines");
+    this.lines.push({ owner: sender, did: id.did, agent, cap: big(cap).toString(), created_at: this.t() });
+    return this.tx();
+  }
+
+  async revoke(sender: string, agent: string): Promise<TxResult> {
+    await this.wait();
+    const id = this.s.meIds[sender];
+    if (!id) throw new CredwynError("NoMeId", `${sender} has no ME ID`);
+    const i = this.lines.findIndex(l => l.did === id.did && l.agent === agent);
+    if (i < 0) throw new CredwynError("NoAgentLine");
+    this.lines.splice(i, 1);
+    return this.tx();
+  }
+
+  async agentBorrow(sender: string, owner: string, amount: Uint128, durationSeconds: number): Promise<TxResult> {
+    await this.wait();
+    const c = this.s.config;
+    if (c.paused) throw new CredwynError("Paused");
+    const ownerId = this.s.meIds[owner];
+    const line = ownerId && this.lines.find(l => l.did === ownerId.did && l.agent === sender);
+    if (!line) throw new CredwynError("NoAgentLine");
+    if (durationSeconds < c.min_duration_seconds) throw new CredwynError("DurationTooShort");
+    if (durationSeconds > c.max_duration_seconds) throw new CredwynError("DurationTooLong");
+    const info = this.lineInfo(line);
+    if (!info.eligible) throw new CredwynError((info.reason ?? "Unauthorized") as "OpenLoanOrDefault");
+    const a = big(amount);
+    if (a <= 0n || a > big(info.available)) throw new CredwynError("ExceedsLimit", `an agent loan is at most ${info.available} umec`);
+    const now = this.t();
+    const p = this.passportFor(line.did);
+    const tier = this.poolTier(p.tier);
+    const dueAt = now + durationSeconds;
+    const loan: Loan = {
+      loan_id: this.s.nextLoanId++, did: line.did, borrower: sender, amount: a.toString(), fee: bps(a, c.fee_bps).toString(),
+      boost: "0", fixed_deposit_id: null, tier, opened_at: now, due_at: dueAt, default_at: dueAt + c.grace_seconds,
+      status: "open", on_time: null, closed_at: null, cleared_at: null, agent: sender,
+    };
+    (this.s.loans[line.did] ??= []).push(loan);
+    this.s.pool.liquidity = (big(this.s.pool.liquidity) - a).toString();
+    this.s.pool.outstanding = (big(this.s.pool.outstanding) + a).toString();
+    this.s.pool.loansMade += 1;
+    this.setBal(sender, this.bal(sender) + a);
+    Object.assign(p, { loans_taken: p.loans_taken + 1, has_open_loan: true, updated_at: now });
+    return this.tx();
+  }
+
+  async agentRepay(sender: string, owner: string): Promise<TxResult> {
+    await this.wait();
+    const ownerId = this.s.meIds[owner];
+    if (!ownerId) throw new CredwynError("NoMeId", `${owner} has no ME ID`);
+    const loan = this.current(ownerId.did);
+    if (!loan) throw new CredwynError("NoOpenLoan");
+    if (loan.agent !== sender) throw new CredwynError("Unauthorized", "only the agent that borrowed can use agent_repay");
+    return this.settle(loan, sender);
   }
 
   async deposit(sender: string, amount: Uint128): Promise<TxResult> {
