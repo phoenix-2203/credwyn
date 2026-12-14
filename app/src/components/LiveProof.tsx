@@ -52,7 +52,7 @@ export function ProofBand({ n, judgeCheck }: { n: number; judgeCheck: string }) 
           Every claim here is <em>one command</em> away from checked.
         </SectionHead>
         <dl className="ed-pstats ed-indent">
-          <div><dt>contract tests pass</dt><dd>46</dd></div>
+          <div><dt>contract tests pass</dt><dd>56</dd></div>
           <div><dt>testnet transactions in the run record</dt><dd>16</dd></div>
           <div><dt>claims re-checked on chain by the judge check</dt><dd>30/30</dd></div>
           <div><dt>loans the pool has made</dt><dd><CountUp value={pool ? pool.loans_made : null} format={x => String(Math.round(x))} /></dd></div>
