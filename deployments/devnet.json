@@ -4,13 +4,13 @@
   "rpc": "https://rpc.credwyn.104-251-218-80.sslip.io",
   "rest": "https://api.credwyn.104-251-218-80.sslip.io",
   "explorer": null,
-  "interface_version": "1.3.0",
+  "interface_version": "1.4.0",
   "passport": {
     "code_id": 7,
     "address": "me18csycs4vm6varkp00apuqlsm7v4twg8jsljk8wfdd7cghr7g4rtsyzmlqv"
   },
   "pool": {
-    "code_id": 8,
+    "code_id": 10,
     "address": "me1335rlmhujm0gj5e9gh7at9jpqvqckz0mpe4v284ar4lw5mlkryzsg4s9a9"
   },
   "partner_demo": {
@@ -18,7 +18,7 @@
     "address": "me1euqmngymytlt8j707spv9hn6ajzy92ndfjk47pnlu9uzmfuyplhsla4e8t"
   },
   "judge_pool": {
-    "code_id": 8,
+    "code_id": 10,
     "address": "me10sfpr8ykh9xn93u8xec4ed3990nmvh86e0vaegkauqhlkxspysyq43h0t3"
   },
   "judge_passport": {
