@@ -21,7 +21,9 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 
 为 **MetaEarth Hackathon 2026: HARBOR** 打造，赛道：**链上金融与交易**（On-chain finance and trading）。
 
-![Credwyn 在测试网上的首页，显示 Ada 实时的第 2 级 Passport](docs/submission/screens/landing.png)
+![Credwyn 在测试网上的首页：Ada 的 Passport 翻开，她在链上的真实还款逐一盖章，等级升到 2](docs/submission/screens/hero.gif)
+
+*公共测试网上的首页。Ada 的 Passport 翻开，从 ME Hub 读取的真实还款逐一盖章，等级随之上升。*
 
 ---
 
@@ -98,6 +100,23 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 ## 已部署在 ME Hub 测试网
 
 链 `mechain_400-1`，接口 v1.3.0。代码 ID：105（Passport）、106（资金池）、107（合作方演示）。所有地址见 [`deployments/testnet.json`](deployments/testnet.json)。
+
+## 界面
+
+页面上的所有数据都在加载时从 ME Hub 读取，正式站点没有示例数字。演示站点使用模拟资金池，并在实时信息条中注明。
+
+- **导航下方的实时信息条：** 最新区块、资金池规模、每借出 1 MEC 的收益、贷款数量、逾期贷款和当前借出的 MEC。
+- **Passport 是一本小册子。** 首页上，Ada 的 Passport 翻开，她的真实还款逐一盖章，等级和额度随之上升。下方的输入框可按 ME ID 或地址打开任何 Passport，无需钱包。
+- **还款后盖章。** 还款完成后，Borrow 页面会翻开你的 Passport 并为这笔贷款盖章，升级时显示 "+1 tier"。
+- **无需钱包即可试用。** 选择 Ada 下一笔贷款的结局（按时、逾期或未还），Passport、等级和额度曲线按合约规则变化。
+- **页面上的证明：** 评审检查的输出、实时资金池和合约地址。
+- **浅色与深色模式，** 支持手机与桌面；对选择减少动效的访客关闭动画。
+
+| 首页（浅色） | 首页（深色） |
+|---|---|
+| ![首页](docs/submission/screens/landing.png) | ![深色模式首页](docs/submission/screens/landing-dark.png) |
+| **Passport**（Ada，读自测试网） | **还款后**：盖章，等级上升 |
+| ![Ada 的 Passport 页面](docs/submission/screens/passport.png) | ![还款后盖章](docs/submission/screens/repaid.png) |
 
 ## 已验证的内容
 
