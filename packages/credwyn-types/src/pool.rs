@@ -23,6 +23,11 @@ pub const BOOST_CAP_BPS: u16 = 5_000;
 /// An on-time repayment earns a tier step only if the loan was at least this share of its tier's limit (bps) and was
 /// held for at least the pool's `min_duration_seconds` (v1.3.0, QUESTIONS.md P15): dust loans can't climb tiers.
 pub const TIER_CREDIT_MIN_BPS: u16 = 5_000;
+/// v1.4.0 (agent credit lines, QUESTIONS.md Q12): an agent may borrow at most this share of the owner's base (tier)
+/// limit, in basis points, whatever cap the owner set. At exactly this share a loan still earns tier credit.
+pub const AGENT_CAP_BPS: u16 = 5_000;
+/// v1.4.0: the most agent lines one ME ID can have at a time.
+pub const MAX_AGENT_LINES: u32 = 5;
 
 #[cw_serde]
 pub struct InstantiateMsg {
@@ -61,7 +66,22 @@ pub enum ExecuteMsg {
     Repay {},
     /// Anyone, once `block time > default_at`.
     MarkDefault { did: Did },
-    /// Admin only. Blocks borrow and deposit; repay, withdraw and mark_default still work.
+    /// v1.4.0. The caller's ME ID lets `agent` borrow on it, up to `cap` umec per loan (further capped at
+    /// `AGENT_CAP_BPS` of the ME ID's base limit). Calling it again for the same agent changes the cap.
+    /// The ME ID stays responsible: an agent loan is the ME ID's one open loan, and its default is the ME ID's default.
+    Delegate { agent: String, cap: Uint128 },
+    /// v1.4.0. Ends the caller's ME ID's line for `agent`. An agent loan already open stays open and can still be repaid.
+    Revoke { agent: String },
+    /// v1.4.0. Borrow for `owner`'s ME ID as its agent; the umec go to the caller (the agent). No savings boost.
+    AgentBorrow {
+        owner: String,
+        amount: Uint128,
+        duration_seconds: u64,
+    },
+    /// v1.4.0. Send umec; the agent that borrowed repays `owner`'s ME ID's loan in full. Works after a revoke.
+    /// The owner can also repay an agent loan with `repay {}`.
+    AgentRepay { owner: String },
+    /// Admin only. Blocks borrow, agent_borrow and deposit; repay, withdraw and mark_default still work.
     Pause {},
     /// Admin only.
     Unpause {},
@@ -105,6 +125,13 @@ pub enum QueryMsg {
     },
     #[returns(LenderResponse)]
     Lender { address: String },
+    /// v1.4.0. Agent lines of an owner's ME ID (`owner`: any wallet of it), or of an agent (`agent`), or the one line
+    /// between them (both). At least one is required. Each line says what the agent could borrow right now.
+    #[returns(AgentLinesResponse)]
+    AgentLines {
+        owner: Option<String>,
+        agent: Option<String>,
+    },
 }
 
 #[cw_serde]
@@ -171,6 +198,10 @@ pub struct Loan {
     pub closed_at: Option<u64>,
     /// When a defaulted loan was repaid (the way back).
     pub cleared_at: Option<u64>,
+    /// v1.4.0. Set when an agent borrowed on the ME ID's line; then `borrower` is that agent too. Left out of the JSON
+    /// for ordinary loans (and absent on loans stored before v1.4.0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<Addr>,
 }
 
 #[cw_serde]
@@ -200,4 +231,32 @@ pub struct LenderResponse {
     pub shares: Uint128,
     /// Current umec value of those shares.
     pub value: Uint128,
+}
+
+/// v1.4.0. One delegation: `owner`'s ME ID lets `agent` borrow on it.
+#[cw_serde]
+pub struct AgentLine {
+    /// The ME ID's wallet that delegated.
+    pub owner: Addr,
+    pub did: Did,
+    pub agent: Addr,
+    /// The most the agent may borrow in one loan, as set by the owner (the effective limit can be lower).
+    pub cap: Uint128,
+    pub created_at: u64,
+}
+
+#[cw_serde]
+pub struct AgentLineInfo {
+    pub line: AgentLine,
+    /// Whether `agent_borrow` would pass the ME ID checks now (no open loan or default, KYC, not paused).
+    pub eligible: bool,
+    /// Error code when not eligible, e.g. `"OpenLoanOrDefault"`.
+    pub reason: Option<String>,
+    /// `min(cap, base_limit × AGENT_CAP_BPS / 10 000, liquidity)`; 0 when not eligible.
+    pub available: Uint128,
+}
+
+#[cw_serde]
+pub struct AgentLinesResponse {
+    pub lines: Vec<AgentLineInfo>,
 }

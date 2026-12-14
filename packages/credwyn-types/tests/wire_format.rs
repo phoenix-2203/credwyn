@@ -51,8 +51,20 @@ fn pool_queries_and_loan() {
         on_time: None,
         closed_at: None,
         cleared_at: None,
+        agent: None,
     };
     let v = to_value(&loan).unwrap();
+    // v1.4.0: `agent` is left out for ordinary loans, and a loan stored before v1.4.0 (no `agent`) still reads.
+    assert!(v.get("agent").is_none());
+    assert_eq!(
+        serde_json::from_value::<pool::Loan>(v.clone()).unwrap(),
+        loan
+    );
+    let agent_loan = pool::Loan {
+        agent: Some(Addr::unchecked("me1agent")),
+        ..loan.clone()
+    };
+    assert_eq!(to_value(&agent_loan).unwrap()["agent"], json!("me1agent"));
     assert_eq!(v["status"], json!("open"));
     assert_eq!(v["amount"], json!("100"));
     assert_eq!(v["due_at"], json!(610));

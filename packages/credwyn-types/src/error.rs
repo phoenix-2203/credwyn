@@ -60,6 +60,12 @@ pub enum CredwynError {
     #[error("InsufficientShares: you hold {held} shares")]
     InsufficientShares { held: Uint128 },
 
+    // Agent lines (v1.4.0)
+    #[error("NoAgentLine: {agent} has no agent line from ME ID {did}")]
+    NoAgentLine { did: Did, agent: String },
+    #[error("TooManyAgentLines: an ME ID can have at most {max} agent lines")]
+    TooManyAgentLines { max: u32 },
+
     // Partner demo
     #[error("PartnerLocked: needs tier {min_tier}+ and no open default")]
     PartnerLocked { min_tier: u8 },
@@ -91,6 +97,8 @@ impl CredwynError {
             NotDue { .. } => "NotDue",
             InsufficientShares { .. } => "InsufficientShares",
             PartnerLocked { .. } => "PartnerLocked",
+            NoAgentLine { .. } => "NoAgentLine",
+            TooManyAgentLines { .. } => "TooManyAgentLines",
         }
     }
 }
@@ -117,6 +125,8 @@ pub const ERROR_CODES: &[&str] = &[
     "InsufficientShares",
     "PartnerLocked",
     "BoostLocked",
+    "NoAgentLine",
+    "TooManyAgentLines",
 ];
 
 #[cfg(test)]
@@ -140,6 +150,11 @@ mod tests {
             },
             CredwynError::PartnerLocked { min_tier: 1 },
             CredwynError::BoostLocked { min_tier: 1 },
+            CredwynError::NoAgentLine {
+                did: "1".into(),
+                agent: "me1agent".into(),
+            },
+            CredwynError::TooManyAgentLines { max: 5 },
         ];
         for e in errs {
             let msg = e.to_string();
