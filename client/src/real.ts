@@ -16,7 +16,7 @@ import { FIXED_DEPOSIT_FOR_CONTRACTS, ME_TYPES } from "./me-msgs";
 import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
 import {
   errorCodeFrom, type Did, type FixedDeposit, type LenderResponse, type LimitResponse, type Loan, type LoansResponse,
-  type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
+  type AgentLineInfo, type AgentLinesResponse, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
 } from "./types";
 
 export interface ContractRef { code_id: number; address: string }
@@ -345,6 +345,26 @@ export class RealClient implements CredwynClient {
   deposit(sender: string, amount: Uint128) { return this.exec(sender, this.poolAddr, { deposit: {} }, [{ denom: "umec", amount }]); }
   withdraw(sender: string, shares: Uint128) { return this.exec(sender, this.poolAddr, { withdraw: { shares } }); }
   markDefault(sender: string, did: Did) { return this.exec(sender, this.poolAddr, { mark_default: { did } }); }
+
+  // ---------- agent credit lines (v1.4.0) ----------
+  async agentLines(by: { owner?: string; agent?: string }): Promise<AgentLineInfo[]> {
+    const r = await this.smart<AgentLinesResponse>(this.poolAddr, { agent_lines: { owner: by.owner ?? null, agent: by.agent ?? null } });
+    return r.lines;
+  }
+  delegate(sender: string, agent: string, cap: Uint128) { return this.exec(sender, this.poolAddr, { delegate: { agent, cap } }); }
+  revoke(sender: string, agent: string) { return this.exec(sender, this.poolAddr, { revoke: { agent } }); }
+  agentBorrow(sender: string, owner: string, amount: Uint128, durationSeconds: number) {
+    return this.exec(sender, this.poolAddr, { agent_borrow: { owner, amount, duration_seconds: durationSeconds } });
+  }
+  async agentRepay(sender: string, owner: string) {
+    const id = await this.meId(owner);
+    if (!id) throw new CredwynError("NoMeId");
+    const loan = await this.loan(id.did);
+    if (!loan || (loan.status !== "open" && loan.status !== "defaulted")) throw new CredwynError("NoOpenLoan");
+    if (loan.agent !== sender) throw new CredwynError("Unauthorized", "only the agent that borrowed can use agent_repay");
+    const due = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
+    return this.exec(sender, this.poolAddr, { agent_repay: { owner } }, [{ denom: "umec", amount: due }]);
+  }
 
   // ---------- partner demo ----------
   isUnlocked(address: string) { return this.smart<UnlockStatusResponse>(this.partner, { is_unlocked: { address } }); }

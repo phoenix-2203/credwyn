@@ -1,7 +1,7 @@
 // The one interface the app talks to. MockClient implements it now; RealClient (CosmJS + the generated
 // clients in src/generated/) will implement the same thing once contracts are deployed (P7).
 import type {
-  Did, ErrorCode, FixedDeposit, KycLevelName, LenderResponse, LimitResponse, Loan, PassportResponse,
+  AgentLineInfo, Did, ErrorCode, FixedDeposit, KycLevelName, LenderResponse, LimitResponse, Loan, PassportResponse,
   PoolConfig, PoolResponse, Uint128, UnlockStatusResponse,
 } from "./types";
 
@@ -75,6 +75,18 @@ export interface CredwynClient {
   deposit(sender: string, amount: Uint128): Promise<TxResult>;
   withdraw(sender: string, shares: Uint128): Promise<TxResult>;
   markDefault(sender: string, did: Did): Promise<TxResult>;
+
+  // ---------- agent credit lines (v1.4.0) ----------
+  /** Lines from an owner (any wallet of its ME ID), to an agent, or the one line between them. */
+  agentLines(by: { owner?: string; agent?: string }): Promise<AgentLineInfo[]>;
+  /** Owner: give `agent` a line of up to `cap` umec per loan (or change its cap). */
+  delegate(sender: string, agent: string, cap: Uint128): Promise<TxResult>;
+  /** Owner (any wallet of the ME ID): stop new loans by `agent`. An open agent loan stays repayable. */
+  revoke(sender: string, agent: string): Promise<TxResult>;
+  /** Agent: borrow on the owner's ME ID; the MEC goes to the agent. */
+  agentBorrow(sender: string, owner: string, amount: Uint128, durationSeconds: number): Promise<TxResult>;
+  /** Agent: repay the owner's agent loan in full (amount + fee). */
+  agentRepay(sender: string, owner: string): Promise<TxResult>;
 
   // ME Hub (x/wstaking): a fixed deposit the pool can read, for the savings boost. The MEC stays the sender's, locked
   // by ME Hub for `termDays`; Credwyn never holds it.

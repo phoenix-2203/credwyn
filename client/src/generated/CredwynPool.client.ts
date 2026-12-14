@@ -6,7 +6,7 @@
 
 import { ICosmWasmClient, ISigningCosmWasmClient } from "./baseClient";
 import { Coin, StdFee } from "@interchainjs/types";
-import { Uint128, InstantiateMsg, ExecuteMsg, QueryMsg, Addr, ConfigResponse, LenderResponse, LimitResponse, NullableLoan, LoanStatus, Loan, LoansResponse, PoolResponse } from "./CredwynPool.types";
+import { Uint128, InstantiateMsg, ExecuteMsg, QueryMsg, Addr, AgentLinesResponse, AgentLineInfo, AgentLine, ConfigResponse, LenderResponse, LimitResponse, NullableLoan, LoanStatus, Loan, LoansResponse, PoolResponse } from "./CredwynPool.types";
 export interface CredwynPoolReadOnlyInterface {
   contractAddress: string;
   config: () => Promise<ConfigResponse>;
@@ -39,6 +39,13 @@ export interface CredwynPoolReadOnlyInterface {
   }: {
     address: string;
   }) => Promise<LenderResponse>;
+  agentLines: ({
+    agent,
+    owner
+  }: {
+    agent?: string;
+    owner?: string;
+  }) => Promise<AgentLinesResponse>;
 }
 export class CredwynPoolQueryClient implements CredwynPoolReadOnlyInterface {
   client: ICosmWasmClient;
@@ -52,6 +59,7 @@ export class CredwynPoolQueryClient implements CredwynPoolReadOnlyInterface {
     this.loans = this.loans.bind(this);
     this.limit = this.limit.bind(this);
     this.lender = this.lender.bind(this);
+    this.agentLines = this.agentLines.bind(this);
   }
   config = async (): Promise<ConfigResponse> => {
     return this.client.queryContractSmart(this.contractAddress, {
@@ -119,6 +127,20 @@ export class CredwynPoolQueryClient implements CredwynPoolReadOnlyInterface {
       }
     });
   };
+  agentLines = async ({
+    agent,
+    owner
+  }: {
+    agent?: string;
+    owner?: string;
+  }): Promise<AgentLinesResponse> => {
+    return this.client.queryContractSmart(this.contractAddress, {
+      agent_lines: {
+        agent,
+        owner
+      }
+    });
+  };
 }
 export interface CredwynPoolInterface extends CredwynPoolReadOnlyInterface {
   contractAddress: string;
@@ -143,6 +165,32 @@ export interface CredwynPoolInterface extends CredwynPoolReadOnlyInterface {
     did
   }: {
     did: string;
+  }, fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
+  delegate: ({
+    agent,
+    cap
+  }: {
+    agent: string;
+    cap: Uint128;
+  }, fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
+  revoke: ({
+    agent
+  }: {
+    agent: string;
+  }, fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
+  agentBorrow: ({
+    amount,
+    durationSeconds,
+    owner
+  }: {
+    amount: Uint128;
+    durationSeconds: number;
+    owner: string;
+  }, fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
+  agentRepay: ({
+    owner
+  }: {
+    owner: string;
   }, fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
   pause: (fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
   unpause: (fee_?: number | StdFee | "auto", memo_?: string, funds_?: Coin[]) => Promise<any>;
@@ -180,6 +228,10 @@ export class CredwynPoolClient extends CredwynPoolQueryClient implements Credwyn
     this.borrow = this.borrow.bind(this);
     this.repay = this.repay.bind(this);
     this.markDefault = this.markDefault.bind(this);
+    this.delegate = this.delegate.bind(this);
+    this.revoke = this.revoke.bind(this);
+    this.agentBorrow = this.agentBorrow.bind(this);
+    this.agentRepay = this.agentRepay.bind(this);
     this.pause = this.pause.bind(this);
     this.unpause = this.unpause.bind(this);
     this.updateConfig = this.updateConfig.bind(this);
@@ -230,6 +282,59 @@ export class CredwynPoolClient extends CredwynPoolQueryClient implements Credwyn
     return await this.client.execute(this.sender, this.contractAddress, {
       mark_default: {
         did
+      }
+    }, fee_, memo_, funds_);
+  };
+  delegate = async ({
+    agent,
+    cap
+  }: {
+    agent: string;
+    cap: Uint128;
+  }, fee_: number | StdFee | "auto" = "auto", memo_?: string, funds_?: Coin[]): Promise<any> => {
+    return await this.client.execute(this.sender, this.contractAddress, {
+      delegate: {
+        agent,
+        cap
+      }
+    }, fee_, memo_, funds_);
+  };
+  revoke = async ({
+    agent
+  }: {
+    agent: string;
+  }, fee_: number | StdFee | "auto" = "auto", memo_?: string, funds_?: Coin[]): Promise<any> => {
+    return await this.client.execute(this.sender, this.contractAddress, {
+      revoke: {
+        agent
+      }
+    }, fee_, memo_, funds_);
+  };
+  agentBorrow = async ({
+    amount,
+    durationSeconds,
+    owner
+  }: {
+    amount: Uint128;
+    durationSeconds: number;
+    owner: string;
+  }, fee_: number | StdFee | "auto" = "auto", memo_?: string, funds_?: Coin[]): Promise<any> => {
+    return await this.client.execute(this.sender, this.contractAddress, {
+      agent_borrow: {
+        amount,
+        duration_seconds: durationSeconds,
+        owner
+      }
+    }, fee_, memo_, funds_);
+  };
+  agentRepay = async ({
+    owner
+  }: {
+    owner: string;
+  }, fee_: number | StdFee | "auto" = "auto", memo_?: string, funds_?: Coin[]): Promise<any> => {
+    return await this.client.execute(this.sender, this.contractAddress, {
+      agent_repay: {
+        owner
       }
     }, fee_, memo_, funds_);
   };

@@ -36,6 +36,25 @@ export type ExecuteMsg = {
     did: string;
   };
 } | {
+  delegate: {
+    agent: string;
+    cap: Uint128;
+  };
+} | {
+  revoke: {
+    agent: string;
+  };
+} | {
+  agent_borrow: {
+    amount: Uint128;
+    duration_seconds: number;
+    owner: string;
+  };
+} | {
+  agent_repay: {
+    owner: string;
+  };
+} | {
   pause: {};
 } | {
   unpause: {};
@@ -75,8 +94,29 @@ export type QueryMsg = {
   lender: {
     address: string;
   };
+} | {
+  agent_lines: {
+    agent?: string | null;
+    owner?: string | null;
+  };
 };
 export type Addr = string;
+export interface AgentLinesResponse {
+  lines: AgentLineInfo[];
+}
+export interface AgentLineInfo {
+  available: Uint128;
+  eligible: boolean;
+  line: AgentLine;
+  reason?: string | null;
+}
+export interface AgentLine {
+  agent: Addr;
+  cap: Uint128;
+  created_at: number;
+  did: string;
+  owner: Addr;
+}
 export interface ConfigResponse {
   admin: Addr;
   boost_bps: number;
@@ -108,6 +148,7 @@ export interface LimitResponse {
 export type NullableLoan = Loan | null;
 export type LoanStatus = "open" | "repaid" | "defaulted";
 export interface Loan {
+  agent?: Addr | null;
   amount: Uint128;
   boost: Uint128;
   borrower: Addr;

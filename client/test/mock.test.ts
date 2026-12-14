@@ -311,3 +311,48 @@ test("head: the simulated chain's height and time move with the demo clock", asy
   assert.ok(b.height > a.height);
   assert.equal(b.time - a.time, 60);
 });
+
+test("agent lines: the owner delegates, the agent borrows on the owner's ME ID (half the tier at most), repays, and the owner's tier moves", async () => {
+  const c = mk();
+  const ada = addr("ada"), bot = "me1agent0000000000000000000000000000bot", other = "me1agent00000000000000000000000000other";
+  await c.delegate(ada, bot, parseMec("10"));
+  const [line] = await c.agentLines({ owner: ada });
+  assert.equal(line.line.agent, bot);
+  assert.equal(line.eligible, true);
+  assert.equal(line.available, parseMec("3.5")); // tier 2 (7 MEC) × 50%, though the cap is 10
+  await assert.rejects(c.agentBorrow(other, ada, parseMec("1"), 2 * DAY), /NoAgentLine/);
+  await assert.rejects(c.agentBorrow(bot, ada, parseMec("4"), 2 * DAY), /ExceedsLimit/);
+  await c.agentBorrow(bot, ada, parseMec("3.5"), 2 * DAY);
+  const did = (await c.meId(ada))!.did;
+  const loan = (await c.loan(did))!;
+  assert.equal(loan.agent, bot);
+  assert.equal(loan.borrower, bot);
+  assert.equal((await c.agentLines({ agent: bot }))[0].reason, "OpenLoanOrDefault");
+  await assert.rejects(c.borrow(ada, { amount: parseMec("1"), duration_seconds: 2 * DAY }), /OpenLoanOrDefault/);
+  await assert.rejects(c.agentRepay(other, ada), /Unauthorized/);
+  c.advanceTime(2 * 3600);
+  c.airdrop(bot, parseMec("0.07")); // the fee
+  await c.agentRepay(bot, ada);
+  assert.equal((await c.passport(did)).tier, 3);
+});
+
+test("agent lines: revoke stops new loans, the owner can repay an agent loan, an agent default locks the owner, 5 lines at most", async () => {
+  const c = mk();
+  const ada = addr("ada"), bot = "me1agent0000000000000000000000000000bot";
+  await assert.rejects(c.delegate(ada, ada, parseMec("1")), /InvalidConfig/);
+  await assert.rejects(c.delegate(ada, bot, "0"), /InvalidConfig/);
+  await c.delegate(ada, bot, parseMec("2"));
+  await c.agentBorrow(bot, ada, parseMec("2"), 2 * DAY);
+  await c.revoke(ada, bot);
+  assert.deepEqual(await c.agentLines({ owner: ada }), []);
+  await c.repay(ada); // the owner can repay the agent's loan
+  await c.delegate(ada, bot, parseMec("2"));
+  await c.agentBorrow(bot, ada, parseMec("2"), 3600);
+  c.advanceTime(3 * DAY);
+  const did = (await c.meId(ada))!.did;
+  await c.markDefault(addr("funmi"), did);
+  assert.equal((await c.passport(did)).open_default, true);
+  assert.equal((await c.limit(ada)).eligible, false);
+  for (let i = 1; i <= 4; i++) await c.delegate(ada, `me1agent${String(i).padStart(31, "0")}`, parseMec("1"));
+  await assert.rejects(c.delegate(ada, "me1agent9999999999999999999999999999999", parseMec("1")), /TooManyAgentLines/);
+});

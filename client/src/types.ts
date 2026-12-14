@@ -4,6 +4,7 @@ export type {
   Uint128, Addr, ConfigResponse as PoolConfig, PoolResponse, Loan, LoanStatus, NullableLoan, LoansResponse,
   LimitResponse, LenderResponse, InstantiateMsg as PoolInstantiateMsg,
   ExecuteMsg as PoolExecuteMsg, QueryMsg as PoolQueryMsg,
+  AgentLine, AgentLineInfo, AgentLinesResponse,
 } from "./generated/CredwynPool.types";
 export type {
   PassportResponse, ConfigResponse as PassportConfig, WritersResponse,
@@ -41,6 +42,7 @@ export const ERROR_CODES = [
   "InsufficientLiquidity", "NoOpenLoan", "InsufficientRepayment", "NotDue", "InsufficientShares",
   "PartnerLocked", "Paused", "Unauthorized", "InvalidFunds", "InvalidConfig",
   "BoostLocked", // v1.2.0
+  "NoAgentLine", "TooManyAgentLines", // v1.4.0
 ] as const;
 export type ErrorCode = (typeof ERROR_CODES)[number];
 
