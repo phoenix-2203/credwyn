@@ -8,7 +8,11 @@ import { connectComet, type CometClient } from "@cosmjs/tendermint-rpc";
 import { BaseAccount } from "cosmjs-types/cosmos/auth/v1beta1/auth";
 import { BinaryReader } from "cosmjs-types/binary";
 import type { Any } from "cosmjs-types/google/protobuf/any";
+import { Registry, type EncodeObject } from "@cosmjs/proto-signing";
+import { defaultRegistryTypes } from "@cosmjs/stargate";
+import { wasmTypes } from "@cosmjs/cosmwasm-stargate";
 import { RestChain, type TxEvent } from "./rest";
+import { FIXED_DEPOSIT_FOR_CONTRACTS, ME_TYPES } from "./me-msgs";
 import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
 import {
   errorCodeFrom, type Did, type FixedDeposit, type LenderResponse, type LimitResponse, type Loan, type LoansResponse,
@@ -119,6 +123,7 @@ export class RealClient implements CredwynClient {
       }
     }
     c.restChain = new RestChain(dep.rest, dep.chain_id);
+    for (const [url, t] of ME_TYPES) c.restChain.registry.register(url, t);
     return c;
   }
 
@@ -132,7 +137,9 @@ export class RealClient implements CredwynClient {
       return this.signerAddresses;
     }
     const comet = await connectComet(this.deployment.rpc);
-    this.signing = await MeSigningClient.withSigner(comet, signer, { gasPrice: this.gasPrice });
+    this.signing = await MeSigningClient.withSigner(comet, signer, {
+      gasPrice: this.gasPrice, registry: new Registry([...defaultRegistryTypes, ...wasmTypes, ...ME_TYPES]),
+    });
     this.signerAddresses = (await signer.getAccounts()).map(a => a.address);
     return this.signerAddresses;
   }
@@ -200,10 +207,60 @@ export class RealClient implements CredwynClient {
   async fixedDeposits(address: string): Promise<FixedDeposit[]> {
     type Raw = { id: string; account: string; principal: { amount: string }; interest?: { amount: string }; start_time: string; end_time: string };
     const r = await this.rest<{ FixedDeposit?: Raw[] }>(`/metaearth/wstaking/fixed_deposit_by_acct/${address}/ALL_STATE`);
-    return (r.body.FixedDeposit ?? []).map(d => ({
+    const list = (r.body.FixedDeposit ?? []).map(d => ({
       id: Number(d.id), account: d.account, principal: d.principal.amount, interest: d.interest?.amount ?? "0",
       start_time: rfc3339ToSeconds(d.start_time), end_time: rfc3339ToSeconds(d.end_time),
     }));
+    return Promise.all(list.map(async d => {
+      const readable = await this.contractsCanRead(address, d.id);
+      return readable === undefined ? d : { ...d, readable };
+    }));
+  }
+
+  /** Whether contracts can read this deposit, asked the way the pool asks (QUESTIONS.md P10). undefined on chains
+   *  without the newer query (the devnet's me-hub), where the pool reads every deposit. */
+  private async contractsCanRead(address: string, id: number): Promise<boolean | undefined> {
+    try {
+      const r = await this.rest<{ FixedDeposit?: { account: string }; code?: number; message?: string }>(
+        `/metaearth/wstaking/fixed_deposit_for_sct_prompt/${id}?address=${address}`);
+      if (r.body.FixedDeposit) return r.body.FixedDeposit.account === address;
+      if (r.body.code === 12 || r.status === 501 || r.status === 404) return undefined; // not implemented here
+      return false;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async fixedDepositTerms(): Promise<number[]> {
+    type Cfg = { term: string; status: string };
+    const r = await this.rest<{ RegionFixedDepositCfgs?: { RegionFixedDepositCfg?: Cfg[] }[] }>(`/metaearth/wstaking/fixed_deposit_cfg`);
+    // terms are set per region, and the chain picks the sender's; offer the ones every region that has any offers
+    const regions = (r.body.RegionFixedDepositCfgs ?? [])
+      .map(x => (x.RegionFixedDepositCfg ?? []).filter(c => c.status === "FIXED_DEPOSIT_CFG_ACTIVE").map(c => Number(c.term)))
+      .filter(t => t.length > 0);
+    if (!regions.length) return [];
+    return regions[0].filter(t => regions.every(ts => ts.includes(t))).sort((a, b) => a - b);
+  }
+
+  async openFixedDeposit(sender: string, principal: Uint128, termDays: number): Promise<TxResult> {
+    return this.send(sender, [{
+      typeUrl: FIXED_DEPOSIT_FOR_CONTRACTS,
+      value: { account: sender, principal: { denom: "umec", amount: principal }, term: termDays },
+    }]);
+  }
+
+  /** Simulate, sign in the wallet and broadcast any messages (for ME Hub messages; contract calls go through exec). */
+  private async send(sender: string, messages: EncodeObject[]): Promise<TxResult> {
+    if (!this.signing && !this.restChain) throw new Error("Connect a wallet first.");
+    if (!this.signerAddresses.includes(sender)) throw new Error("That wallet isn't the one connected.");
+    try {
+      const sim = this.restChain ? await this.restChain.simulate(sender, messages) : await this.signing!.simulate(sender, messages, "");
+      const gas = Math.ceil(sim * 1.4);
+      const fee = { amount: [{ denom: "umec", amount: String(Math.max(MIN_FEE_UMEC, Math.ceil(gas * this.gasPrice.amount.toFloatApproximation()))) }], gas: String(gas) };
+      const r = this.restChain ? await this.restChain.signAndBroadcast(sender, messages, fee) : await this.signing!.signAndBroadcast(sender, messages, fee, "");
+      if ("code" in r && typeof r.code === "number" && r.code !== 0) throw new Error((r as { rawLog?: string }).rawLog ?? `code ${r.code}`);
+      return { txHash: r.transactionHash, height: r.height };
+    } catch (e) { rethrow(e); }
   }
 
   // ---------- passport ----------

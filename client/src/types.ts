@@ -29,6 +29,9 @@ export interface FixedDeposit {
   interest: string;
   start_time: number;
   end_time: number;
+  /** false when the pool can't read this deposit, so it can't boost a loan: on ME's public testnet contracts only see
+   *  deposits opened with MsgDoFixedDepositForSctPrompt (QUESTIONS.md P10). Left out where every deposit is readable. */
+  readable?: boolean;
 }
 
 /** Stable error codes from INTERFACE.md v1. Each contract error message starts with "<Code>: ". */

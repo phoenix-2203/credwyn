@@ -40,6 +40,8 @@ export interface CredwynClient {
   meId(address: string): Promise<MeIdInfo | null>;
   balance(address: string): Promise<Uint128>;
   fixedDeposits(address: string): Promise<FixedDeposit[]>;
+  /** Fixed-deposit terms ME Hub offers now, in days, shortest first. */
+  fixedDepositTerms(): Promise<number[]>;
 
   // credwyn-passport
   passport(did: Did): Promise<PassportResponse>;
@@ -71,6 +73,10 @@ export interface CredwynClient {
   deposit(sender: string, amount: Uint128): Promise<TxResult>;
   withdraw(sender: string, shares: Uint128): Promise<TxResult>;
   markDefault(sender: string, did: Did): Promise<TxResult>;
+
+  // ME Hub (x/wstaking): a fixed deposit the pool can read, for the savings boost. The MEC stays the sender's, locked
+  // by ME Hub for `termDays`; Credwyn never holds it.
+  openFixedDeposit(sender: string, principal: Uint128, termDays: number): Promise<TxResult>;
 
   // credwyn-partner-demo
   isUnlocked(address: string): Promise<UnlockStatusResponse>;

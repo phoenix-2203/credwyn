@@ -283,3 +283,22 @@ test("borrowers: every ME ID that has borrowed, once, with its first wallet", as
   const after = await c.borrowers();
   assert.deepEqual(after.find(b => b.did === did), { did, address: bayo });
 });
+
+test("openFixedDeposit: locks MEC on ME Hub for a term, and the new deposit can boost a loan", async () => {
+  const c = mk();
+  const ada = addr("ada");
+  assert.deepEqual(await c.fixedDepositTerms(), [1, 7, 30, 90]);
+  const bal = BigInt(await c.balance(ada));
+  const before = await c.fixedDeposits(ada);
+  await c.openFixedDeposit(ada, parseMec("4"), 30);
+  assert.equal(BigInt(await c.balance(ada)), bal - BigInt(parseMec("4")));
+  const added = (await c.fixedDeposits(ada)).filter(d => !before.some(b => b.id === d.id));
+  assert.equal(added.length, 1);
+  assert.equal(added[0].principal, parseMec("4"));
+  assert.equal(added[0].end_time - added[0].start_time, 30 * DAY);
+  const lim = await c.limit(ada, { fixed_deposit_id: added[0].id, duration_seconds: 14 * DAY });
+  assert.equal(lim.boost_reason ?? null, null);
+  assert.ok(BigInt(lim.boost) > 0n);
+  await assert.rejects(c.openFixedDeposit(ada, parseMec("1"), 2));
+  await assert.rejects(c.openFixedDeposit(ada, "999999999999999", 30));
+});
