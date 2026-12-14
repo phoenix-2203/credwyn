@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: ph0enix)
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-15_
 
 ## Done
 - Plan + starter pack committed
@@ -69,12 +69,20 @@ _Last updated: 2026-12-14_
   README (EN and 中文) with the hero GIF, a write-up and ten new screens (P42); brand kit redone: covers, thumbnail,
   social card, booklet, product shots (P43). Client: `head()` for the latest block.
 
+- 15 Dec (night): approved #90 (interface v1.4.0, agent credit lines) after the fact; README fixes from CHAIN's
+  review (#92 → #94: wasm admin trust assumption, checksums link, 56 tests); client and app for agent lines
+  (P45, #96, #97: owner panel on Passport, agent panel on Borrow, ledger marks, demo agent wallet, two judge steps);
+  judge check now reads the published sha256s from docs/contracts.md (30/30 after the migration to code 181).
+  At CHAIN's request: ran the testnet agent run record (Bayo as owner, 10/10 as expected) and migrated the devnet
+  pools to v1.4.0, code 10 (#98, for CHAIN to merge).
+
 ## In progress
-- Nothing open on PRODUCT.
+- #98 (CHAIN files, CHAIN to review and merge); #99 (ph0enix's ME ID in TEAM_DIDS).
 
 ## Next
 - ph0enix: deploy latest main to the VPS (`cd ~/credwyn && git pull && NETWORK=testnet bash app/deploy/setup.sh`).
-- ph0enix: send both team testnet ME IDs for `TEAM_DIDS`; find 2–3 real testers with ME IDs, then a Named users
+- ph0enix's ME ID 2611263227231 (me19vdmf…rqqek) is not found on the public testnet's DID module: it is probably
+  a mainnet ME ID. Fine for HARBOR's ME ID rule; the testnet counter needs only testnet ME IDs. Investorquab: send yours; find 2–3 real testers with ME IDs, then a Named users
   section with their words.
 - Fri 18 Dec: film the video (reopen Ada's 1-day fixed deposit just before, from the app now); add its link in the
   README (two places) and the description.
