@@ -26,7 +26,7 @@ const AGENT_CAP_BPS = 5_000n;
 export function AgentsPanel({ tier, config }: { tier: number; config: PoolConfig }) {
   const { client, address, mock } = useSession();
   const { run, pending, toast } = useTx();
-  const [lines] = useRead(s => (address ? s.client.agentLines({ owner: address }) : Promise.resolve([] as AgentLineInfo[])), [address]);
+  const [lines, linesError] = useRead(s => (address ? s.client.agentLines({ owner: address }) : Promise.resolve([] as AgentLineInfo[])), [address]);
   const ceiling = BigInt(config.tier_limits[Math.min(tier, config.tier_limits.length - 1)]) * AGENT_CAP_BPS / 10_000n;
   const demoAgent = mock?.identities.find(i => i.key === "bot")?.address;
 
@@ -38,6 +38,9 @@ export function AgentsPanel({ tier, config }: { tier: number; config: PoolConfig
   const cap = useMemo(() => { try { return capText.trim() ? parseMec(capText) : null; } catch { return null; } }, [capText]);
   const full = (lines?.length ?? 0) >= MAX_LINES && !lines?.some(l => l.line.agent === a);
   const can = !!address && looksLikeAddress(a) && a !== address && !!cap && BigInt(cap) > 0n && ok && !full;
+
+  // a pool without agent lines (before the v1.4.0 upgrade) refuses the query: show nothing rather than a broken form
+  if (linesError) return null;
 
   const give = async (e: React.FormEvent) => {
     e.preventDefault();
