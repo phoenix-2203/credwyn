@@ -349,7 +349,7 @@ mod tests {
 
     #[test]
     fn parses_the_chains_real_fixed_deposit_shape() {
-        // P05: the shape Abayomi saw on a test chain (first deposit id 0, nanosecond timestamps),
+        // P05: the shape ph0enix saw on a test chain (first deposit id 0, nanosecond timestamps),
         // wrapped as QueryGetFixedDepositResponse (a single deposit, not the by-account list).
         let raw = r#"{"FixedDeposit":{"id":"0","account":"me1alice","principal":{"denom":"umec","amount":"4000000000"},"interest":{"denom":"umec","amount":"16438356"},"start_time":"2026-12-07T23:39:52.372205081Z","end_time":"2027-01-06T23:39:52.372205081Z","term":"30","rate":"0.050000000000000000"}}"#;
         let r: QueryFixedDepositResponse = from_json(raw.as_bytes()).unwrap();
