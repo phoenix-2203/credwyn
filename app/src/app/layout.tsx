@@ -1,8 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/plus-jakarta-sans/index.css";
+import "@fontsource-variable/geist/index.css";
+import "@fontsource-variable/geist-mono/index.css";
 import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 import "./passport.css";
+import "./ledger.css";
 import { SessionProvider } from "@/lib/session";
 import { AppShell } from "@/components/AppShell";
 import { THEME_SCRIPT } from "@/components/ThemeToggle";

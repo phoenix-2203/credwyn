@@ -4,14 +4,16 @@ import cfg from "../../../config/credwyn.default.json";
 import { LimitDemo } from "@/components/LimitDemo";
 import { durationLabel } from "@/lib/format";
 import { LiveProof } from "@/components/LiveProof";
-import { HeroPassport } from "@/components/HeroPassport";
+import { HeroConsole, LiveHead } from "@/components/HeroConsole";
+import { HeroNums } from "@/components/HeroNums";
 import { OnMe } from "@/components/OnMe";
-import { NetworkChip } from "@/components/NetworkChip";
 
 // Tier amounts and the fee come from the same config file the contracts are deployed with.
 const tiers = cfg.tier_limits_umec.map(t => formatMec(t, 0));
 const fee = `${cfg.fee_bps / 100}%`;
 const days = durationLabel; // "1 hour", "1 day", "30 days"
+
+const JUDGE_CHECK = "https://github.com/phoenix-2203/credwyn#what-has-been-verified";
 
 const FAQ: [string, string][] = [
   ["What is an ME ID?", "The verified identity ME Network gives each person, through the ME Pass app. Credwyn needs KYC level 2. Each ME ID has one main wallet address, and the Credwyn contracts look it up on chain every time you borrow."],
@@ -27,21 +29,26 @@ const FAQ: [string, string][] = [
 export default function Home() {
   return (
     <main className="landing">
-      <section className="lhero" aria-labelledby="hero-title">
-        <div className="lhero-copy">
-          <NetworkChip />
-          <h1 id="hero-title">Show them you&apos;re good for it.</h1>
-          <p className="lede">
-            Credwyn is a credit record on your ME ID that any ME app can read. You build it the way people build credit
-            everywhere: a small loan, repaid on time. Start at {tiers[0]} MEC, and each on-time repayment raises your limit,
-            up to {tiers[tiers.length - 1]} MEC.
-          </p>
-          <div className="cta-row">
-            <Link className="btn auto" href="/start">Get started</Link>
-            <Link className="btn secondary auto" href="/judge">Try it as a judge</Link>
+      <section className="hx" aria-labelledby="hero-title">
+        <div className="hx-grid" aria-hidden="true" />
+        <div className="hx-glow" aria-hidden="true" />
+        <div className="hx-in">
+          <div className="hx-copy">
+            <LiveHead />
+            <h1 id="hero-title">Credit history that lives on your <span className="hx-accent">ME&nbsp;ID</span>.</h1>
+            <p className="lede">
+              Borrow small, repay on time, and your limit climbs from {tiers[0]} to {tiers[tiers.length - 1]} MEC. The record sits
+              on ME Hub, where any ME app can read it and no new wallet can erase it.
+            </p>
+            <div className="cta-row">
+              <Link className="btn auto" href="/start">Get started</Link>
+              <Link className="btn secondary auto" href="/judge">Try it as a judge</Link>
+              <a className="btn secondary auto" href={JUDGE_CHECK}>Run the judge check</a>
+            </div>
+            <HeroNums />
           </div>
+          <HeroConsole tiers={tiers} />
         </div>
-        <HeroPassport tiers={tiers} />
       </section>
 
       <section className="lsec" aria-labelledby="diff-title">
@@ -68,12 +75,21 @@ export default function Home() {
       </section>
 
       <section className="lsec" aria-labelledby="steps-title">
-        <h2 id="steps-title">How it works</h2>
-        <ol className="lsteps">
-          <li><h3>Borrow {tiers[0]} MEC</h3><p>Connect a wallet with an ME ID at KYC level 2. Pick an amount and a time to repay, up to {days(cfg.max_duration_seconds)}. The MEC arrives in the same transaction.</p></li>
-          <li><h3>Repay on time</h3><p>Pay back the amount plus the {fee} fee before the due date. The pool writes an on-time stamp into your passport.</p></li>
-          <li><h3>Borrow more next time</h3><p>Each on-time stamp moves you up a tier: {tiers.slice(1).join(", ")} MEC. To count, a loan must be at least half your limit and kept for {days(cfg.min_duration_seconds)} or more. A late stamp keeps your tier. A default locks your ME ID until you repay.</p></li>
-        </ol>
+        <div className="hx-band">
+          <h2 id="steps-title">Each on-time repayment moves you up a tier.</h2>
+          <ol className="hx-steps" aria-label="Tiers">
+            {tiers.map((t, i) => (
+              <li key={t} style={{ "--h": `${34 + (66 * i) / (tiers.length - 1)}%` } as React.CSSProperties}>
+                <span>{i === 0 ? "Start" : `${i} on time`}</span><b>{t}<small> MEC</small></b>
+              </li>
+            ))}
+          </ol>
+          <ol className="lsteps">
+            <li><h3>Borrow {tiers[0]} MEC</h3><p>Connect a wallet with an ME ID at KYC level 2. Pick an amount and a time to repay, up to {days(cfg.max_duration_seconds)}. The MEC arrives in the same transaction.</p></li>
+            <li><h3>Repay on time</h3><p>Pay back the amount plus the {fee} fee before the due date. The pool writes an on-time stamp into your passport.</p></li>
+            <li><h3>Borrow more next time</h3><p>Each on-time stamp moves you up a tier. To count, a loan must be at least half your limit and kept for {days(cfg.min_duration_seconds)} or more. A late stamp keeps your tier. A default locks your ME ID until you repay.</p></li>
+          </ol>
+        </div>
       </section>
 
       <section className="lsec" aria-labelledby="who-title">
