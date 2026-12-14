@@ -1,5 +1,10 @@
 # Decisions (newest first)
 
+- 2026-12-14 · investorquab · **Agent credit lines: GO (QUESTIONS.md Q12 = A), late (due 14 Dec noon, answered ~23:30
+  UTC).** Interface v1.4.0, additive, pool only: an ME ID delegates to an agent with a cap, at most half its tier limit,
+  no boost; the agent's loan is the ME ID's one open loan; on-time repay credits the owner's Passport, default locks
+  the ME ID. Shipped by migrating the main and judge pools in place (same addresses, new code id). Merge only after
+  ph0enix approves the interface PR.
 - 2026-12-10 · ph0enix (agreed by investorquab) · **Process: PRs that change the interface or shared files merge only
   after the other lane approves.** #57 (v1.3.0) was merged before PRODUCT's approval; the after-the-fact review found
   no problem (QUESTIONS.md P17), but next time we wait.

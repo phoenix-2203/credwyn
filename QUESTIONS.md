@@ -21,6 +21,35 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q12 · Agent credit lines: go or no-go for the final week, and which design?
+- Raised: 2026-12-14 · ph0enix (final-week plan) · BOTH
+- Status: answered (GO); waiting for ph0enix's approval of the interface PR
+- Context: ph0enix's plan asked CHAIN for a go/no-go on agent credit lines by Mon 14 Dec 12:00 UTC. **The answer came
+  late, at about 23:30 UTC on 14 Dec** (CHAIN read the plan in the evening). Design proposed: an owner (ME ID) delegates
+  to an agent wallet with a cap (at most half the owner's tier limit) and can revoke; the agent borrows on the owner's
+  ME ID, so the agent loan is the owner's one open loan; an on-time repay stamps the owner's Passport, a default locks
+  the owner's ME ID. Ship by migrating the pools in place (the deploy wallet is their wasm admin).
+- Options: A) GO, pool-only, interface v1.4.0 additive, migrate in place. B) GO but with new pool addresses (redeploy).
+  C) No-go; agents stay on the README roadmap.
+- Answer: **A**, investorquab (CHAIN), 2026-12-14. The change fits in the pool: Passport and partner demo are
+  untouched, the one-open-loan lock and the default lock already work per ME ID, and stored loans keep loading after
+  the migration (`Loan.agent` is optional). 10 new pool tests (40 in total), including attacks: a stranger, another
+  agent or a revoked agent can't borrow; a KYC-1 or inactive owner's agent can't borrow; an agent can't repay the
+  owner's own loan; the cap holds at half the tier limit whatever the owner sets; an agent default locks the ME ID on
+  every wallet.
+  Design choices made by CHAIN (ph0enix can still change them in the PR review):
+  1. **Cap** = `min(owner's cap, half the base tier limit, liquidity)`, checked at each agent borrow (so it follows the
+     owner's tier), no savings boost for agents. A loan at exactly half the limit still earns a tier step (P15 rule).
+  2. **The agent receives the umec**; `Loan.borrower` and `Loan.agent` are the agent; the loan's `did` is the owner's.
+  3. **Repay**: the agent with `agent_repay { owner }`, or the owner with the normal `repay {}`. After a revoke, the
+     agent can still repay the loan it opened.
+  4. **At most 5 lines per ME ID**; re-delegating the same agent changes the cap.
+  5. **Delegate** needs an active ME ID; KYC is checked at each agent borrow (like a normal borrow).
+- Follow-up: interface PR (v1.4.0, label `interface`) needs ph0enix's approval before merge. Then CHAIN migrates the
+  testnet main and judge pools (deploy wallet) and ph0enix migrates the devnet pools (his key is their admin; new
+  code id in `deployments/devnet.json`). PRODUCT: Agents UI, judge check for agent txs; note the pool **code id
+  changes** (addresses stay). CHAIN: run-record addendum, `docs/contracts.md`, security notes.
+
 ### P17 · v1.3.0 needs the devnet redeployed by PRODUCT and the testnet run records redone
 - Raised: 2026-12-10 · investorquab (security pass, PR #57) · BOTH
 - Status: resolved
