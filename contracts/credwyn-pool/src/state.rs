@@ -1,6 +1,6 @@
 use cosmwasm_schema::cw_serde;
 use cosmwasm_std::{Addr, Empty, Uint128};
-use credwyn_types::pool::Loan;
+use credwyn_types::pool::{AgentLine, Loan};
 use credwyn_types::KycLevel;
 use cw_storage_plus::{Item, Map};
 
@@ -46,3 +46,7 @@ pub const CURRENT_LOAN: Map<&str, u64> = Map::new("current_loan");
 pub const LAST_LOAN: Map<&str, u64> = Map::new("last_loan");
 /// (ME ID, loan_id) index for the history query
 pub const LOANS_BY_DID: Map<(&str, u64), Empty> = Map::new("loans_by_did");
+/// v1.4.0 agent lines: (owner ME ID, agent) -> line
+pub const LINES: Map<(&str, &Addr), AgentLine> = Map::new("agent_lines");
+/// v1.4.0 index: (agent, owner ME ID), for the `agent_lines { agent }` query
+pub const LINES_BY_AGENT: Map<(&Addr, &str), Empty> = Map::new("agent_lines_by_agent");

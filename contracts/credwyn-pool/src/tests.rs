@@ -12,8 +12,8 @@ use credwyn_types::passport::{
     QueryMsg as PassportQuery,
 };
 use credwyn_types::pool::{
-    ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan, LoanStatus, LoansResponse,
-    PoolResponse, QueryMsg,
+    AgentLinesResponse, ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan,
+    LoanStatus, LoansResponse, PoolResponse, QueryMsg,
 };
 use credwyn_types::CredwynError;
 use cw_multi_test::{App, AppBuilder, ContractWrapper, Executor, Stargate};
@@ -1212,4 +1212,383 @@ fn a_pool_with_fewer_tiers_never_demotes() {
         3,
         "the small pool's top tier is 1, but the Passport keeps tier 3"
     );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Agent credit lines (v1.4.0, QUESTIONS.md Q12)
+// ---------------------------------------------------------------------------------------------
+
+const AGENT: &str = "me1agent";
+const AGENT2: &str = "me1agenttwo";
+
+impl Suite {
+    /// Funded pool; AGENT and AGENT2 hold 5 MEC each for fees (sent by the lender).
+    fn with_agents() -> Self {
+        let mut s = Self::funded();
+        for a in [AGENT, AGENT2] {
+            s.app
+                .send_tokens(
+                    Addr::unchecked(LENDER),
+                    Addr::unchecked(a),
+                    &coins(5 * MEC, "umec"),
+                )
+                .unwrap();
+        }
+        s
+    }
+
+    fn delegate(
+        &mut self,
+        owner: &str,
+        agent: &str,
+        cap: u128,
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            owner,
+            &ExecuteMsg::Delegate {
+                agent: agent.into(),
+                cap: Uint128::new(cap),
+            },
+            &[],
+        )
+    }
+
+    fn revoke(&mut self, owner: &str, agent: &str) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            owner,
+            &ExecuteMsg::Revoke {
+                agent: agent.into(),
+            },
+            &[],
+        )
+    }
+
+    fn agent_borrow(
+        &mut self,
+        agent: &str,
+        owner: &str,
+        amount: u128,
+        duration: u64,
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            agent,
+            &ExecuteMsg::AgentBorrow {
+                owner: owner.into(),
+                amount: Uint128::new(amount),
+                duration_seconds: duration,
+            },
+            &[],
+        )
+    }
+
+    fn agent_repay(
+        &mut self,
+        agent: &str,
+        owner: &str,
+        amount: u128,
+    ) -> Result<cw_multi_test::AppResponse, String> {
+        self.exec(
+            agent,
+            &ExecuteMsg::AgentRepay {
+                owner: owner.into(),
+            },
+            &coins(amount, "umec"),
+        )
+    }
+
+    fn lines(&self, owner: Option<&str>, agent: Option<&str>) -> AgentLinesResponse {
+        self.q(&QueryMsg::AgentLines {
+            owner: owner.map(Into::into),
+            agent: agent.map(Into::into),
+        })
+    }
+}
+
+#[test]
+fn agent_borrows_on_the_owners_me_id_and_the_owner_climbs() {
+    let mut s = Suite::with_agents();
+    let res = s.delegate(ALICE, AGENT, MEC).unwrap();
+    assert_eq!(wasm_attr(&res, "delegate", "did"), ALICE_DID);
+    assert_eq!(wasm_attr(&res, "delegate", "cap"), MEC.to_string());
+    let line = &s.lines(Some(ALICE), None).lines[0];
+    assert!(line.eligible);
+    // Tier 0 base limit 2 MEC; an agent gets at most half of it (AGENT_CAP_BPS) and the owner's cap is 1 MEC.
+    assert_eq!(line.available, Uint128::new(MEC));
+
+    let before = s.balance(AGENT);
+    let res = s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap();
+    assert_eq!(s.balance(AGENT), before + MEC, "the agent gets the umec");
+    assert_eq!(wasm_attr(&res, "borrow", "did"), ALICE_DID);
+    assert_eq!(wasm_attr(&res, "borrow", "agent"), AGENT);
+    assert_eq!(wasm_attr(&res, "borrow", "owner"), ALICE);
+    let loan = s.loan(ALICE_DID).unwrap();
+    assert_eq!(loan.agent, Some(Addr::unchecked(AGENT)));
+    assert_eq!(loan.borrower, Addr::unchecked(AGENT));
+    assert!(
+        s.passport(ALICE_DID).has_open_loan,
+        "the agent loan is the ME ID's open loan"
+    );
+
+    // One open loan per ME ID: neither the owner nor another agent can borrow now.
+    assert_eq!(s.borrow(ALICE, MEC, DAY).unwrap_err(), "OpenLoanOrDefault");
+    s.delegate(ALICE, AGENT2, MEC).unwrap();
+    assert_eq!(
+        s.agent_borrow(AGENT2, ALICE, MEC, DAY).unwrap_err(),
+        "OpenLoanOrDefault"
+    );
+    assert_eq!(
+        s.lines(Some(ALICE), Some(AGENT2)).lines[0]
+            .reason
+            .as_deref(),
+        Some("OpenLoanOrDefault")
+    );
+
+    // An on-time repay of a loan at the agent cap (half the tier limit) earns the owner a tier step.
+    s.wait(60);
+    let res = s.agent_repay(AGENT, ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "agent"), AGENT);
+    assert_eq!(wasm_attr(&res, "repay", "tier_credit"), "true");
+    assert_eq!(s.passport(ALICE_DID).tier, 1);
+    // Tier 1 base limit 5 MEC: half is 2.5 MEC, but the owner's cap of 1 MEC still binds.
+    assert_eq!(
+        s.lines(Some(ALICE), Some(AGENT)).lines[0].available,
+        Uint128::new(MEC)
+    );
+    s.borrow(ALICE, 5 * MEC, DAY).unwrap();
+}
+
+#[test]
+fn agent_borrow_is_capped_by_the_line_and_by_half_the_limit() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, 10 * MEC).unwrap();
+    assert_eq!(
+        s.lines(None, Some(AGENT)).lines[0].available,
+        Uint128::new(MEC)
+    );
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC + 1, DAY).unwrap_err(),
+        "ExceedsLimit"
+    );
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, 0, DAY).unwrap_err(),
+        "ExceedsLimit"
+    );
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, 59).unwrap_err(),
+        "DurationTooShort"
+    );
+
+    // Delegating again changes the cap (it doesn't add a second line).
+    s.delegate(ALICE, AGENT, MEC / 2).unwrap();
+    assert_eq!(s.lines(Some(ALICE), None).lines.len(), 1);
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC / 2 + 1, DAY).unwrap_err(),
+        "ExceedsLimit"
+    );
+    s.agent_borrow(AGENT, ALICE, MEC / 2, DAY).unwrap();
+}
+
+#[test]
+fn agent_lines_refuse_strangers_and_bad_setups() {
+    let mut s = Suite::with_agents();
+    // No line, or a line for another agent.
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap_err(),
+        "NoAgentLine"
+    );
+    s.delegate(ALICE, AGENT2, MEC).unwrap();
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap_err(),
+        "NoAgentLine"
+    );
+    // A line from Alice is not a line from Bob.
+    assert_eq!(
+        s.agent_borrow(AGENT2, BOB, MEC, DAY).unwrap_err(),
+        "NoAgentLine"
+    );
+    // Only an ME ID can delegate; not to itself; cap above 0; no funds.
+    assert_eq!(s.delegate(NO_ME_ID, AGENT, MEC).unwrap_err(), "NoMeId");
+    assert_eq!(s.delegate(ALICE, ALICE, MEC).unwrap_err(), "InvalidConfig");
+    assert_eq!(s.delegate(ALICE, AGENT, 0).unwrap_err(), "InvalidConfig");
+    let msg = ExecuteMsg::Delegate {
+        agent: AGENT.into(),
+        cap: Uint128::new(MEC),
+    };
+    assert_eq!(
+        s.exec(ALICE, &msg, &coins(1, "umec")).unwrap_err(),
+        "InvalidFunds"
+    );
+    assert_eq!(s.revoke(ALICE, AGENT).unwrap_err(), "NoAgentLine");
+    assert_eq!(
+        s.agent_borrow(AGENT2, NO_ME_ID, MEC, DAY).unwrap_err(),
+        "NoMeId"
+    );
+
+    // The owner's ME ID must pass the normal borrow checks: KYC level 1 can delegate but its agent can't borrow.
+    s.delegate(CAROL_KYC1, AGENT, MEC).unwrap();
+    assert_eq!(
+        s.agent_borrow(AGENT, CAROL_KYC1, MEC, DAY).unwrap_err(),
+        "KycTooLow"
+    );
+    assert_eq!(
+        s.lines(Some(CAROL_KYC1), Some(AGENT)).lines[0]
+            .reason
+            .as_deref(),
+        Some("KycTooLow")
+    );
+    s.dids.borrow_mut().get_mut(ALICE).unwrap().status = "DID_STATUS_INACTIVE".into();
+    assert_eq!(
+        s.agent_borrow(AGENT2, ALICE, MEC, DAY).unwrap_err(),
+        "DidInactive"
+    );
+    assert_eq!(s.delegate(ALICE, AGENT, MEC).unwrap_err(), "DidInactive");
+}
+
+#[test]
+fn at_most_five_agent_lines_per_me_id() {
+    let mut s = Suite::with_agents();
+    for i in 0..5 {
+        s.delegate(ALICE, &format!("me1bot{i}"), MEC).unwrap();
+    }
+    assert_eq!(
+        s.delegate(ALICE, AGENT, MEC).unwrap_err(),
+        "TooManyAgentLines"
+    );
+    s.delegate(ALICE, "me1bot0", 2 * MEC).unwrap(); // changing a cap still works
+    s.revoke(ALICE, "me1bot0").unwrap();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    assert_eq!(s.lines(Some(ALICE), None).lines.len(), 5);
+}
+
+#[test]
+fn revoke_stops_new_loans_but_the_open_one_can_still_be_repaid() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap();
+    let res = s.revoke(ALICE, AGENT).unwrap();
+    assert_eq!(wasm_attr(&res, "revoke", "agent"), AGENT);
+    assert!(s.lines(None, Some(AGENT)).lines.is_empty());
+    // Only the agent that borrowed can use agent_repay.
+    assert_eq!(
+        s.agent_repay(AGENT2, ALICE, MEC + fee(MEC)).unwrap_err(),
+        "Unauthorized"
+    );
+    s.agent_repay(AGENT, ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap_err(),
+        "NoAgentLine"
+    );
+    // agent_repay never repays the owner's own loan.
+    s.borrow(ALICE, MEC, DAY).unwrap();
+    assert_eq!(
+        s.agent_repay(AGENT, ALICE, MEC + fee(MEC)).unwrap_err(),
+        "Unauthorized"
+    );
+}
+
+#[test]
+fn the_owner_can_repay_an_agent_loan() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap();
+    let before = s.balance(ALICE);
+    let res = s.repay(ALICE, MEC + fee(MEC) + 7).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "agent"), AGENT);
+    assert_eq!(
+        s.balance(ALICE),
+        before - MEC - fee(MEC),
+        "the extra goes back to the payer"
+    );
+    assert_eq!(s.loan(ALICE_DID).unwrap().status, LoanStatus::Repaid);
+}
+
+#[test]
+fn an_agent_default_locks_the_owners_me_id() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap();
+    s.wait(2 * DAY + 1);
+    s.exec(
+        BOB,
+        &ExecuteMsg::MarkDefault {
+            did: ALICE_DID.into(),
+        },
+        &[],
+    )
+    .unwrap();
+    assert!(s.passport(ALICE_DID).open_default);
+    assert_eq!(s.borrow(ALICE, MEC, DAY).unwrap_err(), "OpenLoanOrDefault");
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap_err(),
+        "OpenLoanOrDefault"
+    );
+    // A new wallet with the same ME ID is still locked out.
+    s.dids
+        .borrow_mut()
+        .insert(NO_ME_ID.into(), mock_did(NO_ME_ID, ALICE_DID, 2));
+    assert_eq!(
+        s.borrow(NO_ME_ID, MEC, DAY).unwrap_err(),
+        "OpenLoanOrDefault"
+    );
+    // The way back works for the owner too, and resets the tier.
+    let res = s.repay(ALICE, MEC + fee(MEC)).unwrap();
+    assert_eq!(wasm_attr(&res, "repay", "cleared_default"), "true");
+    assert_eq!(s.passport(ALICE_DID).tier, 0);
+}
+
+#[test]
+fn pause_blocks_agent_borrow_but_not_repay_or_revoke() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    s.agent_borrow(AGENT, ALICE, MEC / 2, DAY).unwrap();
+    s.exec(ADMIN, &ExecuteMsg::Pause {}, &[]).unwrap();
+    s.agent_repay(AGENT, ALICE, MEC / 2 + fee(MEC / 2)).unwrap();
+    assert_eq!(
+        s.agent_borrow(AGENT, ALICE, MEC, DAY).unwrap_err(),
+        "Paused"
+    );
+    assert_eq!(
+        s.lines(Some(ALICE), None).lines[0].reason.as_deref(),
+        Some("Paused")
+    );
+    s.revoke(ALICE, AGENT).unwrap();
+}
+
+#[test]
+fn agent_lines_query_by_owner_agent_or_both() {
+    let mut s = Suite::with_agents();
+    s.delegate(ALICE, AGENT, MEC).unwrap();
+    s.delegate(BOB, AGENT, 2 * MEC).unwrap();
+    s.delegate(ALICE, AGENT2, MEC).unwrap();
+    assert_eq!(s.lines(Some(ALICE), None).lines.len(), 2);
+    let by_agent = s.lines(None, Some(AGENT)).lines;
+    assert_eq!(by_agent.len(), 2);
+    assert!(by_agent
+        .iter()
+        .any(|l| l.line.did == BOB_DID && l.line.cap == Uint128::new(2 * MEC)));
+    assert_eq!(s.lines(Some(BOB), Some(AGENT2)).lines.len(), 0);
+    assert_eq!(s.lines(Some(NO_ME_ID), None).lines.len(), 0);
+    let err = s
+        .app
+        .wrap()
+        .query_wasm_smart::<AgentLinesResponse>(
+            &s.pool,
+            &QueryMsg::AgentLines {
+                owner: None,
+                agent: None,
+            },
+        )
+        .unwrap_err();
+    assert!(err.to_string().contains("InvalidConfig"), "{err}");
+}
+
+#[test]
+fn loans_stored_before_v1_4_still_load() {
+    // A migration in place keeps the stored loans: ones written by v1.3.0 have no `agent` field.
+    use cosmwasm_std::Storage as _;
+    let mut storage = cosmwasm_std::testing::MockStorage::new();
+    let old = br#"{"loan_id":1,"did":"0000000000100","borrower":"me1alice","amount":"100","fee":"2","boost":"0","fixed_deposit_id":null,"tier":0,"opened_at":10,"due_at":610,"default_at":730,"status":"open","on_time":null,"closed_at":null,"cleared_at":null}"#;
+    storage.set(&crate::state::LOANS.key(1), old);
+    let loan = crate::state::LOANS.load(&storage, 1).unwrap();
+    assert_eq!((loan.loan_id, loan.agent), (1, None));
 }

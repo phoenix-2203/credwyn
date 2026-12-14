@@ -16,15 +16,17 @@ use credwyn_types::passport::{
     ExecuteMsg as PassportExecute, PassportResponse, QueryMsg as PassportQuery,
 };
 use credwyn_types::pool::{
-    ConfigResponse, ExecuteMsg, InstantiateMsg, LenderResponse, LimitResponse, Loan, LoanStatus,
-    LoansResponse, PoolResponse, QueryMsg, BOOST_CAP_BPS, BOOST_MIN_TIER, TIER_CREDIT_MIN_BPS,
+    AgentLine, AgentLineInfo, AgentLinesResponse, ConfigResponse, ExecuteMsg, InstantiateMsg,
+    LenderResponse, LimitResponse, Loan, LoanStatus, LoansResponse, PoolResponse, QueryMsg,
+    AGENT_CAP_BPS, BOOST_CAP_BPS, BOOST_MIN_TIER, MAX_AGENT_LINES, TIER_CREDIT_MIN_BPS,
 };
 use credwyn_types::{CredwynError, Did, KycLevel, Tier, BPS_DENOMINATOR, DENOM};
 use cw_storage_plus::Bound;
 use me_query::DidInfo;
 
 use crate::state::{
-    Config, Totals, CONFIG, CURRENT_LOAN, LAST_LOAN, LOANS, LOANS_BY_DID, SHARES, TOTALS,
+    Config, Totals, CONFIG, CURRENT_LOAN, LAST_LOAN, LINES, LINES_BY_AGENT, LOANS, LOANS_BY_DID,
+    SHARES, TOTALS,
 };
 
 pub const CONTRACT_NAME: &str = "crates.io:credwyn-pool";
@@ -132,6 +134,14 @@ pub fn execute(
             fixed_deposit_id,
         } => borrow(deps, env, info, amount, duration_seconds, fixed_deposit_id),
         ExecuteMsg::Repay {} => repay(deps, env, info),
+        ExecuteMsg::Delegate { agent, cap } => delegate(deps, env, info, agent, cap),
+        ExecuteMsg::Revoke { agent } => revoke(deps, info, agent),
+        ExecuteMsg::AgentBorrow {
+            owner,
+            amount,
+            duration_seconds,
+        } => agent_borrow(deps, env, info, owner, amount, duration_seconds),
+        ExecuteMsg::AgentRepay { owner } => agent_repay(deps, env, info, owner),
         ExecuteMsg::MarkDefault { did } => mark_default(deps, env, info, did),
         ExecuteMsg::Pause {} => set_paused(deps, info, true),
         ExecuteMsg::Unpause {} => set_paused(deps, info, false),
@@ -484,7 +494,34 @@ fn borrow(
             limit,
         });
     }
-    let liquidity = balance(deps.as_ref(), &env, &c.denom)?;
+    open_loan(
+        deps,
+        &env,
+        &c,
+        e,
+        &info.sender,
+        None,
+        amount,
+        duration_seconds,
+        fixed_deposit_id,
+    )
+}
+
+/// Opens a loan once the caller's checks have passed: liquidity, state, Passport write, payout to `to`.
+/// `agent` is set for agent loans (then `to` is the agent).
+#[allow(clippy::too_many_arguments)]
+fn open_loan(
+    deps: DepsMut,
+    env: &Env,
+    c: &Config,
+    e: Eligibility,
+    to: &cosmwasm_std::Addr,
+    agent: Option<(cosmwasm_std::Addr, String)>,
+    amount: Uint128,
+    duration_seconds: u64,
+    fixed_deposit_id: Option<u64>,
+) -> ContractResult<Response> {
+    let liquidity = balance(deps.as_ref(), env, &c.denom)?;
     if amount > liquidity {
         return Err(CredwynError::InsufficientLiquidity {
             available: liquidity,
@@ -499,7 +536,7 @@ fn borrow(
     let loan = Loan {
         loan_id,
         did: did.clone(),
-        borrower: info.sender.clone(),
+        borrower: to.clone(),
         amount,
         fee: amount.multiply_ratio(u128::from(c.fee_bps), BPS_DENOMINATOR),
         boost: e.boost,
@@ -516,6 +553,7 @@ fn borrow(
         on_time: None,
         closed_at: None,
         cleared_at: None,
+        agent: agent.as_ref().map(|(a, _)| a.clone()),
     };
     LOANS.save(deps.storage, loan_id, &loan)?;
     CURRENT_LOAN.save(deps.storage, &did, &loan_id)?;
@@ -526,9 +564,9 @@ fn borrow(
     t.outstanding += amount;
     TOTALS.save(deps.storage, &t)?;
 
-    Ok(Response::new()
+    let mut res = Response::new()
         .add_message(passport_msg(
-            &c,
+            c,
             &PassportExecute::RecordLoanOpened {
                 did: did.clone(),
                 loan_id,
@@ -536,35 +574,78 @@ fn borrow(
             },
         )?)
         .add_message(BankMsg::Send {
-            to_address: info.sender.to_string(),
+            to_address: to.to_string(),
             amount: vec![Coin {
-                denom: c.denom,
+                denom: c.denom.clone(),
                 amount,
             }],
         })
         .add_attribute("action", "borrow")
         .add_attribute("did", did)
-        .add_attribute("borrower", info.sender)
+        .add_attribute("borrower", to.as_str())
         .add_attribute("loan_id", loan_id.to_string())
         .add_attribute("amount", amount)
         .add_attribute("fee", loan.fee)
         .add_attribute("boost", loan.boost)
         .add_attribute("tier", loan.tier.to_string())
-        .add_attribute("due_at", due_at.to_string()))
+        .add_attribute("due_at", due_at.to_string());
+    if let Some((agent, owner)) = agent {
+        res = res
+            .add_attribute("agent", agent)
+            .add_attribute("owner", owner);
+    }
+    Ok(res)
+}
+
+/// The ME ID of `address`, or `NoMeId`.
+fn did_of(deps: Deps, address: &str) -> ContractResult<Did> {
+    Ok(me_query::query_did(&deps.querier, address)?
+        .ok_or_else(|| CredwynError::NoMeId {
+            address: address.to_string(),
+        })?
+        .did)
 }
 
 fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response> {
-    let c = CONFIG.load(deps.storage)?;
-    // Repaying works for any wallet of the ME ID; on ME each ME ID has one main address.
-    let did = me_query::query_did(&deps.querier, info.sender.as_str())?
-        .ok_or_else(|| CredwynError::NoMeId {
-            address: info.sender.to_string(),
-        })?
-        .did;
+    // Repaying works for any wallet of the ME ID; on ME each ME ID has one main address. It also repays an
+    // agent's loan on the ME ID (v1.4.0): the owner can always close it.
+    let did = did_of(deps.as_ref(), info.sender.as_str())?;
     let loan_id = CURRENT_LOAN
         .may_load(deps.storage, &did)?
         .ok_or_else(|| CredwynError::NoOpenLoan { did: did.clone() })?;
-    let mut loan = LOANS.load(deps.storage, loan_id)?;
+    let loan = LOANS.load(deps.storage, loan_id)?;
+    settle(deps, env, info, did, loan)
+}
+
+/// v1.4.0: the agent that borrowed repays the owner's ME ID's loan. Works after a revoke, so a revoked agent
+/// can still close what it opened.
+fn agent_repay(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    owner: String,
+) -> ContractResult<Response> {
+    let did = did_of(deps.as_ref(), &owner)?;
+    let loan_id = CURRENT_LOAN
+        .may_load(deps.storage, &did)?
+        .ok_or_else(|| CredwynError::NoOpenLoan { did: did.clone() })?;
+    let loan = LOANS.load(deps.storage, loan_id)?;
+    if loan.agent.as_ref() != Some(&info.sender) {
+        return Err(CredwynError::Unauthorized);
+    }
+    settle(deps, env, info, did, loan)
+}
+
+/// Repays `loan` (the ME ID's current loan) in full with the umec sent; the caller has been checked.
+fn settle(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    did: Did,
+    mut loan: Loan,
+) -> ContractResult<Response> {
+    let c = CONFIG.load(deps.storage)?;
+    let loan_id = loan.loan_id;
     let paid = single_payment(&info, &c.denom)?;
     let due = loan.amount + loan.fee;
     if paid < due {
@@ -644,6 +725,9 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
         .add_attribute("new_tier", new_tier.to_string())
         .add_attribute("cleared_default", cleared_default.to_string())
         .add_attribute("tier_credit", tier_credit.to_string());
+    if let Some(agent) = &loan.agent {
+        res = res.add_attribute("agent", agent.as_str());
+    }
     // Savings boost re-check (QUESTIONS.md Q01): visible in the history, not enforced. It must never block a
     // repayment, so if the chain can't answer, the attribute is left out.
     if let Some(id) = loan.fixed_deposit_id {
@@ -661,6 +745,214 @@ fn repay(deps: DepsMut, env: Env, info: MessageInfo) -> ContractResult<Response>
         });
     }
     Ok(res)
+}
+
+// ---------------------------------------------------------------------------------------------
+// Agent credit lines (v1.4.0, QUESTIONS.md Q12)
+// ---------------------------------------------------------------------------------------------
+
+/// What an agent may borrow on this line in one loan, before liquidity: the owner's cap, and never more than
+/// `AGENT_CAP_BPS` of the ME ID's base limit (so an agent can't use the whole limit, and gets no boost).
+fn agent_limit(line: &AgentLine, base_limit: Uint128) -> Uint128 {
+    line.cap
+        .min(base_limit.multiply_ratio(u128::from(AGENT_CAP_BPS), BPS_DENOMINATOR))
+}
+
+fn delegate(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    agent: String,
+    cap: Uint128,
+) -> ContractResult<Response> {
+    no_funds(&info)?;
+    let agent = deps.api.addr_validate(&agent)?;
+    if agent == info.sender {
+        return Err(invalid("agent must be another wallet"));
+    }
+    if cap.is_zero() {
+        return Err(invalid("cap must be above 0"));
+    }
+    // Only an active ME ID can delegate (KYC is checked at each agent borrow, like a normal borrow).
+    let did = eligible_owner(deps.as_ref(), info.sender.as_str())?;
+    let line = match LINES.may_load(deps.storage, (&did, &agent))? {
+        // Re-delegating changes the cap; `owner` becomes the wallet that sent it.
+        Some(old) => AgentLine {
+            owner: info.sender.clone(),
+            cap,
+            ..old
+        },
+        None => {
+            let count = LINES
+                .prefix(&did)
+                .keys(deps.storage, None, None, Order::Ascending)
+                .count();
+            if count >= MAX_AGENT_LINES as usize {
+                return Err(CredwynError::TooManyAgentLines {
+                    max: MAX_AGENT_LINES,
+                });
+            }
+            AgentLine {
+                owner: info.sender.clone(),
+                did: did.clone(),
+                agent: agent.clone(),
+                cap,
+                created_at: env.block.time.seconds(),
+            }
+        }
+    };
+    LINES.save(deps.storage, (&did, &agent), &line)?;
+    LINES_BY_AGENT.save(deps.storage, (&agent, &did), &Empty {})?;
+    Ok(Response::new()
+        .add_attribute("action", "delegate")
+        .add_attribute("did", did)
+        .add_attribute("owner", info.sender)
+        .add_attribute("agent", agent)
+        .add_attribute("cap", cap))
+}
+
+/// The caller's ME ID, which must be active. Used by `delegate` / `revoke`.
+fn eligible_owner(deps: Deps, address: &str) -> ContractResult<Did> {
+    let info =
+        me_query::query_did(&deps.querier, address)?.ok_or_else(|| CredwynError::NoMeId {
+            address: address.to_string(),
+        })?;
+    if !info.is_active() {
+        return Err(CredwynError::DidInactive { did: info.did });
+    }
+    Ok(info.did)
+}
+
+fn revoke(deps: DepsMut, info: MessageInfo, agent: String) -> ContractResult<Response> {
+    no_funds(&info)?;
+    let agent = deps.api.addr_validate(&agent)?;
+    // Any wallet of the ME ID may revoke, even if the ME ID is no longer active.
+    let did = did_of(deps.as_ref(), info.sender.as_str())?;
+    if !LINES.has(deps.storage, (&did, &agent)) {
+        return Err(CredwynError::NoAgentLine {
+            did,
+            agent: agent.into(),
+        });
+    }
+    LINES.remove(deps.storage, (&did, &agent));
+    LINES_BY_AGENT.remove(deps.storage, (&agent, &did));
+    Ok(Response::new()
+        .add_attribute("action", "revoke")
+        .add_attribute("did", did)
+        .add_attribute("owner", info.sender)
+        .add_attribute("agent", agent))
+}
+
+fn agent_borrow(
+    deps: DepsMut,
+    env: Env,
+    info: MessageInfo,
+    owner: String,
+    amount: Uint128,
+    duration_seconds: u64,
+) -> ContractResult<Response> {
+    no_funds(&info)?;
+    let c = CONFIG.load(deps.storage)?;
+    if c.paused {
+        return Err(CredwynError::Paused);
+    }
+    check_duration(&c, duration_seconds)?;
+    let did = did_of(deps.as_ref(), &owner)?;
+    let line = LINES
+        .may_load(deps.storage, (&did, &info.sender))?
+        .ok_or_else(|| CredwynError::NoAgentLine {
+            did: did.clone(),
+            agent: info.sender.to_string(),
+        })?;
+    // The owner's ME ID must pass every borrow check: active, KYC, no open loan or default on this Passport.
+    let e = check_eligibility(deps.as_ref(), &c, &owner)?;
+    let limit = agent_limit(&line, e.base_limit);
+    if amount.is_zero() || amount > limit {
+        return Err(CredwynError::ExceedsLimit {
+            requested: amount,
+            limit,
+        });
+    }
+    let agent = info.sender.clone();
+    open_loan(
+        deps,
+        &env,
+        &c,
+        e,
+        &agent,
+        Some((agent.clone(), line.owner.to_string())),
+        amount,
+        duration_seconds,
+        None,
+    )
+}
+
+fn agent_line_info(
+    deps: Deps,
+    env: &Env,
+    c: &Config,
+    line: AgentLine,
+) -> ContractResult<AgentLineInfo> {
+    let mut info = AgentLineInfo {
+        eligible: false,
+        reason: None,
+        available: Uint128::zero(),
+        line,
+    };
+    if c.paused {
+        info.reason = Some(CredwynError::Paused.code().to_string());
+        return Ok(info);
+    }
+    match check_eligibility(deps, c, info.line.owner.as_str()) {
+        // The line is keyed by ME ID; if the owner wallet no longer maps to it, the agent can't borrow on it.
+        Ok(e) if e.did.did == info.line.did => {
+            let liquidity = balance(deps, env, &c.denom)?;
+            info.eligible = true;
+            info.available = agent_limit(&info.line, e.base_limit).min(liquidity);
+        }
+        Ok(_) => info.reason = Some("NoAgentLine".to_string()),
+        Err(err) => info.reason = Some(err.code().to_string()),
+    }
+    Ok(info)
+}
+
+fn agent_lines(
+    deps: Deps,
+    env: &Env,
+    owner: Option<String>,
+    agent: Option<String>,
+) -> ContractResult<AgentLinesResponse> {
+    let c = CONFIG.load(deps.storage)?;
+    let agent = agent.map(|a| deps.api.addr_validate(&a)).transpose()?;
+    let lines: Vec<AgentLine> = match (owner, agent) {
+        (Some(owner), agent) => {
+            let Some(did) = me_query::query_did(&deps.querier, &owner)?.map(|d| d.did) else {
+                return Ok(AgentLinesResponse { lines: vec![] });
+            };
+            match agent {
+                Some(agent) => LINES
+                    .may_load(deps.storage, (&did, &agent))?
+                    .into_iter()
+                    .collect(),
+                None => LINES
+                    .prefix(&did)
+                    .range(deps.storage, None, None, Order::Ascending)
+                    .map(|r| r.map(|(_, l)| l))
+                    .collect::<StdResult<_>>()?,
+            }
+        }
+        (None, Some(agent)) => LINES_BY_AGENT
+            .prefix(&agent)
+            .keys(deps.storage, None, None, Order::Ascending)
+            .map(|did| LINES.load(deps.storage, (&did?, &agent)))
+            .collect::<StdResult<_>>()?,
+        (None, None) => return Err(invalid("give owner, agent or both")),
+    };
+    let lines = lines
+        .into_iter()
+        .map(|l| agent_line_info(deps, env, &c, l))
+        .collect::<ContractResult<_>>()?;
+    Ok(AgentLinesResponse { lines })
 }
 
 fn mark_default(deps: DepsMut, env: Env, info: MessageInfo, did: Did) -> ContractResult<Response> {
@@ -775,6 +1067,9 @@ pub fn query(deps: Deps, env: Env, msg: QueryMsg) -> ContractResult<Binary> {
             fixed_deposit_id,
             duration_seconds,
         )?)?,
+        QueryMsg::AgentLines { owner, agent } => {
+            to_json_binary(&agent_lines(deps, &env, owner, agent)?)?
+        }
         QueryMsg::Lender { address } => {
             let c = CONFIG.load(deps.storage)?;
             let t = TOTALS.load(deps.storage)?;
