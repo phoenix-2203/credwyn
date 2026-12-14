@@ -43,6 +43,11 @@ export class RestChain {
     return Math.floor(Date.parse(b.block.header.time) / 1000);
   }
 
+  async head(): Promise<{ height: number; time: number }> {
+    const b = await this.get<{ block: { header: { height: string; time: string } } }>("/cosmos/base/tendermint/v1beta1/blocks/latest");
+    return { height: Number(b.block.header.height), time: Math.floor(Date.parse(b.block.header.time) / 1000) };
+  }
+
   async balance(address: string): Promise<string> {
     const b = await this.get<{ balance?: { amount: string } }>(`/cosmos/bank/v1beta1/balances/${address}/by_denom?denom=umec`);
     return b.balance?.amount ?? "0";

@@ -224,6 +224,7 @@ export class MockClient implements CredwynClient {
 
   // ---------- ME Hub ----------
   async now() { await this.wait(); return this.t(); }
+  async head() { await this.wait(); return { height: this.s.height, time: this.t() }; }
   async meId(address: string) { await this.wait(); return this.s.meIds[address] ? structuredClone(this.s.meIds[address]) : null; }
   async balance(address: string) { await this.wait(); return this.bal(address).toString(); }
   async fixedDeposits(address: string) { await this.wait(); return structuredClone(this.s.deposits.filter(d => d.account === address)); }

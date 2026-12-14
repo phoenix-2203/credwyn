@@ -35,6 +35,8 @@ export interface CredwynClient {
 
   /** Chain time in seconds (the mock can move it forward). */
   now(): Promise<number>;
+  /** The chain's latest block: height and time (seconds). */
+  head(): Promise<{ height: number; time: number }>;
 
   // ME Hub (not Credwyn contracts)
   meId(address: string): Promise<MeIdInfo | null>;

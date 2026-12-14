@@ -302,3 +302,12 @@ test("openFixedDeposit: locks MEC on ME Hub for a term, and the new deposit can 
   await assert.rejects(c.openFixedDeposit(ada, parseMec("1"), 2));
   await assert.rejects(c.openFixedDeposit(ada, "999999999999999", 30));
 });
+
+test("head: the simulated chain's height and time move with the demo clock", async () => {
+  const c = mk();
+  const a = await c.head();
+  c.advanceTime(60);
+  const b = await c.head();
+  assert.ok(b.height > a.height);
+  assert.equal(b.time - a.time, 60);
+});

@@ -191,6 +191,12 @@ export class RealClient implements CredwynClient {
     return rfc3339ToSeconds(b.header.time);
   }
 
+  async head(): Promise<{ height: number; time: number }> {
+    if (this.restChain) return this.restChain.head();
+    const b = await this.query.getBlock();
+    return { height: b.header.height, time: rfc3339ToSeconds(b.header.time) };
+  }
+
   async meId(address: string): Promise<MeIdInfo | null> {
     const r = await this.rest<{ info?: MeIdInfo; code?: number; message?: string }>(`/metaearth/did/did?address=${address}`);
     if (r.body.info) return r.body.info;
