@@ -23,7 +23,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P18 · #90 (interface v1.4.0) was merged without ph0enix's approval
 - Raised: 2026-12-15 · investorquab · BOTH
-- Status: answered (B); ph0enix's after-the-fact review still welcome
+- Status: resolved: ph0enix approved #90 after the fact on 2026-12-15 ("Go ahead and migrate")
 - Context: #90 (agent credit lines, interface v1.4.0) was merged by investorquab at 2026-12-14 23:24 UTC with no
   review. The process rule (DECISIONS 2026-12-10) says interface PRs merge only after the other lane approves, and the
   author can't approve their own PR on GitHub. This is the same thing that happened with #57 (P17). Nothing is on chain yet:
