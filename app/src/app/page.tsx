@@ -4,7 +4,8 @@ import cfg from "../../../config/credwyn.default.json";
 import { LimitDemo } from "@/components/LimitDemo";
 import { durationLabel } from "@/lib/format";
 import { LiveProof } from "@/components/LiveProof";
-import { HeroConsole, LiveHead } from "@/components/HeroConsole";
+import { LiveHead } from "@/components/LiveHead";
+import { PassportBook, BlockRibbon } from "@/components/PassportBook";
 import { HeroNums } from "@/components/HeroNums";
 import { OnMe } from "@/components/OnMe";
 import { Reveal } from "@/components/Motion";
@@ -48,8 +49,9 @@ export default function Home() {
             </div>
             <HeroNums />
           </div>
-          <HeroConsole tiers={tiers} />
+          <PassportBook tiers={tiers} />
         </div>
+        <BlockRibbon />
       </section>
 
       <section className="lsec" aria-labelledby="diff-title">
