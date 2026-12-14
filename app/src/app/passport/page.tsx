@@ -9,6 +9,7 @@ import { ledger } from "@/lib/ledger";
 import { LedgerPage } from "@/components/Ledger";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { PageBooklet } from "@/components/PassportBook";
+import { ON_CHAIN } from "@/lib/stories";
 import { formatMec } from "@credwyn/client";
 
 const looksLikeAddress = (a: string) => /^me1[02-9ac-hj-np-z]{38,90}$/.test(a);
@@ -124,7 +125,7 @@ export default function PassportPage() {
       {head}
       <div className="passport-grid">
         <div style={{ display: "grid", gap: 16 }}>
-          <PageBooklet name={readOnly ? null : identity?.name ?? null} kyc={kycLevelFromName(meId.kycLevel)} did={meId.did}
+          <PageBooklet name={readOnly ? (ON_CHAIN[real?.deployment.network ?? ""]?.find(x => x.address === viewing)?.name ?? null) : identity?.name ?? null} kyc={kycLevelFromName(meId.kycLevel)} did={meId.did}
             tiers={config.tier_limits.map(t => formatMec(t, 0))} entries={entries} tier={p.tier} locked={p.open_default} top={top} />
           <ul className="counts panel" aria-label="Loan record">
             <li><b>{p.loans_taken}</b><span>loans</span></li>
