@@ -8,12 +8,13 @@ import { explain, messageFor } from "@/lib/messages";
 import { ledger } from "@/lib/ledger";
 import { LedgerPage } from "@/components/Ledger";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
-import { IndigoPassport } from "@/components/IndigoPassport";
+import { PageBooklet } from "@/components/PassportBook";
+import { formatMec } from "@credwyn/client";
 
 const looksLikeAddress = (a: string) => /^me1[02-9ac-hj-np-z]{38,90}$/.test(a);
 
 export default function PassportPage() {
-  const { address, client, real } = useSession();
+  const { address, client, real, identity } = useSession();
   // ?address=me1… opens anyone's passport read-only, no wallet needed ("any ME app can read it");
   // &set=judge reads the judge pool's own Passport (QUESTIONS.md Q09) on the live chain
   const [viewing, setViewing] = useState<string | null>(null);
@@ -117,15 +118,14 @@ export default function PassportPage() {
   const { meId, passport: p, loans, config, partner, kept } = data;
   const entries = ledger(loans, config);
   const top = config.tier_limits.length - 1;
-  const next = p.tier < top ? config.tier_limits[p.tier + 1] : null;
 
   return (
     <main className="screen wide">
       {head}
       <div className="passport-grid">
         <div style={{ display: "grid", gap: 16 }}>
-          <IndigoPassport did={meId.did} kyc={kycLevelFromName(meId.kycLevel)} tier={p.tier} config={config}
-            locked={p.open_default} next={next} />
+          <PageBooklet name={readOnly ? null : identity?.name ?? null} kyc={kycLevelFromName(meId.kycLevel)} did={meId.did}
+            tiers={config.tier_limits.map(t => formatMec(t, 0))} entries={entries} tier={p.tier} locked={p.open_default} top={top} />
           <ul className="counts panel" aria-label="Loan record">
             <li><b>{p.loans_taken}</b><span>loans</span></li>
             <li className="c-ontime"><b>{p.repaid_on_time}</b><span>on time</span></li>

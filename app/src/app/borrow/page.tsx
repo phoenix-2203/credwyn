@@ -8,6 +8,7 @@ import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { feeReserve } from "@/lib/fees";
 import { bigEnoughForStep, stepFrom, tierLimitOf, TIER_CREDIT_MIN_BPS } from "@/lib/ledger";
 import { downloadLoanCalendar } from "@/lib/calendar";
+import { RepayStamp } from "@/components/PassportBook";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
 /** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
@@ -21,6 +22,8 @@ export default function BorrowPage() {
   const { address } = useSession();
   const [duration, setDuration] = useState(14 * 86_400);
   const [depositId, setDepositId] = useState<number | null>(null);
+  // after a repayment, the passport opens and the loan is stamped in (P39)
+  const [stamped, setStamped] = useState<{ did: string; loanId: number; tierBefore: number } | null>(null);
 
   const [data, , loading] = useRead(async s => {
     if (!s.address) return null;
@@ -47,13 +50,15 @@ export default function BorrowPage() {
         <h1>Borrow</h1>
         <p className="lede">Small loans in MEC. Repay on time and your limit grows, on every wallet tied to your ME ID.</p>
       </div>
+      {stamped && <RepayStamp did={stamped.did} loanId={stamped.loanId} tierBefore={stamped.tierBefore} onClose={() => setStamped(null)} />}
       {active
-        ? <ActiveLoan loan={active} now={data.now} balance={data.balance} config={config} />
+        ? <ActiveLoan loan={active} now={data.now} balance={data.balance} config={config}
+            onRepaid={() => setStamped({ did: active.did, loanId: active.loan_id, tierBefore: limit.tier })} />
         : !limit.eligible
           ? <Notice tone={limit.reason === "NoMeId" || limit.reason === "KycTooLow" ? "warn" : "bad"} title="You can't borrow from this wallet yet">
               {messageFor(limit.reason)}
             </Notice>
-          : <>
+          : stamped ? null : <>
               <BorrowForm data={data} duration={duration} setDuration={setDuration} depositId={depositId} setDepositId={setDepositId} />
               {config.boost_bps > 0 && limit.tier >= BOOST_MIN_TIER && <SavingsPanel balance={data.balance} />}
             </>}
@@ -61,7 +66,7 @@ export default function BorrowPage() {
   );
 }
 
-function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; balance: string; config: PoolConfig }) {
+function ActiveLoan({ loan, now, balance, config, onRepaid }: { loan: Loan; now: number; balance: string; config: PoolConfig; onRepaid: () => void }) {
   const { client, address, mode } = useSession();
   const { run, pending, toast } = useTx();
   const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
@@ -99,7 +104,7 @@ function ActiveLoan({ loan, now, balance, config }: { loan: Loan; now: number; b
           This wallet holds {mec(balance)}. Add MEC to repay {mec(owed)}{reserve > 0n ? `, plus a little for the network fee (keep ${mec(reserve, 2)} spare)` : ""}.
         </Notice>
       )}
-      <button className="btn" disabled={pending || short} onClick={() => run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")}>
+      <button className="btn" disabled={pending || short} onClick={async () => { if (await run(() => client.repay(address!), loan.status === "defaulted" ? "Default cleared." : "Repaid.")) onRepaid(); }}>
         Repay {mec(owed)}
       </button>
       {loan.status === "open" && !late && (

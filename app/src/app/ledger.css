@@ -272,3 +272,11 @@
 .pb-rail li.new { color: var(--ink); border-color: rgb(18 179 163 / .55); animation: pb-blk .9s ease-out; }
 .pb-rail li.new i { background: var(--palm); }
 @keyframes pb-blk { from { background: var(--palm-soft); transform: translateX(16px); opacity: 0; } }
+.pb-still { animation: none; opacity: .92; } .pb-next span { display: block; }
+.pb-page .pb-scene { height: 400px; }
+.pb-page .pb-book { --pb-scale: .9; }
+@media (max-width: 1100px) { .pb-page .pb-book { --pb-scale: .82; } .pb-page .pb-scene { height: 360px; } }
+@media (max-width: 600px) { .pb-page .pb-book { --pb-scale: .66; } .pb-page .pb-scene { height: 290px; } }
+@media (max-width: 420px) { .pb-page .pb-book { --pb-scale: .6; } .pb-page .pb-scene { height: 260px; } }
+.pb-stamped { overflow: hidden; }
+.pb-stamped h2 { text-align: center; }

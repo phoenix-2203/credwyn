@@ -99,62 +99,16 @@ export function PassportBook({ tiers }: { tiers: string[] }) {
     setErr("Enter an ME ID (digits) or a wallet address starting with me1.");
   };
 
-  const holder = mode === "real" ? "Ada" : "Ada (demo)";
+  const name = mode === "real" ? "Ada" : "Ada (demo)";
+  const holder = `${name} · KYC level 2`;
   const did = data?.me.did ?? "…";
   return (
     <div className="pb">
       <div className="pb-scene">
-        <div ref={book} className={`pb-book${open ? " open" : ""}${done ? " idle" : ""}`}
-          role="img" aria-label={data ? `${holder}'s passport: tier ${data.pp.tier}, ${data.pp.repaid_on_time} on time, ${data.pp.repaid_late} late, ${data.pp.defaults} defaults` : "Loading a passport from ME Hub"}>
-          <div className="pb-shadow" />
-          {/* right page: the stamps */}
-          <div className="pb-right">
-            <div className="pb-paper" />
-            <div className="pb-inner">
-              <span className="pb-lab">Repayments · read from ME Hub</span>
-              <div className="pb-slots">
-                {page.map((e, i) => (
-                  <div className="pb-slot" key={e.loan.loan_id}>
-                    {i < step && <>
-                      <span className="pb-ink" />
-                      <div className={`pb-stamp pb-${e.kind}`} style={{ "--r": `${[-9, 7, -4][i % 3]}deg` } as React.CSSProperties}>
-                        <b>{STAMP[e.kind]}</b><span>{formatMec(e.loan.amount, 0)} MEC · {day(e.loan.closed_at ?? e.loan.opened_at)}</span>
-                      </div>
-                    </>}
-                  </div>
-                ))}
-                {Array.from({ length: Math.max(0, SLOTS - page.length) }, (_, i) => <div className="pb-slot" key={`e${i}`} />)}
-                <div className="pb-slot">
-                  <div className="pb-next">{data && data.pp.tier < top ? <>NEXT<br />{tiers[data.pp.tier + 1]} MEC</> : "TOP TIER"}</div>
-                </div>
-              </div>
-            </div>
-          </div>
-          {/* the cover; its inside is the identity page */}
-          <div className="pb-cover">
-            <div className="pb-face pb-front">
-              <span className="pb-t">CREDIT PASSPORT</span>
-              <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1220" /><path d="M44.23 20.19 A17 17 0 1 0 44.23 43.81" fill="none" stroke="#fff" strokeWidth="11" /><rect x="41" y="28" width="8" height="8" rx="1.5" fill="#12b3a3" /></svg>
-              <span className="pb-n">credwyn.</span>
-              <small>ME HUB · {real?.deployment.chain_id.toUpperCase() ?? "DEMO"}</small>
-            </div>
-            <div className="pb-face pb-back">
-              <div className="pb-paper pb-guil" />
-              <div className="pb-inner">
-                <span className="pb-lab">Holder</span><span className="pb-val">{holder.toUpperCase()} · KYC LEVEL 2</span>
-                <span className="pb-lab">ME ID</span><span className="pb-val">{did}</span>
-                <span className="pb-lab">Tier</span>
-                <div className="pb-tierbox">
-                  <div className="pb-odo"><div style={{ transform: `translateY(-${tier}em)` }}>{tiers.map((_, i) => <div key={i}>{i}</div>)}</div></div>
-                  <div className="pb-lim">limit<b key={tier}>{tiers[tier]} MEC</b></div>
-                  {rose && <em key={`r${step}`} className="pb-badge">+1 tier</em>}
-                </div>
-                <div className="pb-chips">{tiers.map((t, i) => <i key={t} className={i <= tier && ready ? "on" : ""}>{t}</i>)}</div>
-                <div className="pb-mrz">P&lt;CRDWYN&lt;{holder.split(" ")[0].toUpperCase()}&lt;&lt;{did}&lt;&lt;&lt;ME&lt;HUB&lt;&lt;&lt;&lt;</div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <Booklet ref={book} holder={holder} did={did} chainLabel={real?.deployment.chain_id.toUpperCase() ?? "DEMO"} tiers={tiers}
+          slots={page} shown={step} tier={tier} open={open} idle={done} badgeKey={rose ? `r${step}` : null}
+          nextLabel={data ? (data.pp.tier < top ? `NEXT\n${tiers[data.pp.tier + 1]} MEC` : "TOP TIER") : ""}
+          label={data ? `${name}'s passport: tier ${data.pp.tier}, ${data.pp.repaid_on_time} on time, ${data.pp.repaid_late} late, ${data.pp.defaults} defaults` : "Loading a passport from ME Hub"} />
       </div>
       <form className="pb-look" onSubmit={lookUp} role="search">
         <label htmlFor="pb-q">ME ID</label>
@@ -203,5 +157,145 @@ export function BlockRibbon() {
         {blocks.map(b => <li key={b} className={b === newest ? "new" : undefined}><i />#{b.toLocaleString("en-US")}</li>)}
       </ol>
     </div>
+  );
+}
+
+/** The booklet itself, drawn from props. `shown` stamps of `slots` are on the page; stamps whose loan id is in `still`
+ *  appear without the stamping motion (already there when the page opened). */
+export function Booklet({ ref, holder, did, chainLabel, tiers, slots, shown, tier, open, idle = false, locked = false,
+  badgeKey = null, nextLabel, label, still }: {
+  ref?: React.Ref<HTMLDivElement>; holder: string; did: string; chainLabel: string; tiers: string[]; slots: Entry[];
+  shown: number; tier: number; open: boolean; idle?: boolean; locked?: boolean; badgeKey?: string | null;
+  nextLabel: string; label: string; still?: Set<number>;
+}) {
+  const ready = did !== "…";
+  return (
+    <div ref={ref} className={`pb-book${open ? " open" : ""}${idle ? " idle" : ""}`} role="img" aria-label={label}>
+      <div className="pb-shadow" />
+      <div className="pb-right">
+        <div className="pb-paper" />
+        <div className="pb-inner">
+          <span className="pb-lab">Repayments · read from ME Hub</span>
+          <div className="pb-slots">
+            {slots.map((e, i) => (
+              <div className="pb-slot" key={e.loan.loan_id}>
+                {i < shown && <>
+                  {!still?.has(e.loan.loan_id) && <span className="pb-ink" />}
+                  <div className={`pb-stamp pb-${e.kind}${still?.has(e.loan.loan_id) ? " pb-still" : ""}`} style={{ "--r": `${[-9, 7, -4][i % 3]}deg` } as React.CSSProperties}>
+                    <b>{STAMP[e.kind]}</b><span>{e.kind === "cleared" ? "default · " : ""}{formatMec(e.loan.amount, 0)} MEC{e.kind === "cleared" ? "" : ` · ${day(e.loan.closed_at ?? e.loan.opened_at)}`}</span>
+                  </div>
+                </>}
+              </div>
+            ))}
+            {Array.from({ length: Math.max(0, SLOTS - slots.length) }, (_, i) => <div className="pb-slot" key={`e${i}`} />)}
+            <div className="pb-slot"><div className="pb-next">{nextLabel.split("\n").map((l, i) => <span key={i}>{l}</span>)}</div></div>
+          </div>
+        </div>
+      </div>
+      <div className="pb-cover">
+        <div className="pb-face pb-front">
+          <span className="pb-t">CREDIT PASSPORT</span>
+          <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1220" /><path d="M44.23 20.19 A17 17 0 1 0 44.23 43.81" fill="none" stroke="#fff" strokeWidth="11" /><rect x="41" y="28" width="8" height="8" rx="1.5" fill="#12b3a3" /></svg>
+          <span className="pb-n">credwyn.</span>
+          <small>ME HUB · {chainLabel}</small>
+        </div>
+        <div className="pb-face pb-back">
+          <div className="pb-paper pb-guil" />
+          <div className="pb-inner">
+            <span className="pb-lab">Holder</span><span className="pb-val">{holder.toUpperCase()}</span>
+            <span className="pb-lab">ME ID</span><span className="pb-val">{did}</span>
+            <span className="pb-lab">Tier</span>
+            <div className="pb-tierbox">
+              <div className="pb-odo"><div style={{ transform: `translateY(-${locked ? 0 : tier}em)` }}>{tiers.map((_, i) => <div key={i}>{i}</div>)}</div></div>
+              <div className="pb-lim">{locked ? "locked" : "limit"}<b key={`${tier}${locked}`}>{locked ? "Unpaid default" : `${tiers[tier]} MEC`}</b></div>
+              {badgeKey && <em key={badgeKey} className="pb-badge">+1 tier</em>}
+            </div>
+            <div className="pb-chips">{tiers.map((t, i) => <i key={t} className={i <= tier && ready && !locked ? "on" : ""}>{t}</i>)}</div>
+            <div className="pb-mrz">P&lt;CRDWYN&lt;{holder.split(/[ ·]/)[0].toUpperCase()}&lt;&lt;{did}&lt;&lt;&lt;ME&lt;HUB&lt;&lt;&lt;&lt;</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** A passport page's booklet: the cover opens when the page opens, the stamps already on it are simply there, and a
+ *  repayment that arrives while you watch is stamped in, with the tier rolling up. */
+export function PageBooklet({ name, kyc, did, tiers, entries, tier, locked, top }: {
+  name: string | null; kyc: number; did: string; tiers: string[]; entries: Entry[]; tier: number; locked: boolean; top: number;
+}) {
+  const { real } = useSession();
+  const closed = entries.filter(e => e.kind !== "open");
+  const slots = closed.slice(-SLOTS);
+  const firstIds = useRef<Set<number> | null>(null);
+  if (firstIds.current === null) firstIds.current = new Set(closed.map(e => e.loan.loan_id));
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (reducedMotion()) { setOpen(true); return; }
+    const t = window.setTimeout(() => setOpen(true), 250);
+    return () => window.clearTimeout(t);
+  }, []);
+  const prevTier = useRef(tier);
+  const [badge, setBadge] = useState<string | null>(null);
+  useEffect(() => {
+    if (tier > prevTier.current) setBadge(`t${tier}`);
+    prevTier.current = tier;
+  }, [tier]);
+  const holder = `${name ?? "Holder"} · KYC level ${kyc}`;
+  return (
+    <div className="pb pb-page">
+      <div className="pb-scene">
+        <Booklet holder={holder} did={did} chainLabel={real?.deployment.chain_id.toUpperCase() ?? "DEMO"} tiers={tiers}
+          slots={slots} shown={slots.length} tier={tier} locked={locked} open={open} badgeKey={badge} still={firstIds.current}
+          nextLabel={locked ? "REPAY TO\nREOPEN" : tier < top ? `NEXT\n${tiers[tier + 1]} MEC` : "TOP TIER"}
+          label={`Credit passport, ME ID ${did}: ${locked ? "locked by an unpaid default" : `tier ${tier}, borrow up to ${tiers[tier]} MEC`}`} />
+      </div>
+    </div>
+  );
+}
+
+/** Shown on the Borrow page right after a repayment: the booklet opens and the loan just repaid is stamped in. */
+export function RepayStamp({ did, loanId, tierBefore, onClose }: { did: string; loanId: number; tierBefore: number; onClose: () => void }) {
+  const { real, identity } = useSession();
+  const [data] = useRead(async s => {
+    const [pp, loans, config] = await Promise.all([s.client.passport(did), s.client.loans(did, 10), s.client.poolConfig()]);
+    return { pp, config, entries: ledger(loans, config).filter(e => e.kind !== "open") };
+  }, [did, loanId]);
+  const entry = data?.entries.find(e => e.loan.loan_id === loanId);
+  const slots = data ? data.entries.slice(-SLOTS) : [];
+  const tiers = data ? data.config.tier_limits.map(t => formatMec(t, 0)) : ["2", "4", "7", "10"];
+  const [phase, setPhase] = useState<"closed" | "open" | "stamped">("closed");
+  useEffect(() => {
+    if (!entry) return;
+    if (reducedMotion()) { setPhase("stamped"); return; }
+    const a = window.setTimeout(() => setPhase("open"), 200), b = window.setTimeout(() => setPhase("stamped"), 1700);
+    return () => { window.clearTimeout(a); window.clearTimeout(b); };
+  }, [entry]);
+  if (!data || !entry) return null;
+  const newTier = data.pp.tier;
+  const tier = phase === "stamped" ? newTier : tierBefore;
+  const others = new Set(slots.filter(e => e.loan.loan_id !== loanId).map(e => e.loan.loan_id));
+  const top = tiers.length - 1;
+  const rose = phase === "stamped" && newTier > tierBefore;
+  return (
+    <section className="panel pb-stamped" aria-labelledby="stamped-title" aria-live="polite">
+      <h2 id="stamped-title">{entry.kind === "cleared" ? "Default repaid" : entry.kind === "late" ? "Repaid late" : "Repaid on time"}</h2>
+      <div className="pb pb-page">
+        <div className="pb-scene">
+          <Booklet holder={`${identity?.name ?? "Your passport"} · KYC level 2`} did={did} chainLabel={real?.deployment.chain_id.toUpperCase() ?? "DEMO"}
+            tiers={tiers} slots={slots} shown={phase === "stamped" ? slots.length : slots.length - 1} tier={tier} open={phase !== "closed"}
+            still={others} badgeKey={rose ? "up" : null} locked={false}
+            nextLabel={tier < top ? `NEXT\n${tiers[tier + 1]} MEC` : "TOP TIER"}
+            label={`Your passport: tier ${newTier}, borrow up to ${tiers[newTier]} MEC`} />
+        </div>
+      </div>
+      <p className="muted" style={{ textAlign: "center" }}>
+        {phase !== "stamped" ? "Stamping your passport…" : rose ? `Tier ${newTier}: you can now borrow up to ${tiers[newTier]} MEC.` : entry.stepped === false ? "Counted as on time. This loan was too small or too short to move your tier." : `Your tier stays at ${newTier}.`}
+      </p>
+      <div className="cta-row" style={{ justifyContent: "center" }}>
+        <Link className="btn auto" href="/passport">Open my passport</Link>
+        <button className="btn secondary auto" onClick={onClose}>Borrow again</button>
+      </div>
+    </section>
   );
 }
