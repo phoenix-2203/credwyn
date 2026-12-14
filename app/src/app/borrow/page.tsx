@@ -9,6 +9,7 @@ import { feeReserve } from "@/lib/fees";
 import { bigEnoughForStep, stepFrom, tierLimitOf, TIER_CREDIT_MIN_BPS } from "@/lib/ledger";
 import { downloadLoanCalendar } from "@/lib/calendar";
 import { RepayStamp } from "@/components/PassportBook";
+import { AgentBorrowPanel } from "@/components/Agents";
 
 // options outside the pool's min/max duration are hidden (main pool: 1 hour to 30 days)
 /** Savings boost rules from interface v1.2.0 (credwyn_types::pool, QUESTIONS.md Q10). */
@@ -50,12 +51,13 @@ export default function BorrowPage() {
         <h1>Borrow</h1>
         <p className="lede">Small loans in MEC. Repay on time and your limit grows, on every wallet tied to your ME ID.</p>
       </div>
+      <AgentBorrowPanel config={config} balance={data.balance} />
       {stamped && <RepayStamp did={stamped.did} loanId={stamped.loanId} tierBefore={stamped.tierBefore} onClose={() => setStamped(null)} />}
       {active
         ? <ActiveLoan loan={active} now={data.now} balance={data.balance} config={config}
             onRepaid={() => setStamped({ did: active.did, loanId: active.loan_id, tierBefore: limit.tier })} />
         : !limit.eligible
-          ? <Notice tone={limit.reason === "NoMeId" || limit.reason === "KycTooLow" ? "warn" : "bad"} title="You can't borrow from this wallet yet">
+          ? <Notice tone={limit.reason === "NoMeId" || limit.reason === "KycTooLow" ? "warn" : "bad"} title="This wallet can't borrow for itself">
               {messageFor(limit.reason)}
             </Notice>
           : stamped ? null : <>

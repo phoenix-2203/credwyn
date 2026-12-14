@@ -9,6 +9,7 @@ import { ledger } from "@/lib/ledger";
 import { LedgerPage } from "@/components/Ledger";
 import { ConnectPrompt, Notice, useTx } from "@/components/common";
 import { PageBooklet } from "@/components/PassportBook";
+import { AgentsPanel } from "@/components/Agents";
 import { ON_CHAIN } from "@/lib/stories";
 import { formatMec } from "@credwyn/client";
 
@@ -150,6 +151,7 @@ export default function PassportPage() {
                 ? <button className="btn" disabled={pending} onClick={() => run(() => client.unlock(target), "Badge claimed.")}>Claim the Trusted member badge</button>
                 : <Notice tone="warn" title="Not yet">{messageFor(partner.reason)}</Notice>}
           </section>
+          {!readOnly && !judge && <AgentsPanel tier={p.tier} config={config} />}
         </div>
         <div style={{ display: "grid", gap: 16 }}>
           <LedgerPage entries={entries} tiers={config.tier_limits} kept={kept} fresh={fresh} title="Ledger"
