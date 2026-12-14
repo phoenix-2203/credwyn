@@ -1,6 +1,7 @@
 // What Credwyn takes from ME Network, one row per feature, with the on-chain call behind it for technical readers.
 import Link from "next/link";
 import cfg from "../../../config/credwyn.default.json";
+import { SectionHead } from "./Editorial";
 
 const fee = `${cfg.fee_bps / 100}%`;
 
@@ -22,24 +23,25 @@ const ROWS: { name: string; text: string; call: string }[] = [
     call: "passport { did } / passport_by_address { address }" },
 ];
 
-export function OnMe() {
+export function OnMe({ n }: { n: number }) {
   return (
-    <section className="lsec onme" aria-labelledby="onme-title">
-      <div className="lsec-head">
-        <p className="hx-eyebrow">Built on ME Network</p>
-        <h2 id="onme-title">Every claim on this page can be checked on <span className="hx-accent">ME Hub</span>.</h2>
-        <p className="lede">Credwyn only works because ME gives each person one verified identity. Here is what it uses, and the call behind each.</p>
+    <section className="ed-sec" aria-labelledby="onme-title">
+      <div className="ed-in">
+        <SectionHead n={n} label="Built on ME Network" id="onme-title"
+          sub="Credwyn only works because ME gives each person one verified identity. Here is what it uses, and the call behind each.">
+          Every claim here can be checked <em>on ME Hub.</em>
+        </SectionHead>
+        <ul className="hx-cards ed-indent">
+          {ROWS.map(r => (
+            <li key={r.name}>
+              <code>{r.call}</code>
+              <h3>{r.name}</h3>
+              <p>{r.text}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="muted ed-indent">Every rule has been played on ME&apos;s public testnet: <Link href="/judge">see the passports and the run record</Link>.</p>
       </div>
-      <ul className="hx-cards">
-        {ROWS.map(r => (
-          <li key={r.name}>
-            <code>{r.call}</code>
-            <h3>{r.name}</h3>
-            <p>{r.text}</p>
-          </li>
-        ))}
-      </ul>
-      <p className="muted">Every rule has been played on ME&apos;s public testnet: <Link href="/judge">see the passports and the run record</Link>.</p>
     </section>
   );
 }
