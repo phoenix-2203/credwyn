@@ -41,6 +41,10 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   with a tiny first deposit and a direct transfer and skim the next lender's deposit.
 - **Admin:** can pause new deposits and loans and change settings for new loans. No power over any single loan;
   repay, withdraw and `mark_default` keep working while paused.
+- **Agent credit lines (v1.4.0):** an ME ID holder (the owner) can let an agent wallet borrow on their ME ID
+  (`delegate { agent, cap }`, `revoke { agent }`). The agent's loan is the owner's one open loan, on the owner's
+  Passport: an on-time repay climbs the owner's tier, a default locks the owner's ME ID. Per loan the agent gets at most
+  `min(cap, half the tier limit, liquidity)`, with no savings boost. See "Agent credit lines" below.
 
 - **Savings boost:** a borrower can name one of their ME fixed deposits that ends after the loan is due. The limit
   rises by 25% of the deposit (by default), from tier 1 up (one on-time repayment first) and never by more than half
@@ -123,6 +127,45 @@ Known limits (documented, not fixed; QUESTIONS.md P16):
 - **Repay needs the borrower's ME ID.** `repay` looks up the payer's ME ID. If ME unbinds the address from the ME ID,
   the loan can't be repaid from that wallet and will default.
 
+## Agent credit lines (v1.4.0, 2026-12-14)
+An owner with an ME ID delegates to an agent wallet (a bot, a script, an AI agent) with a cap; the agent borrows with
+`agent_borrow { owner, amount, duration_seconds }` and receives the umec; it repays with `agent_repay { owner }`
+(or the owner repays with `repay {}`). `agent_lines { owner?, agent? }` lists lines with what the agent could borrow
+now. QUESTIONS.md Q12 has the design choices.
+
+Security notes:
+- **The owner carries the risk, by design.** An agent loan is the owner's loan: if the agent doesn't repay, the
+  owner's ME ID defaults and is locked in every Credwyn pool until someone repays it. Delegate only to an agent you
+  control, with a cap you can afford to repay yourself.
+- **Bounded exposure.** Per loan, an agent gets at most half the owner's tier limit (`AGENT_CAP_BPS`), whatever cap
+  the owner set, and no savings boost. There is still one open loan per ME ID, so all agents together can hold at most
+  one loan, and an agent loan blocks the owner's own borrowing until it is repaid. At most 5 lines per ME ID
+  (`TooManyAgentLines`), so no one can bloat storage through one ME ID.
+- **Every borrow re-checks the owner.** KYC level, active ME ID, no open loan or default on the pool's Passport: the
+  same checks as a normal borrow. A line from an owner who later drops below the KYC level can't be used
+  (`KycTooLow`). Delegating needs an active ME ID; it doesn't need the KYC level.
+- **Only the right wallet.** Borrowing needs the line from that ME ID to that agent (`NoAgentLine`): a stranger,
+  another agent, or a revoked agent is refused. `agent_repay` works only for the agent that borrowed
+  (`Unauthorized`), and never for the owner's own loan. A revoked agent can still repay the loan it opened.
+- **No tier farming beyond the normal rules.** An agent loan earns a tier step only under the P15 rules (at least half
+  the tier limit, held at least `min_duration_seconds`, repaid on time). The agent cap is exactly half the tier limit,
+  so an agent loan at its cap counts, and nothing smaller does.
+- **Pause** blocks `agent_borrow` like `borrow`; repay and revoke keep working.
+- **Known limit:** a line is keyed by ME ID, and the agent names the owner by wallet address. If ME moves the ME ID to
+  another address, the line stays, and the agent must name the new address.
+
+Tests: 10 cases in `contracts/credwyn-pool/src/tests.rs` (from `agent_borrows_on_the_owners_me_id_and_the_owner_climbs`
+to `loans_stored_before_v1_4_still_load`), and the `agent` run-record story on a migrated local devnet
+(all 10 steps as expected).
+
+## Upgrades: who can change the code
+Each contract was instantiated with the deploy wallet as its **wasm admin**, so that wallet can migrate the contract to
+new code (this is how v1.4.0 shipped: same addresses, same state, same loans). This is a trust assumption the
+pool's own `admin` rules don't cover: the wasm admin could, in principle, migrate to code that moves the pool's money.
+For the hackathon the wasm admin is the team's test deploy wallet (`me1wqk6…kt6` on the testnet; ph0enix's key on
+the devnet). Before real money, the wasm admin should go to a multisig or a DAO, or be cleared
+(`med tx wasm clear-contract-admin`) once the code is final.
+
 ## Building and deploying (C7)
 Contracts build with Rust 1.81 (the chain's wasmvm 1.4 rejects newer output). One command builds all three into
 `artifacts/` with checksums (CI runs it too):
@@ -147,6 +190,11 @@ number); the judge pool uses the `judge_mode` durations. Endpoints are in `scrip
 It refuses to replace an existing `deployments/<network>.json` without `--force`. `--no-judge` skips the judge pool;
 `CREDWYN_ADMIN` in `.env` sets a different admin. `deployments/local.json` (your own devnet) is git-ignored.
 
+Upgrading in place (v1.4.0 onwards): `node scripts/deploy/migrate.mjs --network <name> [--dry-run]` uploads
+`artifacts/credwyn_pool.wasm` once and migrates the main and judge pools (`--contracts` to pick). It checks first that
+the deployer is each pool's wasm admin, then that config and totals are unchanged and every stored loan still loads,
+and writes the new code id and interface version into `deployments/<network>.json`.
+
 ## Run records (C9)
 `node scripts/deploy/run-records.mjs --network <name>` plays the demo stories on a real chain and records every
 transaction as evidence: hash, height, result, the contract's events, and the state before and after each story.
@@ -159,6 +207,10 @@ Stories:
   `deposit_kept: true`.
 - **default:** a loan misses its due date and grace and is marked defaulted (an early `mark_default` gets `NotDue`).
   The same ME ID gets `OpenLoanOrDefault`, a new wallet gets `NoMeId`, and repaying the default brings the tier back to 0.
+- **agent** (v1.4.0): an agent without a line gets `NoAgentLine`. The borrower (as owner) delegates, and over the cap
+  gets `ExceedsLimit`. The agent borrows on the owner's ME ID (the event names the agent), and the owner's own loan
+  gets `OpenLoanOrDefault`. The agent repays on time, the owner's tier goes up, the owner revokes, and the agent gets
+  `NoAgentLine`.
 
 Refusals are sent with a fixed gas limit, so they land on chain as failed transactions with a hash. The script uses
 the judge set by default (`--set main` for the main pool), so a full run takes about ten minutes. It writes
