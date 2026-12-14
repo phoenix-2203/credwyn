@@ -223,14 +223,19 @@ the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_M
 `RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
 
-## Deployments (interface 1.3.0)
-Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`). Both networks run the same wasm:
+## Deployments (interface 1.4.0 on the testnet)
+Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`).
 
 | Code | sha256 (`scripts/deploy/build.sh`, Rust 1.81) | Testnet code | Devnet code |
 |---|---|---|---|
-| credwyn-passport | `3c3883745c458f46c0ac11d089e67920403cb98e259778d9e46830ec710f617c` | 105 | 7 |
-| credwyn-pool | `7b4e1934b99f67245ad00b4d5ebf42613f98004e4bfcb70af8062f64569d81b3` | 106 | 8 |
-| credwyn-partner-demo | `ef2e1034851f2fa13295dfb886b331be4366b2e2d095413fbca05d4d0b55558d` | 107 | 9 |
+| credwyn-passport (v1.3.0 build, unchanged) | `3c3883745c458f46c0ac11d089e67920403cb98e259778d9e46830ec710f617c` | 105 | 7 |
+| credwyn-pool **v1.4.0** (agent lines) | `0f2bb9e94efa2044d88875043ca553716ec8e9f8b46c35f244f84a0c4600d176` | **181** | 8 (v1.3.0) until PRODUCT migrates |
+| credwyn-pool v1.3.0 (before the migration) | `7b4e1934b99f67245ad00b4d5ebf42613f98004e4bfcb70af8062f64569d81b3` | 106 | 8 |
+| credwyn-partner-demo (v1.3.0 build, unchanged) | `ef2e1034851f2fa13295dfb886b331be4366b2e2d095413fbca05d4d0b55558d` | 107 | 9 |
+
+The testnet main and judge pools were **migrated in place** to code 181 on 2026-12-15 (txs `402AD20F…ED451` and
+`48C384A5…78098`, heights 5851397–5851398), from the deploy wallet (their wasm admin). Addresses, config, totals and
+all 8 stored loans are unchanged (checked by `migrate.mjs`). The Passports and partner demos were not touched.
 
 Public testnet (`mechain_400-1`, me-hub v2.0.20):
 
