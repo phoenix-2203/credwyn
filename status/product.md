@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: ph0enix)
-_Last updated: 2026-12-10_
+_Last updated: 2026-12-14_
 
 ## Done
 - Plan + starter pack committed
@@ -53,21 +53,34 @@ _Last updated: 2026-12-10_
   sim, story, #56 wording, P16 Lend note, badge shown as not eligible after a default), #57 reviewed
 - Drafts (PR #37) on v1.3.0: new run-record table, addresses, tier rule, security pass; video script shows the hold
 
+- 11–13 Dec: brand kit and logo (#64); UI to fit HARBOR, premium light/dark themes, live hero passport (#65–#67,
+  #70, #71); judge check, 30/30 from the chain in ~10 s (#72); Get started page with calendar reminders (#73); story
+  rewrite and business model (#74); real-user counter (#75); Chinese README and description (#76); README in the
+  Arra/Imprest structure, Quabnix Labs team, badges, MIT licence (#69, #77, #78); name ph0enix everywhere in our
+  files (#79). Efe repaid her testnet default (lender value +3.51%).
+- P35 (14 Dec): Borrow can open a savings deposit of the kind the pool reads on the testnet, and marks older-kind
+  deposits instead of offering them (issue #30). Tested on the testnet over RPC and REST (Chika, deposits 28 and 29,
+  0.05 MEC for 1 day each) and in the browser on the mock.
+
 ## In progress
-- Stories on v1.3.0 (devnet and testnet main pool): on-time loans are held an hour before repaying, so they advance
-  over several runs tonight (scheduled); Efe's defaults after ~23:00 UTC Dec 11 (devnet) and ~00:00 UTC Dec 12 (testnet)
+- PR for P35 (closes #30).
 
 ## Next
-- Switch the live site to the testnet: `git pull && NETWORK=testnet bash app/deploy/setup.sh` on the VPS (v1.3.0)
-- Video (3–5 min) from the script in `docs/submission/video-script.md`
-- P9: two or three real users try the testnet app; short quotes for the submission
-- Fill the last [brackets] in the drafts (video URL, run-record path once CHAIN commits it), merge #37
-- Optional: custom domain instead of sslip.io
+- ph0enix: deploy latest main to the VPS (`cd ~/credwyn && git pull && NETWORK=testnet bash app/deploy/setup.sh`).
+- ph0enix: send both team testnet ME IDs for `TEAM_DIDS`; find 2–3 real testers with ME IDs, then a Named users
+  section with their words.
+- Fri 18 Dec: film the video (reopen Ada's 1-day fixed deposit just before, from the app now); add its link in the
+  README (two places) and the description.
+- Agents UI only if CHAIN says go on agent credit lines (was due 14 Dec noon UTC).
 
 ## Blockers
-- None. Testnet MEC is tight (faucet 2 MEC/address/day): pools hold 4 MEC (main) and 3 MEC (judge).
+- None. Testnet MEC is still tight (faucet 2 MEC/address/day).
 
 ## Notes for CHAIN lane
+- 14 Dec: from Node, the testnet RPC accepted CosmJS's POSTs again (P35 test, `transport: auto` chose RPC). The REST
+  fallback stays; worth re-checking before closing #46.
+- Remaining "Abayomi" mentions are in CHAIN files only (status/chain.md, deployments/runs/*.md,
+  contracts/me-query/src/lib.rs:352); please change them to ph0enix when you next touch those files.
 - P2 finding (simulated, illustrative assumptions): with tiers 2/5/10/25 MEC and a 2% fee, patient fraudsters
   repay three small loans and then default at 25 MEC. Tiers lose *more* than a flat 10 MEC limit unless
   more than ~60% of fraud is impatient. A slower ladder (2–3 repays per tier) didn't help. Worth considering
