@@ -5,7 +5,7 @@
 ![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
 ![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
+![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-success)
 ![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
 ![Run record](https://img.shields.io/badge/run%20record-16%20txs%20on%20chain-success)
 
@@ -122,7 +122,7 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 | **Earn on idle MEC:** fund the pool, earn the fee on every loan | MEC holders | **Live** on the testnet |
 | **Borrow more with savings behind you:** an ME fixed deposit raises the limit | Borrowers at tier 1 and up | **Live** on the testnet |
 | **Pay later at a shop or app** that runs its own pool on the shared Passport | Merchants and ME apps | Plan ([business model](docs/submission/business-model.md)) |
-| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Plan |
+| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Built in the contracts (v1.4.0, 10 attack tests); live once the testnet pools are upgraded |
 
 ## When money moves
 
@@ -212,19 +212,23 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 
 | Check | Where | Result |
 |---|---|---|
-| 30 pool tests, 11 Passport tests and 5 partner demo tests, including attack tests that each failed before their fix (dust loans, demotion by a smaller pool, a writer setting any tier, share inflation) | `contracts/*/src/tests.rs` (`cargo test --workspace`) | all pass |
+| 40 pool tests, 11 Passport tests and 5 partner demo tests, including attack tests that each failed before their fix (dust loans, demotion by a smaller pool, a writer setting any tier, share inflation) and the agent-line attacks (strangers, revoked agents, caps above half the tier, an agent default locking the owner) | `contracts/*/src/tests.rs` (`cargo test --workspace`) | all pass |
 | The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 17 pass |
 | Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
 | One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 30 checks pass |
 | The web app against the testnet in a browser: connect, KYC refusal, lend and withdraw, borrow and repay | Playwright, on a local build of the live site | no page errors |
-| Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job, [`artifacts/checksums.txt`](artifacts/checksums.txt) | match |
+| Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job; checksums table in [docs/contracts.md](docs/contracts.md) (Deployments) | match |
 | Two security reviews (8 and 10 December), with findings fixed or documented | [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130) | see below |
 
 ## Trust model and limits
 
 - **No admin access to money.** The pool admin can pause new loans and change settings for new loans only. Repay,
   withdraw and marking defaults keep working while paused.
+- **The team can upgrade the code during the hackathon.** The deploy wallet is the wasm admin of every contract, so it
+  can migrate them to new code at the same addresses. That is how agent credit lines (v1.4.0) ship without wiping a
+  passport. Before real money, the wasm admin moves to a multisig or is removed. Details: [docs/contracts.md](docs/contracts.md),
+  "Upgrades: who can change the code".
 - **Nobody can move a borrower's record by hand.** Only listed pools write to the Passport, and a repay can only keep
   the tier or raise it by one step.
 - **Lenders' MEC leaves the pool only as loans to borrowers or as withdrawals to lenders.**

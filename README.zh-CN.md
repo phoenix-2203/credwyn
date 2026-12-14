@@ -5,7 +5,7 @@
 ![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
 ![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Contract tests](https://img.shields.io/badge/contract%20tests-46%20passing-success)
+![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-success)
 ![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
 
 **记在你的 ME ID 上、任何 ME 应用都能读取的信用记录。**
@@ -130,6 +130,7 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 ## 信任模型与局限
 
 - **管理员无法动用资金。** 资金池管理员只能暂停新贷款、修改仅对新贷款生效的设置。暂停期间，还款、取回和标记违约照常可用。
+- **黑客松期间团队可以升级合约代码。** 部署钱包是每个合约的 wasm 管理员，可以在相同地址把合约迁移到新代码；代理信用额度（v1.4.0）就是这样上线的，不会清空任何 Passport。在使用真实资金之前，wasm 管理员会转为多签或被移除。详见 [docs/contracts.md](docs/contracts.md)。
 - **没有人能手动修改借款人的记录。** 只有列为写入者的资金池能写入 Passport，而且一次还款只能保持等级或升一级。
 
 **坦诚的局限：**
