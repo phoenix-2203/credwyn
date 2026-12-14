@@ -21,6 +21,18 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P18 · #90 (interface v1.4.0) was merged without ph0enix's approval
+- Raised: 2026-12-15 · investorquab · BOTH
+- Status: open, waiting for ph0enix's review after the merge
+- Context: #90 (agent credit lines, interface v1.4.0) was merged by investorquab at 2026-12-14 23:24 UTC with no
+  review. The process rule (DECISIONS 2026-12-10) says interface PRs merge only after the other lane approves, and the
+  author can't approve their own PR on GitHub. This is the same thing that happened with #57 (P17). Nothing is on chain yet:
+  the testnet pools are still v1.3.0 until the migration runs.
+- Options: A) ph0enix reviews #90 after the fact; CHAIN migrates the testnet once he OKs it (or fixes in a follow-up PR).
+  B) Migrate now and let ph0enix review after. C) Revert #90 and reopen it for a normal review.
+- Answer: (ph0enix / investorquab)
+- Follow-up: the testnet migration waits for the answer.
+
 ### Q12 · Agent credit lines: go or no-go for the final week, and which design?
 - Raised: 2026-12-14 · ph0enix (final-week plan) · BOTH
 - Status: answered (GO); waiting for ph0enix's approval of the interface PR
