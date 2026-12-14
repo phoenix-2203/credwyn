@@ -1,5 +1,5 @@
 # Status — CHAIN lane (owner: investorquab)
-_Last updated: 2026-12-14 · C1–C10 done; **C11 agent credit lines** in progress (final week)_
+_Last updated: 2026-12-15 · C1–C11 done; **agent credit lines live on the testnet (v1.4.0)**; follow-ups below_
 
 ## Done
 | Package | What | Where |
@@ -14,25 +14,22 @@ _Last updated: 2026-12-14 · C1–C10 done; **C11 agent credit lines** in progre
 | C8 | Judge set on its own Passport (Q09 = B), boost rule (Q10), first security review | #29, #48 |
 | C9 | Run records: the demo stories on chain with tx hashes as evidence | `scripts/deploy/run-records.mjs`, `deployments/runs/` |
 | C10 | Security pass, interface v1.3.0: dust loans can't climb tiers, no demotion, Passport one step at most; limits documented (P16) | #57, docs/contracts.md |
+| C11 | Agent credit lines, interface v1.4.0 (Q12): delegate / revoke / agent_borrow / agent_repay / agent_lines; 40 pool tests; testnet pools migrated in place to code 181; `migrate.mjs`; security notes | #90, #93, docs/contracts.md |
 
-Live (interface 1.3.0, same wasm checksums on both): **public testnet** codes 105–107 (`deployments/testnet.json`,
-deployed by CHAIN; main and judge pool 2 MEC each from the deploy wallet) and **devnet** codes 7–9
-(`deployments/devnet.json`, deployed by ph0enix). Testnet run record on v1.3.0: every step as expected, all 16 txs
-checked on chain (`deployments/runs/testnet-judge-20261210T215011Z.md`). Old v1.2.0 testnet pools are paused
-(empty, no open loans).
+Live: **public testnet** passport 105, pool and judge pool **181 (v1.4.0, migrated in place 2026-12-15)**, partner 107
+(`deployments/testnet.json`). Liquidity after the CHAIN top-up on 15 Dec: main pool 8.16 MEC, judge pool 6.125 MEC.
+**Devnet** codes 7–9, still v1.3.0, until ph0enix migrates it (`deployments/devnet.json`). Testnet run record v1.3.0:
+`deployments/runs/testnet-judge-20261210T215011Z.md`. Agent story passed on a migrated local devnet.
 
 ## In progress
-- **C11 agent credit lines (GO, QUESTIONS.md Q12), PR #90, interface v1.4.0, waiting for ph0enix's approval.**
-  Pool only: `delegate`, `revoke`, `agent_borrow`, `agent_repay`, `agent_lines`. 40 pool tests. Migration in place and the
-  `agent` run-record story both passed on a local devnet (all steps as expected).
-  After merge:
-  - CHAIN migrates the testnet main and judge pools with `scripts/deploy/migrate.mjs`; addresses stay the same, the
-    pool code id changes. A dry run passed: the deploy wallet is the admin of both pools.
-  - CHAIN then runs the testnet agent run record and updates `deployments/testnet.json`.
-  - PRODUCT migrates the devnet pools (ph0enix's key).
-  - Target: Wed 16 Dec night.
+- Testnet agent run record: needs a KYC-2 testnet ME ID wallet (P13, ph0enix's) as `RUN_BORROWER_MNEMONIC_TESTNET`:
+  `node scripts/deploy/run-records.mjs --network testnet --only agent`.
+- Devnet migration to v1.4.0 (ph0enix's key): `node scripts/deploy/migrate.mjs --network devnet --build`.
 
 ## Next (follow-ups only)
+- Thu 17 Dec: review the app against v1.4.0 (Agents UI, agent loans in the ledger, `NoAgentLine` / `TooManyAgentLines`
+  messages, judge check on code 181).
+- Fri 18 Dec feature freeze; Sat 19 final review of contract facts in README and docs (56 contract tests; issue #92).
 - Commit the `.json` of the v1.3.0 testnet run when ph0enix pushes it.
 - Keep the testnet deploy wallet `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` topped up from the faucet for demo top-ups.
 - After the hackathon: recovery index for repaid defaults (P16 = C).
@@ -42,7 +39,7 @@ checked on chain (`deployments/runs/testnet-judge-20261210T215011Z.md`). Old v1.
 - None.
 
 ## Notes for PRODUCT lane
-- Addresses come only from `deployments/<network>.json`; both networks are on interface 1.3.0.
+- Addresses come only from `deployments/<network>.json`. Testnet is on interface 1.4.0 (pool code 181); devnet on 1.3.0 until migrated.
 - Tier step = loan ≥ half its tier limit **and** held ≥ `min_duration_seconds` (1 h main, 60 s judge); repay event
   `tier_credit`. A repay never lowers the tier.
 - Partner demo: read `eligible` for "trusted now"; `unlocked` is history.
