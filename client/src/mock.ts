@@ -143,6 +143,9 @@ function seedState(now: number): MockState {
   };
 }
 
+/** Fixed-deposit terms (days) the mock's ME Hub offers, as on the devnet (DECISIONS.md 2026-12-08). */
+const MOCK_DEPOSIT_TERMS = [1, 7, 30, 90];
+
 const big = (s: string) => BigInt(s);
 const hex = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 16).toString(16)).join("").toUpperCase();
 const minBig = (a: bigint, b: bigint) => (a < b ? a : b);
@@ -224,6 +227,7 @@ export class MockClient implements CredwynClient {
   async meId(address: string) { await this.wait(); return this.s.meIds[address] ? structuredClone(this.s.meIds[address]) : null; }
   async balance(address: string) { await this.wait(); return this.bal(address).toString(); }
   async fixedDeposits(address: string) { await this.wait(); return structuredClone(this.s.deposits.filter(d => d.account === address)); }
+  async fixedDepositTerms() { await this.wait(); return [...MOCK_DEPOSIT_TERMS]; }
 
   // ---------- passport ----------
   async passport(did: Did): Promise<PassportResponse> {
@@ -427,6 +431,21 @@ export class MockClient implements CredwynClient {
     this.s.pool.defaultedPrincipal = (big(this.s.pool.defaultedPrincipal) + big(loan.amount)).toString();
     const p = this.passportFor(did);
     Object.assign(p, { defaults: p.defaults + 1, open_default: true, has_open_loan: false, updated_at: this.t() });
+    return this.tx();
+  }
+
+  // ---------- ME Hub fixed deposit ----------
+  async openFixedDeposit(sender: string, principal: Uint128, termDays: number): Promise<TxResult> {
+    await this.wait();
+    if (!MOCK_DEPOSIT_TERMS.includes(termDays)) throw new Error(`ME Hub offers no ${termDays}-day term.`);
+    const amount = big(principal);
+    if (amount <= 0n) throw new Error("Enter an amount above zero.");
+    if (amount > this.bal(sender)) throw new Error("Not enough MEC in this wallet.");
+    this.setBal(sender, this.bal(sender) - amount);
+    const id = Math.max(0, ...this.s.deposits.map(d => d.id)) + 1;
+    // interest is shown only; at the 5% a year the devnet uses
+    const interest = (amount * 500n * BigInt(termDays) / (10_000n * 365n)).toString();
+    this.s.deposits.push({ id, account: sender, principal: amount.toString(), interest, start_time: this.t(), end_time: this.t() + termDays * DAY });
     return this.tx();
   }
 
