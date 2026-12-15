@@ -37,7 +37,7 @@ const clearAdaLoan = async (m: MockClient, id: (k: string) => DemoIdentity) => {
 const STEPS: Step[] = [
   { title: "A good record", what: "Ada has repaid three loans, two on time.", look: "Her tier, the ladder, and a stamp for every loan.", wallet: "ada", go: "/passport" },
   { title: "Borrow with savings", what: "Ada's 40 MEC fixed deposit raises her limit while it stays locked.", look: "Pick the deposit and watch the limit change. Try the 8 MEC one with a 30-day loan.", wallet: "ada", go: "/borrow" },
-  { title: "Give an agent a line", what: "Ada lets her AI agent borrow on her ME ID, capped at half her tier limit.", look: "On her passport, under Agents: use her agent's wallet, set a cap, give the line. Its loans will be hers.", wallet: "ada", go: "/passport#agents", setup: clearAdaLoan },
+  { title: "Give an agent a line", what: "Ada lets her bot borrow on her ME ID, capped at half her tier limit.", look: "On her passport, under Agents: use her agent's wallet, set a cap, give the line. Its loans will be hers.", wallet: "ada", go: "/passport#agents", setup: clearAdaLoan },
   {
     title: "The agent borrows for Ada", what: "Ada's agent has no ME ID, only her line. It borrows on her ME ID and the MEC comes to the agent.", look: "Borrow, move the demo clock an hour, repay: Ada's passport gets the stamp and her tier moves.", wallet: "bot", go: "/borrow",
     setup: async (m, id) => {

@@ -122,7 +122,7 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 | **Earn on idle MEC:** fund the pool, earn the fee on every loan | MEC holders | **Live** on the testnet |
 | **Borrow more with savings behind you:** an ME fixed deposit raises the limit | Borrowers at tier 1 and up | **Live** on the testnet |
 | **Pay later at a shop or app** that runs its own pool on the shared Passport | Merchants and ME apps | Plan ([business model](docs/submission/business-model.md)) |
-| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Live on the testnet (v1.4.0): give a line on your Passport page; [run record](deployments/runs/testnet-judge-20261214T234614Z.md) |
+| **Agents borrowing for their owner,** on the owner's ME ID and limit | People who run a bot, script or AI agent; the pool sees only a wallet the owner approved | Live on the testnet (v1.4.0): give a line on your Passport page; [run record](deployments/runs/testnet-judge-20261214T234614Z.md), played by a script |
 
 ## When money moves
 
