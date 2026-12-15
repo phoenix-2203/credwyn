@@ -4,7 +4,7 @@
 //
 //   node scripts/deploy/run-records.mjs --network <local|devnet|testnet> [--set judge|main] [--fresh-actors]
 //        [--lend <MEC>] [--loan <MEC>] [--fd <MEC>] [--fd-term <days>] [--only lender,climb,boost,default,kyc,noid,agent]
-//        [--depositor lender|kyc1|plain] [--same-me-id] [--note <text>]
+//        [--depositor lender|kyc1|plain] [--same-me-id] [--test-wallets] [--note <text>]
 //
 // Stories (QUESTIONS.md Q03, Q06, Q07, Q09, Q10, P12):
 //   lender   a lender deposits into the pool
@@ -32,6 +32,9 @@
 // --depositor kyc1|plain makes that wallet the one that deposits in the lender story (any wallet may lend: no ME ID
 // needed). The deployer still pays gas for generated wallets and marks defaults.
 // The lender is the deployer (DEPLOYER_MNEMONIC_<NETWORK> or DEPLOYER_MNEMONIC). The "new wallet" is generated.
+// --test-wallets (C12) keeps the deployer out of the run: the borrower pays the gas it hands out, the KYC 1 wallet (or
+// the plain one) marks defaults, the plain wallet is the "new wallet" a defaulter tries, and the agent is a fixed wallet
+// RUN_AGENT_MNEMONIC_<NETWORK> that its owner tops up. Nothing is generated, nothing swept.
 //
 // Output: deployments/runs/<network>-<UTC time>.json and .md. Exits 1 if any step didn't do what the story expects.
 import { execFileSync } from "node:child_process";
@@ -39,7 +42,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
+import { CosmWasmClient, SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
 import { DirectSecp256k1HdWallet, Registry } from "@cosmjs/proto-signing";
 import { GasPrice, calculateFee, defaultRegistryTypes } from "@cosmjs/stargate";
 import { wasmTypes } from "@cosmjs/cosmwasm-stargate";
@@ -83,7 +86,7 @@ function usage(code, msg) {
 }
 
 function parseArgs(argv) {
-  const a = { network: null, set: "judge", fresh: false, lend: "5", loan: "1", fd: "4", fdTerm: 1, only: STORIES, note: null, sameMeId: false, depositor: "lender" };
+  const a = { network: null, set: "judge", fresh: false, lend: "5", loan: "1", fd: "4", fdTerm: 1, only: STORIES, note: null, sameMeId: false, depositor: "lender", testWallets: false };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const next = () => { if (i + 1 >= argv.length) usage(1, `${k} needs a value`); return argv[++i]; };
@@ -98,12 +101,14 @@ function parseArgs(argv) {
     else if (k === "--note") a.note = next();
     else if (k === "--same-me-id") a.sameMeId = true;
     else if (k === "--depositor") a.depositor = next();
+    else if (k === "--test-wallets") a.testWallets = true;
     else if (k === "-h" || k === "--help") usage(0);
     else usage(1, `unknown argument: ${k}`);
   }
   if (!a.network) usage(1, "--network is required");
   if (!["judge", "main"].includes(a.set)) usage(1, "--set must be judge or main");
   for (const s of a.only) if (!STORIES.includes(s)) usage(1, `unknown story: ${s} (known: ${STORIES.join(", ")})`);
+  if (a.testWallets && a.fresh) usage(1, "--test-wallets and --fresh-actors don't mix");
   if (!["lender", "kyc1", "plain"].includes(a.depositor)) usage(1, "--depositor must be lender, kyc1 or plain");
   if (!Number.isInteger(a.fdTerm) || a.fdTerm < 1) usage(1, "--fd-term must be a whole number of days");
   return a;
@@ -171,9 +176,11 @@ async function main() {
   }
 
   const lenderMn = process.env[`DEPLOYER_MNEMONIC_${NET}`] || process.env.DEPLOYER_MNEMONIC;
-  if (!lenderMn) throw new Error(`DEPLOYER_MNEMONIC_${NET} / DEPLOYER_MNEMONIC is not set`);
-  const lender = await actor("lender", lenderMn);
-  const q = (contract, msg) => lender.client.queryContractSmart(contract, msg);
+  const needLender = !args.testWallets || (args.only.includes("lender") && args.depositor === "lender");
+  if (needLender && !lenderMn) throw new Error(`DEPLOYER_MNEMONIC_${NET} / DEPLOYER_MNEMONIC is not set`);
+  const lender = needLender ? await actor("lender", lenderMn) : null;
+  const reader = await CosmWasmClient.connect(net.rpc);
+  const q = (contract, msg) => reader.queryContractSmart(contract, msg);
 
   const record = {
     kind: "credwyn-run-record",
@@ -253,7 +260,7 @@ async function main() {
   }
 
   async function chainTime() {
-    const b = await lender.client.getBlock();
+    const b = await reader.getBlock();
     return Math.floor(new Date(b.header.time).getTime() / 1000);
   }
   async function waitUntil(t, why) {
@@ -275,8 +282,8 @@ async function main() {
     if (left <= MIN_FEE) return;
     const fee = { amount: [{ denom: DENOM, amount: MIN_FEE.toString() }], gas: "100000" };
     try {
-      const r = await from.client.sendTokens(from.address, lender.address, [{ denom: DENOM, amount: (left - MIN_FEE).toString() }], fee, "Credwyn: leftover back");
-      story.steps.push({ note: `${from.role}: ${fmt((left - MIN_FEE).toString())} sent back to the lender (tx ${r.transactionHash})` });
+      const r = await from.client.sendTokens(from.address, (funder ?? lender).address, [{ denom: DENOM, amount: (left - MIN_FEE).toString() }], fee, "Credwyn: leftover back");
+      story.steps.push({ note: `${from.role}: ${fmt((left - MIN_FEE).toString())} sent back to the wallet that funded it (tx ${r.transactionHash})` });
     } catch (e) {
       story.steps.push({ note: `${from.role}: leftover not swept (${String(e.message ?? e).slice(0, 120)})` });
     }
@@ -325,7 +332,7 @@ async function main() {
     }
     for (const role of Object.keys(A)) await waitForDid(A[role]);
   } else {
-    for (const [role, key] of [["borrower", "BORROWER"], ["defaulter", "DEFAULTER"], ["kyc1", "KYC1"], ["plain", "PLAIN"]]) {
+    for (const [role, key] of [["borrower", "BORROWER"], ["defaulter", "DEFAULTER"], ["kyc1", "KYC1"], ["plain", "PLAIN"], ["agent", "AGENT"]]) {
       const mn = process.env[`RUN_${key}_MNEMONIC_${NET}`];
       if (mn) { A[role] = await actor(role, mn); record.actors[role] = { address: A[role].address, source: ".env" }; }
     }
@@ -336,7 +343,14 @@ async function main() {
     A.defaulter = A.borrower;
     record.actors.defaulter = { ...record.actors.borrower, note: "same ME ID as the borrower (--same-me-id)" };
   }
-  record.actors.lender = { address: lender.address, source: "deployer" };
+  if (lender) record.actors.lender = { address: lender.address, source: "deployer" };
+  // Who hands out gas and who marks defaults: the deployer, or with --test-wallets the test wallets themselves.
+  const funder = args.testWallets ? A.borrower : lender;
+  const keeper = args.testWallets ? (A.kyc1 ?? A.plain) : lender;
+  if (args.testWallets) {
+    if (want.has("default") && !keeper) throw new Error("--test-wallets: the default story needs RUN_KYC1_ or RUN_PLAIN_MNEMONIC_" + NET + " as the keeper");
+    if (want.has("agent") && !A.agent) throw new Error("--test-wallets: the agent story needs RUN_AGENT_MNEMONIC_" + NET);
+  }
   const lim = (who, extra = {}) => [C.pool, { limit: { address: who.address, ...extra } }];
   const pp = (who) => [C.passport, { passport_by_address: { address: who.address } }];
   const partner = (who) => [C.partner, { is_unlocked: { address: who.address } }];
@@ -374,7 +388,7 @@ async function main() {
     if (!w) {
       w = await freshActor("new wallet");
       record.actors["new wallet"] = { address: w.address, source: "generated, no ME ID" };
-      await send(lender, w, (UMEC / 50n).toString(), "Credwyn: gas for the new wallet");
+      await send(funder, w, (UMEC / 50n).toString(), "Credwyn: gas for the new wallet");
     }
     await snapshot("limit", { limit: lim(w) });
     await exec(w, "borrow without an ME ID", C.pool, { borrow: { amount: mec(args.loan), duration_seconds: cfg.min_duration_seconds } },
@@ -474,18 +488,22 @@ async function main() {
       const dur = cfg.min_duration_seconds;
       await exec(d, `borrow ${fmt(amount)} for ${dur}s`, C.pool, { borrow: { amount, duration_seconds: dur } });
       const loan = await q(C.pool, { loan: { did: s0.limit.did } });
-      await exec(lender, "mark_default before default_at", C.pool, { mark_default: { did: loan.did } }, { expect: "NotDue" });
+      await exec(keeper, "mark_default before default_at", C.pool, { mark_default: { did: loan.did } }, { expect: "NotDue" });
       await waitUntil(loan.default_at + 1, `default_at (due + ${cfg.grace_seconds}s grace)`);
-      // Anyone may call it (QUESTIONS.md Q06): here the lender does.
-      await exec(lender, "mark_default after default_at (anyone)", C.pool, { mark_default: { did: loan.did } });
+      // Anyone may call it (QUESTIONS.md Q06): here the lender does, or the keeper test wallet.
+      await exec(keeper, "mark_default after default_at (anyone)", C.pool, { mark_default: { did: loan.did } });
       await snapshot("after the default", { passport: pp(d), partner: partner(d), loan: [C.pool, { loan: { did: loan.did } }] });
       await exec(d, "same ME ID borrows again", C.pool, { borrow: { amount, duration_seconds: dur } }, { expect: "OpenLoanOrDefault" });
       // A new wallet has no ME ID; a new ME ID needs a new KYC (QUESTIONS.md Q03).
-      const fresh = await freshActor("new wallet");
-      record.actors["new wallet"] = { address: fresh.address, source: "generated, no ME ID" };
-      await send(lender, fresh, (UMEC / 50n).toString(), "Credwyn C9: gas for the new wallet");
+      const useC = args.testWallets && A.plain;
+      const fresh = useC ? A.plain : await freshActor("new wallet");
+      if (useC) note("the defaulter's other wallet (test wallet C, no ME ID) tries to borrow");
+      else {
+        record.actors["new wallet"] = { address: fresh.address, source: "generated, no ME ID" };
+        await send(funder, fresh, (UMEC / 50n).toString(), "Credwyn C9: gas for the new wallet");
+      }
       await exec(fresh, "new wallet borrows", C.pool, { borrow: { amount, duration_seconds: dur } }, { expect: "NoMeId" });
-      await sweep(fresh);
+      if (!useC) await sweep(fresh);
       const owed = (BigInt(loan.amount) + BigInt(loan.fee)).toString();
       await exec(d, `repay the defaulted loan (${fmt(owed)})`, C.pool, { repay: {} }, { funds: [{ denom: DENOM, amount: owed }] });
       const s2 = await snapshot("after the way back", { passport: pp(d), limit: lim(d) });
@@ -502,8 +520,10 @@ async function main() {
     const o = A.borrower;
     if (!o) note("skipped: no borrower to act as the owner (RUN_BORROWER_MNEMONIC_<NETWORK> or --fresh-actors)");
     else {
-      const agent = await freshActor("agent");
-      record.actors.agent = { address: agent.address, source: "generated, no ME ID (the owner's agent)" };
+      const fixedAgent = args.testWallets && A.agent;
+      const agent = fixedAgent ? A.agent : await freshActor("agent");
+      if (!fixedAgent) record.actors.agent = { address: agent.address, source: "generated, no ME ID (the owner's agent)" };
+      else record.actors.agent = { address: agent.address, source: ".env, test wallet D: the owner's agent, no ME ID" };
       const lines = (who) => [C.pool, { agent_lines: { owner: who.address } }];
       const s0 = await snapshot("before", { limit: lim(o), passport: pp(o), lines: lines(o) });
       if (s0.passport?.has_open_loan || s0.passport?.open_default) throw new Error("owner already has an open loan or default in this set");
@@ -511,7 +531,14 @@ async function main() {
       const cap = (BigInt(cfg.tier_limits[tier]) / 2n).toString(); // AGENT_CAP_BPS: half the tier limit
       // the agent pays the 2% fee on top of what it borrowed, plus gas
       const agentFunds = BigInt(cap) * BigInt(cfg.fee_bps) / 10000n + UMEC / 50n;
-      await send(lender, agent, agentFunds.toString(), "Credwyn C11: fee and gas for the agent");
+      // The owner tops the agent up (like a real owner funding their bot); a fixed agent only gets what it lacks.
+      const have = BigInt((await reader.getBalance(agent.address, DENOM)).amount);
+      if (have < agentFunds) await send(funder, agent, (agentFunds - have).toString(), "Credwyn C11: fee and gas for the agent");
+      else note(`the agent already holds ${fmt(have)}: no top-up`);
+      // A fixed agent may still hold a line from an earlier run: revoke it first so the story starts clean.
+      if (fixedAgent && (await q(C.pool, { agent_lines: { owner: o.address, agent: agent.address } })).lines?.length) {
+        await exec(o, "revoke the line left from an earlier run", C.pool, { revoke: { agent: agent.address } });
+      }
       const dur = Math.max(cfg.min_duration_seconds, judge ? 120 : 86400);
       const ab = (amount) => ({ agent_borrow: { owner: o.address, amount, duration_seconds: dur } });
       await exec(agent, "agent borrows without a line", C.pool, ab(cap), { expect: "NoAgentLine" });
@@ -540,7 +567,7 @@ async function main() {
       check(tierStep, s2.passport?.tier === Math.min(tier + 1, cfg.tier_limits.length - 1), `tier ${tier} → ${s2.passport?.tier}`);
       await exec(o, "owner revokes the agent", C.pool, { revoke: { agent: agent.address } });
       await exec(agent, "agent borrows after the revoke", C.pool, ab(available), { expect: "NoAgentLine" });
-      await sweep(agent);
+      if (!fixedAgent) await sweep(agent);
       await snapshot("after", { lines: lines(o), limit: lim(o) });
     }
   }
