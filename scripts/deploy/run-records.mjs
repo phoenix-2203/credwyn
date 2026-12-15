@@ -3,11 +3,13 @@
 // (hash, height, result, the contract's events) and the state before and after, as evidence for the submission.
 //
 //   node scripts/deploy/run-records.mjs --network <local|devnet|testnet> [--set judge|main] [--fresh-actors]
-//        [--lend <MEC>] [--loan <MEC>] [--fd <MEC>] [--fd-term <days>] [--only lender,climb,boost,default,kyc]
+//        [--lend <MEC>] [--loan <MEC>] [--fd <MEC>] [--fd-term <days>] [--only lender,climb,boost,default,kyc,noid,agent]
+//        [--depositor lender|kyc1|plain] [--same-me-id] [--note <text>]
 //
 // Stories (QUESTIONS.md Q03, Q06, Q07, Q09, Q10, P12):
 //   lender   a lender deposits into the pool
 //   kyc      a KYC level 1 ME ID is refused (KycTooLow)
+//   noid     a wallet with no ME ID is refused (NoMeId): RUN_PLAIN_MNEMONIC_<NETWORK>, else a generated wallet
 //   climb    tier 0 → partner locked → borrow → second loan refused (OpenLoanOrDefault) → repay on time → tier 1
 //            → the partner app unlocks (a second app reading the same record)
 //   boost    "for contracts" fixed deposit → limit shows the boost → boosted loan → repay (deposit_kept)
@@ -26,6 +28,9 @@
 //   RUN_BORROWER_MNEMONIC_<NETWORK>   KYC 2 ME ID, no open loan in the set (climb, boost)
 //   RUN_DEFAULTER_MNEMONIC_<NETWORK>  KYC 2 ME ID, no open loan in the set (default)
 //   RUN_KYC1_MNEMONIC_<NETWORK>       KYC 1 ME ID (kyc), optional
+//   RUN_PLAIN_MNEMONIC_<NETWORK>      a wallet with no ME ID (noid), optional
+// --depositor kyc1|plain makes that wallet the one that deposits in the lender story (any wallet may lend: no ME ID
+// needed). The deployer still pays gas for generated wallets and marks defaults.
 // The lender is the deployer (DEPLOYER_MNEMONIC_<NETWORK> or DEPLOYER_MNEMONIC). The "new wallet" is generated.
 //
 // Output: deployments/runs/<network>-<UTC time>.json and .md. Exits 1 if any step didn't do what the story expects.
@@ -46,7 +51,7 @@ const ROOT = resolve(HERE, "..", "..");
 const PREFIX = "me";
 const DENOM = "umec";
 const UMEC = 100_000_000n;
-const STORIES = ["lender", "kyc", "climb", "boost", "default", "agent"];
+const STORIES = ["lender", "kyc", "noid", "climb", "boost", "default", "agent"];
 // Error codes from INTERFACE.md, longest first so `DurationTooLong` wins over a shorter prefix.
 const CODES = [
   "NoMeId", "DidInactive", "KycTooLow", "OpenLoanOrDefault", "ExceedsLimit", "DurationTooShort", "DurationTooLong",
@@ -78,7 +83,7 @@ function usage(code, msg) {
 }
 
 function parseArgs(argv) {
-  const a = { network: null, set: "judge", fresh: false, lend: "5", loan: "1", fd: "4", fdTerm: 1, only: STORIES, note: null, sameMeId: false };
+  const a = { network: null, set: "judge", fresh: false, lend: "5", loan: "1", fd: "4", fdTerm: 1, only: STORIES, note: null, sameMeId: false, depositor: "lender" };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const next = () => { if (i + 1 >= argv.length) usage(1, `${k} needs a value`); return argv[++i]; };
@@ -92,12 +97,14 @@ function parseArgs(argv) {
     else if (k === "--only") a.only = next().split(",").map((s) => s.trim()).filter(Boolean);
     else if (k === "--note") a.note = next();
     else if (k === "--same-me-id") a.sameMeId = true;
+    else if (k === "--depositor") a.depositor = next();
     else if (k === "-h" || k === "--help") usage(0);
     else usage(1, `unknown argument: ${k}`);
   }
   if (!a.network) usage(1, "--network is required");
   if (!["judge", "main"].includes(a.set)) usage(1, "--set must be judge or main");
   for (const s of a.only) if (!STORIES.includes(s)) usage(1, `unknown story: ${s} (known: ${STORIES.join(", ")})`);
+  if (!["lender", "kyc1", "plain"].includes(a.depositor)) usage(1, "--depositor must be lender, kyc1 or plain");
   if (!Number.isInteger(a.fdTerm) || a.fdTerm < 1) usage(1, "--fd-term must be a whole number of days");
   return a;
 }
@@ -318,7 +325,7 @@ async function main() {
     }
     for (const role of Object.keys(A)) await waitForDid(A[role]);
   } else {
-    for (const [role, key] of [["borrower", "BORROWER"], ["defaulter", "DEFAULTER"], ["kyc1", "KYC1"]]) {
+    for (const [role, key] of [["borrower", "BORROWER"], ["defaulter", "DEFAULTER"], ["kyc1", "KYC1"], ["plain", "PLAIN"]]) {
       const mn = process.env[`RUN_${key}_MNEMONIC_${NET}`];
       if (mn) { A[role] = await actor(role, mn); record.actors[role] = { address: A[role].address, source: ".env" }; }
     }
@@ -339,11 +346,14 @@ async function main() {
   // ---- lender
   if (want.has("lender")) {
     begin("lender", "A lender funds the pool");
-    await snapshot("before", { pool: [C.pool, { pool: {} }], lender: [C.pool, { lender: { address: lender.address } }] });
+    const dep = args.depositor === "lender" ? lender : A[args.depositor];
+    if (!dep) throw new Error(`--depositor ${args.depositor}: RUN_${args.depositor.toUpperCase()}_MNEMONIC_${NET} is not set`);
+    if (dep !== lender) note(`the ${args.depositor} wallet lends: depositing needs no ME ID`);
+    await snapshot("before", { pool: [C.pool, { pool: {} }], lender: [C.pool, { lender: { address: dep.address } }] });
     if (BigInt(mec(args.lend)) > 0n) {
-      await exec(lender, "deposit", C.pool, { deposit: {} }, { funds: [{ denom: DENOM, amount: mec(args.lend) }] });
+      await exec(dep, "deposit", C.pool, { deposit: {} }, { funds: [{ denom: DENOM, amount: mec(args.lend) }] });
     } else note("--lend 0: no deposit");
-    await snapshot("after", { pool: [C.pool, { pool: {} }], lender: [C.pool, { lender: { address: lender.address } }] });
+    await snapshot("after", { pool: [C.pool, { pool: {} }], lender: [C.pool, { lender: { address: dep.address } }] });
   }
 
   // ---- kyc
@@ -355,6 +365,21 @@ async function main() {
       await exec(A.kyc1, "borrow at KYC 1", C.pool, { borrow: { amount: mec(args.loan), duration_seconds: cfg.min_duration_seconds } },
         { expect: "KycTooLow" });
     }
+  }
+
+  // ---- noid
+  if (want.has("noid")) {
+    begin("noid", "A wallet without an ME ID is refused");
+    let w = A.plain;
+    if (!w) {
+      w = await freshActor("new wallet");
+      record.actors["new wallet"] = { address: w.address, source: "generated, no ME ID" };
+      await send(lender, w, (UMEC / 50n).toString(), "Credwyn: gas for the new wallet");
+    }
+    await snapshot("limit", { limit: lim(w) });
+    await exec(w, "borrow without an ME ID", C.pool, { borrow: { amount: mec(args.loan), duration_seconds: cfg.min_duration_seconds } },
+      { expect: "NoMeId" });
+    if (!A.plain) await sweep(w);
   }
 
   // ---- climb
