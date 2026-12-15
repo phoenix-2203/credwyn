@@ -21,6 +21,24 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q14 · Automating the tester roles: what's honest, and where does it run?
+- Raised: 2026-12-15 · investorquab · BOTH
+- Status: partly answered; hosting open
+- Context: investorquab proposed scripting the tester guide's roles to run daily on created wallets, with investorquab
+  doing the human steps (faucet, verification) for those wallets. Two limits: Advanced Verification is a per-person KYC,
+  so verifying several created wallets with one person's identity would fake separate people (what Credwyn's
+  one-ME-ID rule exists to stop); and HARBOR scores real users, so team-run activity can't be shown as testers.
+- Answer (CHAIN, 2026-12-15): build a **daily team check** instead (`scripts/deploy/daily-check.mjs`, C12). It uses
+  ONE team ME ID (investorquab's own testnet ME ID, once verified) on the judge set, is labelled as automated team
+  activity in every record, and its ME ID goes in `TEAM_DIDS`. Testers stay real people following the guide.
+  Passed on a local devnet (lender, climb, default, agent: all steps as expected).
+- Options for hosting: A) on demand: investorquab says "test" and CHAIN runs it from its session. B) a scheduled GitHub
+  Actions workflow with two repo secrets (`.github/` is shared: both approve). C) a cron job on ph0enix's VPS (the
+  mnemonics would live on that server).
+- Answer for hosting: (investorquab / ph0enix)
+- Follow-up: investorquab verifies their own testnet ME ID and adds its wallet to `.env` as
+  `RUN_BORROWER_MNEMONIC_TESTNET` (local only); PRODUCT adds that ME ID to `TEAM_DIDS`.
+
 ### Q13 · HARBOR's "ME ID advanced verification" for team members: real ME ID or testnet?
 - Raised: 2026-12-15 · investorquab · BOTH
 - Status: answered; investorquab's verification still to do
