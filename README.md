@@ -22,7 +22,7 @@ ME app can check a Passport before it trusts someone.
 - **Check every claim in one command** (read-only, no wallet, about 10 seconds): `node scripts/seed/judge-check.mjs`
 - **Guided demo, no wallet needed (about 5 minutes):** https://demo.credwyn.104-251-218-80.sslip.io/judge/
 - **A real passport, read from the chain:** look up any ME ID on the landing page, or open [Ada, tier 2](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
-- **Run record:** every rule played on the testnet, each transaction linked: [`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)
+- **Run record:** every rule played on the testnet, each transaction linked: [`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md), and agent credit lines: [`testnet-judge-20261214T234614Z.md`](deployments/runs/testnet-judge-20261214T234614Z.md)
 
 Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and trading**.
 
@@ -122,7 +122,7 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 | **Earn on idle MEC:** fund the pool, earn the fee on every loan | MEC holders | **Live** on the testnet |
 | **Borrow more with savings behind you:** an ME fixed deposit raises the limit | Borrowers at tier 1 and up | **Live** on the testnet |
 | **Pay later at a shop or app** that runs its own pool on the shared Passport | Merchants and ME apps | Plan ([business model](docs/submission/business-model.md)) |
-| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Built in the contracts (v1.4.0, 10 attack tests); live once the testnet pools are upgraded |
+| **Agents borrowing for their owner,** on the owner's ME ID and limit | Owners of AI agents | Live on the testnet (v1.4.0): give a line on your Passport page; [run record](deployments/runs/testnet-judge-20261214T234614Z.md) |
 
 ## When money moves
 
@@ -216,6 +216,7 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 | The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 17 pass |
 | Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
+| Agent credit lines on the public testnet, v1.4.0 (pools upgraded in place to code 181) | [run record](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 transactions: delegate, agent borrow, repay, revoke, and 4 refusals with the expected errors; the owner's tier 2 → 3 |
 | One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 30 checks pass |
 | The web app against the testnet in a browser: connect, KYC refusal, lend and withdraw, borrow and repay | Playwright, on a local build of the live site | no page errors |
 | Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job; checksums table in [docs/contracts.md](docs/contracts.md) (Deployments) | match |
