@@ -1,5 +1,5 @@
 # Status — CHAIN lane (owner: investorquab)
-_Last updated: 2026-12-15 · C1–C11 done; **agent credit lines live on the testnet (v1.4.0)**; follow-ups below_
+_Last updated: 2026-12-15 · C1–C11 done; agent credit lines live on the testnet **and** devnet, run record on chain; follow-ups below_
 
 ## Done
 | Package | What | Where |
@@ -14,21 +14,19 @@ _Last updated: 2026-12-15 · C1–C11 done; **agent credit lines live on the tes
 | C8 | Judge set on its own Passport (Q09 = B), boost rule (Q10), first security review | #29, #48 |
 | C9 | Run records: the demo stories on chain with tx hashes as evidence | `scripts/deploy/run-records.mjs`, `deployments/runs/` |
 | C10 | Security pass, interface v1.3.0: dust loans can't climb tiers, no demotion, Passport one step at most; limits documented (P16) | #57, docs/contracts.md |
-| C11 | Agent credit lines, interface v1.4.0 (Q12): delegate / revoke / agent_borrow / agent_repay / agent_lines; 40 pool tests; testnet pools migrated in place to code 181; `migrate.mjs`; security notes | #90, #93, docs/contracts.md |
+| C11 | Agent credit lines, interface v1.4.0 (Q12): delegate / revoke / agent_borrow / agent_repay / agent_lines; 40 pool tests; pools migrated in place (testnet code 181, devnet code 10); `migrate.mjs`; security notes; testnet agent run record (8 txs checked on chain) | #90, #93, #98, #100, docs/contracts.md |
 
-Live: **public testnet** passport 105, pool and judge pool **181 (v1.4.0, migrated in place 2026-12-15)**, partner 107
-(`deployments/testnet.json`). Liquidity after the CHAIN top-up on 15 Dec: main pool 8.16 MEC, judge pool 6.125 MEC.
-**Devnet** codes 7–9, still v1.3.0, until ph0enix migrates it (`deployments/devnet.json`). Testnet run record v1.3.0:
-`deployments/runs/testnet-judge-20261210T215011Z.md`. Agent story passed on a migrated local devnet.
+Live: **public testnet** passport 105, pool and judge pool **181 (v1.4.0)**, partner 107; **devnet** passport 7, pool and
+judge pool **10 (v1.4.0, same wasm, migrated by ph0enix)**, partner 9. Liquidity after the CHAIN top-up on 15 Dec: main
+pool 8.16 MEC, judge pool 6.125 MEC. Run records: agent lines `deployments/runs/testnet-judge-20261214T234614Z.md`
+(v1.4.0), other stories `deployments/runs/testnet-judge-20261210T215011Z.md` (v1.3.0).
 
 ## In progress
-- Testnet agent run record: needs a KYC-2 testnet ME ID wallet (P13, ph0enix's) as `RUN_BORROWER_MNEMONIC_TESTNET`:
-  `node scripts/deploy/run-records.mjs --network testnet --only agent`.
-- Devnet migration to v1.4.0 (ph0enix's key): `node scripts/deploy/migrate.mjs --network devnet --build`.
+- Review of the Agents UI against v1.4.0 done (15 Dec): matches the contract. Findings for PRODUCT in issue #101: a
+  revoked agent loses its Repay button (the contract still allows it), the agent repay check ignores gas, and there is
+  no "too small to move the tier" hint on agent loans. CHAIN rechecks the agent screens once #101 is fixed.
 
 ## Next (follow-ups only)
-- Thu 17 Dec: review the app against v1.4.0 (Agents UI, agent loans in the ledger, `NoAgentLine` / `TooManyAgentLines`
-  messages, judge check on code 181).
 - Fri 18 Dec feature freeze; Sat 19 final review of contract facts in README and docs (56 contract tests; issue #92).
 - Commit the `.json` of the v1.3.0 testnet run when ph0enix pushes it.
 - Keep the testnet deploy wallet `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` topped up from the faucet for demo top-ups.
@@ -39,7 +37,8 @@ Live: **public testnet** passport 105, pool and judge pool **181 (v1.4.0, migrat
 - None.
 
 ## Notes for PRODUCT lane
-- Addresses come only from `deployments/<network>.json`. Testnet is on interface 1.4.0 (pool code 181); devnet on 1.3.0 until migrated.
+- Addresses come only from `deployments/<network>.json`. Both networks are on interface 1.4.0 (pool code 181 testnet, 10 devnet).
+- `judge-check.mjs` reads the sha256 table in `docs/contracts.md` (Deployments); CHAIN keeps that row format stable.
 - Tier step = loan ≥ half its tier limit **and** held ≥ `min_duration_seconds` (1 h main, 60 s judge); repay event
   `tier_credit`. A repay never lowers the tier.
 - Partner demo: read `eligible` for "trusted now"; `unlocked` is history.
