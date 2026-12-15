@@ -220,29 +220,34 @@ the judge set by default (`--set main` for the main pool), so a full run takes a
 Actors: `--fresh-actors` makes throwaway wallets, funds them from the deployer and gives them ME IDs through the chain's
 own KYC issuer (`MED_EXEC`, default `docker exec medev`), so it only works on a chain we run. On the public testnet,
 the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_MNEMONIC_TESTNET`,
-`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`, `RUN_PLAIN_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
+`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`, `RUN_PLAIN_MNEMONIC_TESTNET`, `RUN_AGENT_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
 
-## Automated test profiles (C12)
-`node scripts/deploy/test-profiles.mjs --random` plays one tester-guide role on the public testnet's judge set with one
-of the team's three **test wallets** (`config/test-wallets.json`), records it with `run-records.mjs` and adds a line to
-`deployments/runs/test-log.md`. `--profile <name>` picks one; `--list` shows them; `--dry-run` prints the command.
+## Test runs with the team's test wallets (C12)
+Four test wallets (`config/test-wallets.json`; keys only in `.env`): **A** KYC 2 borrower, **B** KYC 1, **C** no ME ID,
+**D** A's agent (bot). The deploy wallet takes no part: the test wallets pay their own gas, A tops up D, B marks
+overdue loans.
 
-| Profile | Wallet | What it plays |
-|---|---|---|
-| climber | A (KYC 2) | a loan of at least half the tier limit, a second loan refused, repay after the hold, tier + 1 |
-| late-payer | A (KYC 2) | an early `mark_default` gets `NotDue`; marked after the grace; the same ME ID is refused, a new wallet gets `NoMeId`; repaying clears the default, tier back to 0 |
-| agent-owner | A (KYC 2) | no line gets `NoAgentLine`; delegate; over the cap gets `ExceedsLimit`; the agent borrows and repays (tier + 1); revoke; refused again |
-| kyc1-lender | B (KYC 1) | a loan is refused (`KycTooLow`); then it deposits 0.05 MEC: lending needs no ME ID |
-| no-id-lender | C (no ME ID) | a loan is refused (`NoMeId`); then it deposits 0.05 MEC |
+**User-like visits** (`node scripts/deploy/test-users.mjs`, the random scheduled runs). Each run is one "visit": it reads
+what every wallet has open on chain and does a plausible next thing, so loans span visits like a real person's.
+- A on the main pool: with no loan, borrows (sometimes a little, sometimes too much, too short a duration, through its
+  bot D, or opens the partner app); with a loan open, repays according to the loan's habit (about 7 in 10 on time, 2 in
+  10 late inside the grace period, 1 in 10 forgotten until B marks it defaulted, then repaid); while in default, tries
+  again from C or itself (refused), then takes the way back.
+- Sometimes a side visit: a quick judge-pool loan finished within the run, or B / C lending, withdrawing, or trying to
+  borrow.
+- Every result is predicted from the rules first (borrow check order, fee, due and default times, `on_time`,
+  `tier_credit`, the Passport tier, shares minted and paid out, line `available`) plus pool checks before and after
+  (value = liquidity + outstanding; liquidity = the contract's balance; lender value = shares × price). Anything else is
+  a **BREAK** in the record and in `deployments/runs/test-log.md`. `--plan` shows a visit without sending; `--seed N`
+  repeats one.
 
-`--random` skips wallet A's profiles while it has a loan open, and plays late-payer once A is at the top tier, so its tier
-keeps cycling. Throwaway wallets (the agent, the "new wallet") send their leftover MEC back to the deploy wallet. Keys go
-in `.env` (never committed): `RUN_BORROWER_MNEMONIC_TESTNET` (A), `RUN_KYC1_MNEMONIC_TESTNET` (B),
-`RUN_PLAIN_MNEMONIC_TESTNET` (C), plus the deployer. `run-records.mjs` gained the `noid` story and `--depositor kyc1|plain`.
+**Scripted profiles** (`node scripts/deploy/test-profiles.mjs --profile <name>`, `--list`): fixed stories on the judge
+set for a quick full check: climber, late-payer, agent-owner (A, with D), kyc1-lender (B), no-id-lender (C).
+`run-records.mjs` gained the `noid` story, `--depositor kyc1|plain` and `--test-wallets` (no deployer).
 
-These are **test wallets run by a script, not real users**: every record says so, and the app must keep their ME IDs out
-of the real-user count (QUESTIONS.md Q14).
+These are **test wallets run by scripts, not real users**: every record says so, and their ME IDs are left out of the
+real-user count before submission (QUESTIONS.md Q14). The runs call the contracts directly, so they don't test the app.
 
 ## Deployments (interface 1.4.0)
 Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`).
