@@ -1,0 +1,279 @@
+{
+  "kind": "credwyn-test-users-visit",
+  "network": "testnet",
+  "seed": 8,
+  "started_at": "2026-12-15T11:54:01.564Z",
+  "plan_only": false,
+  "note": "User-like test run (scripts/deploy/test-users.mjs) with the team's test wallets: not real users.",
+  "wallets": {
+    "A": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "role": "borrower (KYC 2)",
+      "balance_before": "189444504",
+      "balance_after": "182544541"
+    },
+    "B": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "role": "KYC 1 lender / keeper",
+      "balance_before": "194733803",
+      "balance_after": "194733803"
+    },
+    "C": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "role": "no ME ID lender, A's other wallet",
+      "balance_before": "194841175",
+      "balance_after": "194841175"
+    },
+    "D": {
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "role": "A's agent (bot)",
+      "balance_before": "80457600",
+      "balance_after": "80457600"
+    }
+  },
+  "actions": [
+    {
+      "title": "pool check (before)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "816000001",
+          "result": "816000001",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "740000001",
+          "result": "740000001",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "634500000",
+          "result": "634500000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "634500000",
+          "result": "634500000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5039713",
+          "result": "5039713",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5039713",
+          "result": "5039713",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "A visits the main pool",
+      "steps": [
+        {
+          "note": "tier 0, limit 0 MEC (OpenLoanOrDefault); loan #6 open (agent), habit \"on time\""
+        },
+        {
+          "note": "A checks the loan; too early to repay for a tier step, waits"
+        }
+      ]
+    },
+    {
+      "title": "A visits the judge pool",
+      "steps": [
+        {
+          "note": "tier 1, limit 4 MEC"
+        },
+        {
+          "step": "A borrows: 3.39 MEC for 132 s",
+          "wallet": "A",
+          "pool": "judge",
+          "msg": {
+            "borrow": {
+              "amount": "339000000",
+              "duration_seconds": 132
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "0A2E60DB0C48D2433302C912AE34CA28DF1F006B8AA0EF8FB84DDE020A7980FB",
+          "height": 5860498,
+          "result": "ok",
+          "events": [
+            {
+              "_contract_address": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+              "action": "borrow",
+              "did": "2612151023645",
+              "borrower": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "loan_id": "8",
+              "amount": "339000000",
+              "fee": "6780000",
+              "boost": "0",
+              "tier": "1",
+              "due_at": "1797335779"
+            },
+            {
+              "_contract_address": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+              "action": "record_loan_opened",
+              "amount": "339000000",
+              "did": "2612151023645",
+              "loan_id": "8",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "loan amount",
+          "expect": "339000000",
+          "result": "339000000",
+          "as_expected": true
+        },
+        {
+          "step": "loan fee (fee_bps)",
+          "expect": "6780000",
+          "result": "6780000",
+          "as_expected": true
+        },
+        {
+          "step": "due date = opened + duration",
+          "expect": "1797335779",
+          "result": "1797335779",
+          "as_expected": true
+        },
+        {
+          "step": "default_at = due + grace",
+          "expect": "1797335899",
+          "result": "1797335899",
+          "as_expected": true
+        },
+        {
+          "note": "this loan's habit: \"on time\""
+        },
+        {
+          "step": "A repays before the due date: repays 3.4578 MEC",
+          "wallet": "A",
+          "pool": "judge",
+          "msg": {
+            "repay": {}
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "345780000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "7847D81A602DFDC44872AFE753152DEC6B412D0D7AF00F46455543A3399B2E03",
+          "height": 5860518,
+          "result": "ok",
+          "events": [
+            {
+              "_contract_address": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+              "action": "repay",
+              "did": "2612151023645",
+              "payer": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "loan_id": "8",
+              "paid": "345780000",
+              "on_time": "true",
+              "new_tier": "2",
+              "cleared_default": "false",
+              "tier_credit": "true"
+            },
+            {
+              "_contract_address": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+              "action": "record_repaid",
+              "did": "2612151023645",
+              "loan_id": "8",
+              "new_tier": "2",
+              "on_time": "true",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "repay: on_time",
+          "expect": "true",
+          "result": "true",
+          "as_expected": true
+        },
+        {
+          "step": "repay: tier_credit",
+          "expect": "true",
+          "result": "true",
+          "as_expected": true
+        },
+        {
+          "step": "repay: cleared_default",
+          "expect": "false",
+          "result": "false",
+          "as_expected": true
+        },
+        {
+          "step": "Passport tier after the repay",
+          "expect": "2",
+          "result": "2",
+          "as_expected": true
+        },
+        {
+          "step": "Passport has no open loan or default",
+          "expect": "false/false",
+          "result": "false/false",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "pool check (after)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "816000001",
+          "result": "816000001",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "740000001",
+          "result": "740000001",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "breaks": [],
+  "finished_at": "2026-12-15T11:55:57.727Z",
+  "txs": 2,
+  "as_expected": true
+}

@@ -1,0 +1,351 @@
+{
+  "kind": "credwyn-run-record",
+  "network": "testnet",
+  "chain_id": "mechain_400-1",
+  "explorer": "https://www.explorer-testnet.me",
+  "set": "judge",
+  "interface_version": "1.4.0",
+  "note": "Automated test profile \"late-payer\" (scripts/deploy/test-profiles.mjs): a borrower misses the due date, is marked defaulted, then repays the default. Team test wallet A, not a real user.",
+  "contracts": {
+    "pool": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "partner": "me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t"
+  },
+  "started_at": "2026-12-15T11:46:38.504Z",
+  "actors": {
+    "borrower": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "source": ".env"
+    },
+    "kyc1": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "source": ".env"
+    },
+    "plain": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "source": ".env"
+    },
+    "agent": {
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "source": ".env"
+    },
+    "defaulter": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "source": ".env",
+      "note": "same ME ID as the borrower (--same-me-id)"
+    }
+  },
+  "stories": [
+    {
+      "story": "default",
+      "title": "A missed loan is marked defaulted; a new wallet doesn't escape it; repaying is the way back",
+      "steps": [
+        {
+          "snapshot": "before",
+          "limit": {
+            "did": "2612151023645",
+            "eligible": true,
+            "reason": null,
+            "kyc_level": 2,
+            "tier": 1,
+            "base_limit": "400000000",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "400000000"
+          },
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 1,
+            "repaid_on_time": 1,
+            "repaid_late": 0,
+            "defaults": 0,
+            "open_default": false,
+            "has_open_loan": false,
+            "tier": 1,
+            "updated_at": 1797333934
+          },
+          "partner": {
+            "did": "2612151023645",
+            "unlocked": true,
+            "eligible": true,
+            "tier": 1,
+            "reason": null
+          }
+        },
+        {
+          "step": "borrow 0.5 MEC for 60s",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 60
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "E19095B39FCDFA1FE19C4FF6C68F6D0C284A3F8F0A76605135F2BBB4E7DAC848",
+          "height": 5860407,
+          "gas_used": "372711",
+          "result": "ok",
+          "events": [
+            {
+              "action": "borrow",
+              "did": "2612151023645",
+              "borrower": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "loan_id": "6",
+              "amount": "50000000",
+              "fee": "1000000",
+              "boost": "0",
+              "tier": "1",
+              "due_at": "1797335260"
+            },
+            {
+              "action": "record_loan_opened",
+              "amount": "50000000",
+              "did": "2612151023645",
+              "loan_id": "6",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "mark_default before default_at",
+          "actor": "kyc1",
+          "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "mark_default": {
+              "did": "2612151023645"
+            }
+          },
+          "funds": [],
+          "expect": "NotDue",
+          "tx": "7D756F3A6BBFEAB668C535AE6F07A6C41D6C207D31817A564C3EBB32E91E8D66",
+          "height": 5860408,
+          "gas_used": "178276",
+          "result": "NotDue",
+          "error": "failed to execute message; message index: 0: NotDue: the loan can be marked defaulted after 1797335380: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "step": "mark_default after default_at (anyone)",
+          "actor": "kyc1",
+          "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "mark_default": {
+              "did": "2612151023645"
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "8486BEC2B3BFC5F5D634CD42B803926139FE20DAE1E8B8E709AA3940C8C1D695",
+          "height": 5860446,
+          "gas_used": "276677",
+          "result": "ok",
+          "events": [
+            {
+              "action": "mark_default",
+              "did": "2612151023645",
+              "loan_id": "6",
+              "caller": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn"
+            },
+            {
+              "action": "record_default",
+              "did": "2612151023645",
+              "loan_id": "6",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "snapshot": "after the default",
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 2,
+            "repaid_on_time": 1,
+            "repaid_late": 0,
+            "defaults": 1,
+            "open_default": true,
+            "has_open_loan": false,
+            "tier": 1,
+            "updated_at": 1797335391
+          },
+          "partner": {
+            "did": "2612151023645",
+            "unlocked": true,
+            "eligible": false,
+            "tier": 1,
+            "reason": "PartnerLocked"
+          },
+          "loan": {
+            "loan_id": 6,
+            "did": "2612151023645",
+            "borrower": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+            "amount": "50000000",
+            "fee": "1000000",
+            "boost": "0",
+            "fixed_deposit_id": null,
+            "tier": 1,
+            "opened_at": 1797335200,
+            "due_at": 1797335260,
+            "default_at": 1797335380,
+            "status": "defaulted",
+            "on_time": null,
+            "closed_at": 1797335391,
+            "cleared_at": null
+          }
+        },
+        {
+          "step": "same ME ID borrows again",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 60
+            }
+          },
+          "funds": [],
+          "expect": "OpenLoanOrDefault",
+          "tx": "54F65CD268CD244E68005A011F8A37820070C411A3B91E94B55CB743641CA9B2",
+          "height": 5860447,
+          "gas_used": "244900",
+          "result": "OpenLoanOrDefault",
+          "error": "failed to execute message; message index: 0: OpenLoanOrDefault: ME ID 2612151023645 has an open loan or an unpaid default: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "note": "the defaulter's other wallet (test wallet C, no ME ID) tries to borrow"
+        },
+        {
+          "step": "new wallet borrows",
+          "actor": "plain",
+          "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 60
+            }
+          },
+          "funds": [],
+          "expect": "NoMeId",
+          "tx": "ECA1903277A1D0AA9101D4F8763FAA4CFF8855CEEACA55C11B3EDE14AB02BCBE",
+          "height": 5860448,
+          "gas_used": "175075",
+          "result": "NoMeId",
+          "error": "failed to execute message; message index: 0: NoMeId: me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4 has no ME ID: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "step": "repay the defaulted loan (0.51 MEC)",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "repay": {}
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "51000000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "58BFB1157AECED14CBDD21584432AE852334FDC7D8F9E3FD78ACF445840B0BF3",
+          "height": 5860450,
+          "gas_used": "294955",
+          "result": "ok",
+          "events": [
+            {
+              "action": "repay",
+              "did": "2612151023645",
+              "payer": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "loan_id": "6",
+              "paid": "51000000",
+              "on_time": "false",
+              "new_tier": "0",
+              "cleared_default": "true",
+              "tier_credit": "false"
+            },
+            {
+              "action": "record_default_cleared",
+              "did": "2612151023645",
+              "loan_id": "6",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "snapshot": "after the way back",
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 2,
+            "repaid_on_time": 1,
+            "repaid_late": 0,
+            "defaults": 1,
+            "open_default": false,
+            "has_open_loan": false,
+            "tier": 0,
+            "updated_at": 1797335411
+          },
+          "limit": {
+            "did": "2612151023645",
+            "eligible": true,
+            "reason": null,
+            "kyc_level": 2,
+            "tier": 0,
+            "base_limit": "200000000",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "200000000"
+          }
+        },
+        {
+          "step": "default cleared, tier back to 0",
+          "expect": "open_default false, tier 0",
+          "result": "open_default false, tier 0",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "pool_config": {
+    "admin": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "denom": "umec",
+    "min_kyc_level": 2,
+    "tier_limits": [
+      "200000000",
+      "400000000",
+      "700000000",
+      "1000000000"
+    ],
+    "fee_bps": 200,
+    "grace_seconds": 120,
+    "min_duration_seconds": 60,
+    "max_duration_seconds": 600,
+    "boost_bps": 2500,
+    "paused": false
+  },
+  "pool_after": {
+    "liquidity": "632500000",
+    "outstanding": "0",
+    "total_value": "632500000",
+    "total_shares": "607206833",
+    "defaulted_principal": "0",
+    "fees_earned": "22500000",
+    "open_loans": 0,
+    "open_defaults": 0,
+    "loans_made": 6
+  },
+  "finished_at": "2026-12-15T11:50:19.079Z",
+  "as_expected": true
+}
