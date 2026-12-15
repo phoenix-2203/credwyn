@@ -223,6 +223,22 @@ the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_M
 `RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
 
+## Daily team check (C12)
+`node scripts/deploy/daily-check.mjs` plays the rules on the public testnet's judge set once, with **one team ME ID**,
+and appends a line to `deployments/runs/daily-log.md` (plus the usual run record). In about 10 minutes:
+- **lender:** the deploy wallet deposits 0.1 MEC.
+- **climb:** a loan of at least half the tier limit, a second loan refused, repay after the hold, tier + 1.
+- **default:** an early `mark_default` gets `NotDue`; the loan is marked after the grace; the same ME ID is refused, a new
+  wallet gets `NoMeId`; repaying clears the default and the tier goes back to 0.
+- **agent:** no line gets `NoAgentLine`, then delegate; over the cap gets `ExceedsLimit`; the agent borrows and repays
+  (tier + 1); revoke; refused again.
+
+The default resets the tier, so the cycle repeats every day. Throwaway wallets (the agent, the "new wallet") send their
+leftover MEC back to the deploy wallet. It needs `RUN_BORROWER_MNEMONIC_TESTNET` in `.env`: a team member's **own** wallet
+with a testnet ME ID at KYC level 2 and about 0.5 MEC for fees. A daily run costs that wallet about 0.06 MEC in loan fees
+(paid to the pool) plus gas. This is the team's own regression check, **not tester activity**: its ME ID belongs in the
+app's `TEAM_DIDS`, and one verified ME ID is one real person (QUESTIONS.md Q14).
+
 ## Deployments (interface 1.4.0)
 Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`).
 
