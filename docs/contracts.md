@@ -220,24 +220,29 @@ the judge set by default (`--set main` for the main pool), so a full run takes a
 Actors: `--fresh-actors` makes throwaway wallets, funds them from the deployer and gives them ME IDs through the chain's
 own KYC issuer (`MED_EXEC`, default `docker exec medev`), so it only works on a chain we run. On the public testnet,
 the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_MNEMONIC_TESTNET`,
-`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
+`RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`, `RUN_PLAIN_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
 
-## Daily team check (C12)
-`node scripts/deploy/daily-check.mjs` plays the rules on the public testnet's judge set once, with **one team ME ID**,
-and appends a line to `deployments/runs/daily-log.md` (plus the usual run record). In about 10 minutes:
-- **lender:** the deploy wallet deposits 0.1 MEC.
-- **climb:** a loan of at least half the tier limit, a second loan refused, repay after the hold, tier + 1.
-- **default:** an early `mark_default` gets `NotDue`; the loan is marked after the grace; the same ME ID is refused, a new
-  wallet gets `NoMeId`; repaying clears the default and the tier goes back to 0.
-- **agent:** no line gets `NoAgentLine`, then delegate; over the cap gets `ExceedsLimit`; the agent borrows and repays
-  (tier + 1); revoke; refused again.
+## Automated test profiles (C12)
+`node scripts/deploy/test-profiles.mjs --random` plays one tester-guide role on the public testnet's judge set with one
+of the team's three **test wallets** (`config/test-wallets.json`), records it with `run-records.mjs` and adds a line to
+`deployments/runs/test-log.md`. `--profile <name>` picks one; `--list` shows them; `--dry-run` prints the command.
 
-The default resets the tier, so the cycle repeats every day. Throwaway wallets (the agent, the "new wallet") send their
-leftover MEC back to the deploy wallet. It needs `RUN_BORROWER_MNEMONIC_TESTNET` in `.env`: a team member's **own** wallet
-with a testnet ME ID at KYC level 2 and about 0.5 MEC for fees. A daily run costs that wallet about 0.06 MEC in loan fees
-(paid to the pool) plus gas. This is the team's own regression check, **not tester activity**: its ME ID belongs in the
-app's `TEAM_DIDS`, and one verified ME ID is one real person (QUESTIONS.md Q14).
+| Profile | Wallet | What it plays |
+|---|---|---|
+| climber | A (KYC 2) | a loan of at least half the tier limit, a second loan refused, repay after the hold, tier + 1 |
+| late-payer | A (KYC 2) | an early `mark_default` gets `NotDue`; marked after the grace; the same ME ID is refused, a new wallet gets `NoMeId`; repaying clears the default, tier back to 0 |
+| agent-owner | A (KYC 2) | no line gets `NoAgentLine`; delegate; over the cap gets `ExceedsLimit`; the agent borrows and repays (tier + 1); revoke; refused again |
+| kyc1-lender | B (KYC 1) | a loan is refused (`KycTooLow`); then it deposits 0.05 MEC: lending needs no ME ID |
+| no-id-lender | C (no ME ID) | a loan is refused (`NoMeId`); then it deposits 0.05 MEC |
+
+`--random` skips wallet A's profiles while it has a loan open, and plays late-payer once A is at the top tier, so its tier
+keeps cycling. Throwaway wallets (the agent, the "new wallet") send their leftover MEC back to the deploy wallet. Keys go
+in `.env` (never committed): `RUN_BORROWER_MNEMONIC_TESTNET` (A), `RUN_KYC1_MNEMONIC_TESTNET` (B),
+`RUN_PLAIN_MNEMONIC_TESTNET` (C), plus the deployer. `run-records.mjs` gained the `noid` story and `--depositor kyc1|plain`.
+
+These are **test wallets run by a script, not real users**: every record says so, and the app must keep their ME IDs out
+of the real-user count (QUESTIONS.md Q14).
 
 ## Deployments (interface 1.4.0)
 Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`).
