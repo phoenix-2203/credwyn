@@ -5,13 +5,14 @@
 //
 //   node scripts/deploy/test-profiles.mjs [--profile <name>|--random] [--network testnet] [--dry-run] [--list]
 //
-// Profiles (wallets in .env, never committed; addresses and ME IDs in config/test-wallets.json):
+// Profiles (wallets in .env, never committed; addresses and ME IDs in config/test-wallets.json). The deploy wallet takes
+// no part (--test-wallets): A tops up its agent D, B marks defaults, C is the "new wallet" a defaulter tries.
 //   climber      wallet A (KYC 2)    borrow ≥ half the limit, second loan refused, repay on time → tier + 1
 //   late-payer   wallet A (KYC 2)    borrow, miss due + grace, marked defaulted, refused, repays → tier back to 0
-//   agent-owner  wallet A (KYC 2)    delegates to a new agent wallet, the agent borrows and repays → tier + 1, revoke
+//   agent-owner  wallet A (KYC 2)    delegates to its agent wallet D, the agent borrows and repays → tier + 1, revoke
 //   kyc1-lender  wallet B (KYC 1)    refused (KycTooLow), then lends 0.05 MEC: lending needs no ME ID
 //   no-id-lender wallet C (no ME ID) refused (NoMeId), then lends 0.05 MEC
-// --random picks one, but A plays late-payer once it is at the top tier, so its tier keeps cycling.
+// For the user-like random runs see test-users.mjs. --random here picks one profile, but A plays late-payer once it is at the top tier, so its tier keeps cycling.
 //
 // These are the team's TEST wallets, run by a script: never real users. Their ME IDs are listed in
 // config/test-wallets.json so the app can keep them out of the real-user count (QUESTIONS.md Q14).
@@ -28,9 +29,9 @@ const LOG = join(ROOT, "deployments", "runs", "test-log.md");
 const PROFILES = {
   climber: { wallet: "A", key: "BORROWER", args: ["--only", "climb", "--loan", "1"],
     role: "a borrower repays on time and climbs a tier" },
-  "late-payer": { wallet: "A", key: "BORROWER", args: ["--only", "default", "--same-me-id", "--loan", "0.5"],
+  "late-payer": { wallet: "A", key: "BORROWER", needs: ["KYC1", "PLAIN"], args: ["--only", "default", "--same-me-id", "--loan", "0.5"],
     role: "a borrower misses the due date, is marked defaulted, then repays the default" },
-  "agent-owner": { wallet: "A", key: "BORROWER", args: ["--only", "agent"],
+  "agent-owner": { wallet: "A", key: "BORROWER", needs: ["AGENT"], args: ["--only", "agent"],
     role: "a borrower gives a bot a capped credit line; the bot borrows and repays" },
   "kyc1-lender": { wallet: "B", key: "KYC1", args: ["--only", "kyc,lender", "--depositor", "kyc1", "--lend", "0.05", "--loan", "0.5"],
     role: "a KYC 1 ME ID is refused a loan, then lends to the pool" },
@@ -83,10 +84,10 @@ if (!name) {
   console.log(`picked ${name}${a ? ` (wallet A at tier ${a.tier} of ${a.top}${a.busy ? ", loan open" : ""})` : ""}`);
 }
 const P = PROFILES[name];
-const missing = [`DEPLOYER_MNEMONIC_${NET}`, `RUN_${P.key}_MNEMONIC_${NET}`].filter((k) => !envValue(k));
+const missing = [P.key, ...(P.needs ?? [])].map((k) => `RUN_${k}_MNEMONIC_${NET}`).filter((k) => !envValue(k));
 if (missing.length) { console.error(`${name}: ${missing.join(", ")} not set in .env`); process.exit(2); }
 
-const runArgs = [join(HERE, "run-records.mjs"), "--network", network, "--set", "judge", ...P.args,
+const runArgs = [join(HERE, "run-records.mjs"), "--network", network, "--set", "judge", "--test-wallets", ...P.args,
   "--note", `Automated test profile "${name}" (scripts/deploy/test-profiles.mjs): ${P.role}. Team test wallet ${P.wallet}, not a real user.`];
 if (args.includes("--dry-run")) {
   console.log(`would run: node ${runArgs.map((a) => (a.includes(" ") ? JSON.stringify(a) : a)).join(" ")}`);
@@ -110,8 +111,8 @@ if (m) {
   line = `| ${when} UTC | ${name} | ✗ did not finish (exit ${r.status}) | - | - | - |`;
 }
 if (!existsSync(LOG)) {
-  writeFileSync(LOG, "# Automated test profiles (testnet judge set)\n\nRun by `scripts/deploy/test-profiles.mjs` with the team's " +
-    "three test wallets (config/test-wallets.json). Test activity, not real users.\n\n" +
+  writeFileSync(LOG, "# Test runs (testnet)\n\nThe team's test wallets (config/test-wallets.json), run by scripts. " +
+    "Test activity, not real users.\n\n" +
     "| When | Profile | Result | Txs | Tier | Record |\n|---|---|---|---|---|---|\n");
 }
 appendFileSync(LOG, line + "\n");
