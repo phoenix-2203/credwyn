@@ -55,7 +55,7 @@ Lenders deposit MEC and get pool shares; people with an ME ID borrow within thei
   deposit early, so this is a **signal of commitment, not collateral**: the pool re-checks the deposit at repayment and
   records whether it was kept (`deposit_kept` in the repay event).
 
-Tested with 23 cw-multi-test cases (pool + Passport together, incl. 6 for the boost) and end to end on a local ME devnet: deposit, borrow,
+Tested with cw-multi-test (pool + Passport together; 40 pool cases as of v1.4.0, incl. the boost, the security pass and 10 for agent lines; 56 contract tests in all) and end to end on a local ME devnet: deposit, borrow,
 repay on time (tier 0 → 1, limit 2 → 5 MEC under the earlier 2 / 5 / 10 / 25 limits, lender earned the fee), `NotDue`, default after the grace period, refused
 re-borrow, and the way back (default cleared, tier reset, principal and fee recovered). On the devnet the boost was
 only tested for a missing deposit (`DepositNotOwned`), because the devnet can't create fixed deposits yet (QUESTIONS P04).
@@ -223,19 +223,22 @@ the actors are real testnet ME IDs whose mnemonics go in `.env` (`RUN_BORROWER_M
 `RUN_DEFAULTER_MNEMONIC_TESTNET`, `RUN_KYC1_MNEMONIC_TESTNET`; QUESTIONS.md P13). Records from a local devnet are
 git-ignored; devnet and testnet records are committed.
 
-## Deployments (interface 1.4.0 on the testnet)
+## Deployments (interface 1.4.0)
 Source of truth: `deployments/<network>.json` (schema `schema/deployment.json`).
 
 | Code | sha256 (`scripts/deploy/build.sh`, Rust 1.81) | Testnet code | Devnet code |
 |---|---|---|---|
 | credwyn-passport (v1.3.0 build, unchanged) | `3c3883745c458f46c0ac11d089e67920403cb98e259778d9e46830ec710f617c` | 105 | 7 |
-| credwyn-pool **v1.4.0** (agent lines) | `0f2bb9e94efa2044d88875043ca553716ec8e9f8b46c35f244f84a0c4600d176` | **181** | 8 (v1.3.0) until PRODUCT migrates |
-| credwyn-pool v1.3.0 (before the migration) | `7b4e1934b99f67245ad00b4d5ebf42613f98004e4bfcb70af8062f64569d81b3` | 106 | 8 |
+| credwyn-pool **v1.4.0** (agent lines) | `0f2bb9e94efa2044d88875043ca553716ec8e9f8b46c35f244f84a0c4600d176` | **181** | 10 |
+| credwyn-pool v1.3.0 (before the migrations) | `7b4e1934b99f67245ad00b4d5ebf42613f98004e4bfcb70af8062f64569d81b3` | 106 | 8 |
 | credwyn-partner-demo (v1.3.0 build, unchanged) | `ef2e1034851f2fa13295dfb886b331be4366b2e2d095413fbca05d4d0b55558d` | 107 | 9 |
 
 The testnet main and judge pools were **migrated in place** to code 181 on 2026-12-15 (txs `402AD20F…ED451` and
 `48C384A5…78098`, heights 5851397–5851398), from the deploy wallet (their wasm admin). Addresses, config, totals and
 all 8 stored loans are unchanged (checked by `migrate.mjs`). The Passports and partner demos were not touched.
+The devnet pools were migrated the same way to code 10 (same wasm) by ph0enix, heights 89561–89562 (#98).
+The judge check (`scripts/seed/judge-check.mjs`) reads the sha256 column of this table: keep one row per code,
+in the form `| name | \`sha256\` | testnet code | devnet code |`.
 
 Public testnet (`mechain_400-1`, me-hub v2.0.20):
 
@@ -248,6 +251,7 @@ Public testnet (`mechain_400-1`, me-hub v2.0.20):
 | Judge pool (60–600 s loans, 120 s grace) | `me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v` |
 | Judge partner demo | `me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t` |
 
-Evidence: `deployments/runs/testnet-judge-20261210T215011Z.md`. Every story played on the testnet, with each
+Evidence: agent lines (v1.4.0) in `deployments/runs/testnet-judge-20261214T234614Z.md` (10 steps, all 8 txs checked on
+chain by CHAIN); the other stories (v1.3.0) in `deployments/runs/testnet-judge-20261210T215011Z.md`. Every story played on the testnet, with each
 transaction hash checked on chain. The v1.2.0 testnet contracts (codes 101–103) are retired and their pools paused;
 their 2026-12-10 run record stays for history.
