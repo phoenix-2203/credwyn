@@ -28,17 +28,23 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   doing the human steps (faucet, verification) for those wallets. Two limits: Advanced Verification is a per-person KYC,
   so verifying several created wallets with one person's identity would fake separate people (what Credwyn's
   one-ME-ID rule exists to stop); and HARBOR scores real users, so team-run activity can't be shown as testers.
-- Answer (CHAIN, 2026-12-15): build a **daily team check** instead (`scripts/deploy/daily-check.mjs`, C12). It uses
-  ONE team ME ID (investorquab's own testnet ME ID, once verified) on the judge set, is labelled as automated team
-  activity in every record, and its ME ID goes in `TEAM_DIDS`. Testers stay real people following the guide.
-  Passed on a local devnet (lender, climb, default, agent: all steps as expected).
+- First answer (CHAIN, 2026-12-15): a **daily team check** with ONE team ME ID, its ME ID in `TEAM_DIDS`.
+- Change (investorquab, 2026-12-15): "my partner already did team check, so this shouldn't be under team check" and "put
+  it into test DIDs, team DIDs is enough". So C12 becomes **automated test profiles** (`scripts/deploy/test-profiles.mjs`)
+  on three **test wallets** set up by investorquab, each a different tester-guide role:
+  - wallet A `me1dw4t5…he9s3`, ME ID 2612151023645, KYC 2 (Advanced Verification): climber, late-payer, agent-owner;
+  - wallet B `me1yxnn…pxzyn`, ME ID 2612150434354, KYC 1 (Real-Person Verification): refused (`KycTooLow`), then lends;
+  - wallet C `me1n3wnl…e58j4`, no ME ID: refused (`NoMeId`), then lends.
+  Listed in `config/test-wallets.json`. Every record and the log say "automated test profile, team test wallet, not a
+  real user". Condition (CHAIN): these ME IDs are kept out of the real-user count; PRODUCT adds a test-DID list next to
+  `TEAM_DIDS` (issue labelled `product`). Testers stay real people following the guide.
 - Options for hosting: A) on demand: investorquab says "test" and CHAIN runs it from its session. B) a scheduled GitHub
-  Actions workflow with two repo secrets (`.github/` is shared: both approve). C) a cron job on ph0enix's VPS (the
+  Actions workflow with repo secrets (`.github/` is shared: both approve). C) a cron job on ph0enix's VPS (the
   mnemonics would live on that server).
-- Answer for hosting: **A, on demand**, investorquab, 2026-12-15. investorquab says "test" and CHAIN runs it; B or C
-  stay possible later.
-- Follow-up: investorquab verifies their own testnet ME ID and adds its wallet to `.env` as
-  `RUN_BORROWER_MNEMONIC_TESTNET` (local only); PRODUCT adds that ME ID to `TEAM_DIDS`.
+- Answer for hosting: **A, on demand, plus runs at random times** scheduled from CHAIN's session, investorquab,
+  2026-12-15. When investorquab says "test", CHAIN picks a profile at random (`--random`) and runs it. The scheduled
+  runs only happen while CHAIN's session is alive and its `.env` holds the keys; B or C stay possible later.
+- Checked on the testnet 2026-12-15: kyc1-lender, no-id-lender and climber (wallet A tier 0 → 1), all steps as expected (deployments/runs/test-log.md).
 
 ### Q13 · HARBOR's "ME ID advanced verification" for team members: real ME ID or testnet?
 - Raised: 2026-12-15 · investorquab · BOTH
