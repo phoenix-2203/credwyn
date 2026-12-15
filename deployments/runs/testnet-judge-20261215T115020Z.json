@@ -1,0 +1,437 @@
+{
+  "kind": "credwyn-run-record",
+  "network": "testnet",
+  "chain_id": "mechain_400-1",
+  "explorer": "https://www.explorer-testnet.me",
+  "set": "judge",
+  "interface_version": "1.4.0",
+  "note": "Automated test profile \"agent-owner\" (scripts/deploy/test-profiles.mjs): a borrower gives a bot a capped credit line; the bot borrows and repays. Team test wallet A, not a real user.",
+  "contracts": {
+    "pool": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "partner": "me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t"
+  },
+  "started_at": "2026-12-15T11:50:20.741Z",
+  "actors": {
+    "borrower": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "source": ".env"
+    },
+    "kyc1": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "source": ".env"
+    },
+    "plain": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "source": ".env"
+    },
+    "agent": {
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "source": ".env, test wallet D: the owner's agent, no ME ID"
+    }
+  },
+  "stories": [
+    {
+      "story": "agent",
+      "title": "An agent borrows on its owner's ME ID: the owner's credit, the owner's one open loan",
+      "steps": [
+        {
+          "snapshot": "before",
+          "limit": {
+            "did": "2612151023645",
+            "eligible": true,
+            "reason": null,
+            "kyc_level": 2,
+            "tier": 0,
+            "base_limit": "200000000",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "200000000"
+          },
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 2,
+            "repaid_on_time": 1,
+            "repaid_late": 0,
+            "defaults": 1,
+            "open_default": false,
+            "has_open_loan": false,
+            "tier": 0,
+            "updated_at": 1797335411
+          },
+          "lines": {
+            "lines": []
+          }
+        },
+        {
+          "step": "agent borrows without a line",
+          "actor": "agent",
+          "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "agent_borrow": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "amount": "100000000",
+              "duration_seconds": 120
+            }
+          },
+          "funds": [],
+          "expect": "NoAgentLine",
+          "tx": "BCFF52A84A7E50A810850D3B020B54288D079487AF8CA67D5F19B3A5433D1A6F",
+          "height": 5860453,
+          "gas_used": "193879",
+          "result": "NoAgentLine",
+          "error": "failed to execute message; message index: 0: NoAgentLine: me1ykm32smjfz8m69man6m9l044ukefd8th62p22q has no agent line from ME ID 2612151023645: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "step": "owner delegates to the agent, cap 1 MEC",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "delegate": {
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "cap": "100000000"
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "004AD1D9EB77C1F575F0B0F1E5BBAA45A6289D2FABA4025C0C3E482D875AED4A",
+          "height": 5860454,
+          "gas_used": "197183",
+          "result": "ok",
+          "events": [
+            {
+              "action": "delegate",
+              "did": "2612151023645",
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "cap": "100000000"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "snapshot": "line",
+          "lines": {
+            "lines": [
+              {
+                "line": {
+                  "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+                  "did": "2612151023645",
+                  "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+                  "cap": "100000000",
+                  "created_at": 1797335431
+                },
+                "eligible": true,
+                "reason": null,
+                "available": "100000000"
+              }
+            ]
+          }
+        },
+        {
+          "step": "agent borrows 1.00000001 MEC, over the cap",
+          "actor": "agent",
+          "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "agent_borrow": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "amount": "100000001",
+              "duration_seconds": 120
+            }
+          },
+          "funds": [],
+          "expect": "ExceedsLimit",
+          "tx": "C1665BE4EFA714D8CCFFF1EC284E893EECA0A9BFE143050C4E728228800A6E02",
+          "height": 5860455,
+          "gas_used": "254147",
+          "result": "ExceedsLimit",
+          "error": "failed to execute message; message index: 0: ExceedsLimit: requested 100000001, limit 100000000: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "step": "agent borrows 1 MEC for 120s on the owner's ME ID",
+          "actor": "agent",
+          "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "agent_borrow": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "amount": "100000000",
+              "duration_seconds": 120
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "0BA2838A33FE28295C32F3028111218EA49E293DFC355499018E49498279B0B6",
+          "height": 5860456,
+          "gas_used": "382694",
+          "result": "ok",
+          "events": [
+            {
+              "action": "borrow",
+              "did": "2612151023645",
+              "borrower": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "loan_id": "7",
+              "amount": "100000000",
+              "fee": "2000000",
+              "boost": "0",
+              "tier": "0",
+              "due_at": "1797335561",
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3"
+            },
+            {
+              "action": "record_loan_opened",
+              "amount": "100000000",
+              "did": "2612151023645",
+              "loan_id": "7",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "borrow event names the agent",
+          "expect": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "result": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "as_expected": true
+        },
+        {
+          "step": "owner borrows while the agent loan is open",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "100000000",
+              "duration_seconds": 120
+            }
+          },
+          "funds": [],
+          "expect": "OpenLoanOrDefault",
+          "tx": "2394AA59161D0B591A9DA60B86C0E136F74EB671E8D0E362BC0F06214ABA4F66",
+          "height": 5860457,
+          "gas_used": "245101",
+          "result": "OpenLoanOrDefault",
+          "error": "failed to execute message; message index: 0: OpenLoanOrDefault: ME ID 2612151023645 has an open loan or an unpaid default: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "snapshot": "agent loan open",
+          "loan": {
+            "loan_id": 7,
+            "did": "2612151023645",
+            "borrower": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+            "amount": "100000000",
+            "fee": "2000000",
+            "boost": "0",
+            "fixed_deposit_id": null,
+            "tier": 0,
+            "opened_at": 1797335441,
+            "due_at": 1797335561,
+            "default_at": 1797335681,
+            "status": "open",
+            "on_time": null,
+            "closed_at": null,
+            "cleared_at": null,
+            "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q"
+          },
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 3,
+            "repaid_on_time": 1,
+            "repaid_late": 0,
+            "defaults": 1,
+            "open_default": false,
+            "has_open_loan": true,
+            "tier": 0,
+            "updated_at": 1797335441
+          }
+        },
+        {
+          "step": "agent repays 1.02 MEC before due",
+          "actor": "agent",
+          "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "agent_repay": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3"
+            }
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "102000000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "DBB6CDEF7B8DC64D46E6D1CC29DF0FCB55CC14DA9E3D32F577DC843C7440EEB4",
+          "height": 5860470,
+          "gas_used": "365855",
+          "result": "ok",
+          "events": [
+            {
+              "action": "repay",
+              "did": "2612151023645",
+              "payer": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "loan_id": "7",
+              "paid": "102000000",
+              "on_time": "true",
+              "new_tier": "1",
+              "cleared_default": "false",
+              "tier_credit": "true",
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q"
+            },
+            {
+              "action": "record_repaid",
+              "did": "2612151023645",
+              "loan_id": "7",
+              "new_tier": "1",
+              "on_time": "true",
+              "writer": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "note": "repay event: tier_credit true"
+        },
+        {
+          "snapshot": "after the repay",
+          "passport": {
+            "did": "2612151023645",
+            "loans_taken": 3,
+            "repaid_on_time": 2,
+            "repaid_late": 0,
+            "defaults": 1,
+            "open_default": false,
+            "has_open_loan": false,
+            "tier": 1,
+            "updated_at": 1797335509
+          },
+          "lines": {
+            "lines": [
+              {
+                "line": {
+                  "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+                  "did": "2612151023645",
+                  "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+                  "cap": "100000000",
+                  "created_at": 1797335431
+                },
+                "eligible": true,
+                "reason": null,
+                "available": "100000000"
+              }
+            ]
+          }
+        },
+        {
+          "step": "the owner's tier went up by one",
+          "expect": 1,
+          "result": 1,
+          "as_expected": true
+        },
+        {
+          "step": "owner revokes the agent",
+          "actor": "borrower",
+          "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "revoke": {
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q"
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "34224461570AA3608403D4D757B632C30E7A177133B0CD83FCA08DC52E2A4DB2",
+          "height": 5860471,
+          "gas_used": "182051",
+          "result": "ok",
+          "events": [
+            {
+              "action": "revoke",
+              "did": "2612151023645",
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "agent borrows after the revoke",
+          "actor": "agent",
+          "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "agent_borrow": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "amount": "100000000",
+              "duration_seconds": 120
+            }
+          },
+          "funds": [],
+          "expect": "NoAgentLine",
+          "tx": "FE7777E365410CBEBFA0B2674DC130B3C7A66F86D04B984A34CB458233048FFA",
+          "height": 5860472,
+          "gas_used": "183944",
+          "result": "NoAgentLine",
+          "error": "failed to execute message; message index: 0: NoAgentLine: me1ykm32smjfz8m69man6m9l044ukefd8th62p22q has no agent line from ME ID 2612151023645: execute wasm contract failed",
+          "as_expected": true
+        },
+        {
+          "snapshot": "after",
+          "lines": {
+            "lines": []
+          },
+          "limit": {
+            "did": "2612151023645",
+            "eligible": true,
+            "reason": null,
+            "kyc_level": 2,
+            "tier": 1,
+            "base_limit": "400000000",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "400000000"
+          }
+        }
+      ]
+    }
+  ],
+  "pool_config": {
+    "admin": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "denom": "umec",
+    "min_kyc_level": 2,
+    "tier_limits": [
+      "200000000",
+      "400000000",
+      "700000000",
+      "1000000000"
+    ],
+    "fee_bps": 200,
+    "grace_seconds": 120,
+    "min_duration_seconds": 60,
+    "max_duration_seconds": 600,
+    "boost_bps": 2500,
+    "paused": false
+  },
+  "pool_after": {
+    "liquidity": "634500000",
+    "outstanding": "0",
+    "total_value": "634500000",
+    "total_shares": "607206833",
+    "defaulted_principal": "0",
+    "fees_earned": "24500000",
+    "open_loans": 0,
+    "open_defaults": 0,
+    "loans_made": 7
+  },
+  "finished_at": "2026-12-15T11:52:06.161Z",
+  "as_expected": true
+}

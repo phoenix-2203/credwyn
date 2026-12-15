@@ -1,9 +1,14 @@
-# Automated test profiles (testnet judge set)
+# Test runs (testnet)
 
-Run by `scripts/deploy/test-profiles.mjs` with the team's three test wallets (config/test-wallets.json). Test activity, not real users.
+The team's test wallets (config/test-wallets.json), run by `scripts/deploy/test-profiles.mjs` (scripted profiles) and
+`scripts/deploy/test-users.mjs` (user-like visits; the Tier column holds what happened). Test activity, not real users.
 
 | When | Profile | Result | Txs | Tier | Record |
 |---|---|---|---|---|---|
 | 2026-12-15 11:23 UTC | kyc1-lender | ✓ all as expected | 2 | - | [record](testnet-judge-20261215T112340Z.md) |
 | 2026-12-15 11:23 UTC | no-id-lender | ✓ all as expected | 2 | - | [record](testnet-judge-20261215T112400Z.md) |
 | 2026-12-15 11:24 UTC | climber | ✓ all as expected | 5 | 1 | [record](testnet-judge-20261215T112420Z.md) |
+| 2026-12-15 11:46 UTC | late-payer | ✓ all as expected | 6 | open_default false, tier 0 | [record](testnet-judge-20261215T114638Z.md) |
+| 2026-12-15 11:50 UTC | agent-owner | ✓ all as expected | 8 | 1 | [record](testnet-judge-20261215T115020Z.md) |
+| 2026-12-15 11:52 UTC | user-like visit (seed 2) | ✓ no breaks | 4 | D tries to borrow before A gives it a line; A gives its bot D a line, cap 1 MEC; D borrows 0.76 MEC for 18 h on A's ME ID / B tries to borrow anyway | [record](testnet-users-20261215T115215Z.md) |
+| 2026-12-15 11:54 UTC | user-like visit (seed 8) | ✓ no breaks | 2 | tier 0, limit 0 MEC (OpenLoanOrDefault) / A borrows; A repays before the due date | [record](testnet-users-20261215T115401Z.md) |
