@@ -22,9 +22,9 @@ pool 8.16 MEC, judge pool 6.125 MEC. Run records: agent lines `deployments/runs/
 (v1.4.0), other stories `deployments/runs/testnet-judge-20261210T215011Z.md` (v1.3.0).
 
 ## In progress
-- Review of the Agents UI against v1.4.0 done (15 Dec): matches the contract. Findings for PRODUCT in issue #101: a
-  revoked agent loses its Repay button (the contract still allows it), the agent repay check ignores gas, and there is
-  no "too small to move the tier" hint on agent loans. CHAIN rechecks the agent screens once #101 is fixed.
+- Nothing open on CHAIN. Agents UI reviewed against v1.4.0; PRODUCT fixed the findings (#101 → #103) and CHAIN
+  rechecked them on 15 Dec: correct. Optional, not blocking: the agent repay panel could show the "held at least
+  1 hour to count" notice the Borrow page has.
 
 ## Next (follow-ups only)
 - Fri 18 Dec feature freeze; Sat 19 final review of contract facts in README and docs (56 contract tests; issue #92).
