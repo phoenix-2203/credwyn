@@ -1,0 +1,180 @@
+{
+  "kind": "credwyn-run-record",
+  "network": "testnet",
+  "chain_id": "mechain_400-1",
+  "explorer": "https://www.explorer-testnet.me",
+  "set": "judge",
+  "interface_version": "1.4.0",
+  "note": "Automated test profile \"no-id-lender\" (scripts/deploy/test-profiles.mjs): a wallet with no ME ID is refused a loan, then lends to the pool. Team test wallet C, not a real user.",
+  "contracts": {
+    "pool": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "partner": "me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t"
+  },
+  "started_at": "2026-12-15T11:24:00.565Z",
+  "actors": {
+    "borrower": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "source": ".env"
+    },
+    "kyc1": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "source": ".env"
+    },
+    "plain": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "source": ".env"
+    },
+    "lender": {
+      "address": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+      "source": "deployer"
+    }
+  },
+  "stories": [
+    {
+      "story": "lender",
+      "title": "A lender funds the pool",
+      "steps": [
+        {
+          "note": "the plain wallet lends: depositing needs no ME ID"
+        },
+        {
+          "snapshot": "before",
+          "pool": {
+            "liquidity": "624500000",
+            "outstanding": "0",
+            "total_value": "624500000",
+            "total_shares": "602383904",
+            "defaulted_principal": "0",
+            "fees_earned": "19500000",
+            "open_loans": 0,
+            "open_defaults": 0,
+            "loans_made": 4
+          },
+          "lender": {
+            "shares": "0",
+            "value": "0"
+          }
+        },
+        {
+          "step": "deposit",
+          "actor": "plain",
+          "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "deposit": {}
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "5000000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "B4403CD319059682580B5B210DD4DE742AEB818785237159E5D7575F4B90C895",
+          "height": 5860131,
+          "gas_used": "213273",
+          "result": "ok",
+          "events": [
+            {
+              "action": "deposit",
+              "lender": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+              "amount": "5000000",
+              "shares": "4822929"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "snapshot": "after",
+          "pool": {
+            "liquidity": "629500000",
+            "outstanding": "0",
+            "total_value": "629500000",
+            "total_shares": "607206833",
+            "defaulted_principal": "0",
+            "fees_earned": "19500000",
+            "open_loans": 0,
+            "open_defaults": 0,
+            "loans_made": 4
+          },
+          "lender": {
+            "shares": "4822929",
+            "value": "4999999"
+          }
+        }
+      ]
+    },
+    {
+      "story": "noid",
+      "title": "A wallet without an ME ID is refused",
+      "steps": [
+        {
+          "snapshot": "limit",
+          "limit": {
+            "did": null,
+            "eligible": false,
+            "reason": "NoMeId",
+            "kyc_level": 0,
+            "tier": 0,
+            "base_limit": "0",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "0"
+          }
+        },
+        {
+          "step": "borrow without an ME ID",
+          "actor": "plain",
+          "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 60
+            }
+          },
+          "funds": [],
+          "expect": "NoMeId",
+          "tx": "36B681E9C2BB9A57C1365FB7E47A2CBC90C1965FEE4C5F4A93E550C21963FDD3",
+          "height": 5860132,
+          "gas_used": "175084",
+          "result": "NoMeId",
+          "error": "failed to execute message; message index: 0: NoMeId: me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4 has no ME ID: execute wasm contract failed",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "pool_config": {
+    "admin": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "denom": "umec",
+    "min_kyc_level": 2,
+    "tier_limits": [
+      "200000000",
+      "400000000",
+      "700000000",
+      "1000000000"
+    ],
+    "fee_bps": 200,
+    "grace_seconds": 120,
+    "min_duration_seconds": 60,
+    "max_duration_seconds": 600,
+    "boost_bps": 2500,
+    "paused": false
+  },
+  "pool_after": {
+    "liquidity": "629500000",
+    "outstanding": "0",
+    "total_value": "629500000",
+    "total_shares": "607206833",
+    "defaulted_principal": "0",
+    "fees_earned": "19500000",
+    "open_loans": 0,
+    "open_defaults": 0,
+    "loans_made": 4
+  },
+  "finished_at": "2026-12-15T11:24:15.411Z",
+  "as_expected": true
+}
