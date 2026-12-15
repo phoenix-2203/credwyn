@@ -44,7 +44,17 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer for hosting: **A, on demand, plus runs at random times** scheduled from CHAIN's session, investorquab,
   2026-12-15. When investorquab says "test", CHAIN picks a profile at random (`--random`) and runs it. The scheduled
   runs only happen while CHAIN's session is alive and its `.env` holds the keys; B or C stay possible later.
-- Checked on the testnet 2026-12-15: kyc1-lender, no-id-lender and climber (wallet A tier 0 → 1), all steps as expected (deployments/runs/test-log.md).
+- Change (investorquab, 2026-12-15): "let the test wallets pay": the deploy wallet takes no part (it is the contracts'
+  admin key, so it stays out of routine runs). A fixed agent wallet D replaces the throwaway agent; C plays the
+  "new wallet" a defaulter tries; B marks overdue loans. And "the random automated one should almost be like a real
+  user, so we can record any break before the real user": the random runs are now **user-like visits**
+  (`scripts/deploy/test-users.mjs`): state on chain carries across visits, loans have habits (on time / late /
+  forgotten), mistakes happen (too much, too short, underpaying), and every result is checked against the rules; a
+  mismatch is logged as a BREAK for CHAIN to fix. The app (UI) is left out for now (investorquab).
+- Test DIDs: investorquab closed #108: the test ME IDs are added to the app's exclusion list before submission, kept
+  apart from real users. Until then the real-user counter on the testnet counts wallet A.
+- Checked on the testnet 2026-12-15: all five scripted profiles and the first user-like visits, every step as expected,
+  no breaks (deployments/runs/test-log.md).
 
 ### Q13 · HARBOR's "ME ID advanced verification" for team members: real ME ID or testnet?
 - Raised: 2026-12-15 · investorquab · BOTH
