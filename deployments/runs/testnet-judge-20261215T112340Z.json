@@ -1,0 +1,180 @@
+{
+  "kind": "credwyn-run-record",
+  "network": "testnet",
+  "chain_id": "mechain_400-1",
+  "explorer": "https://www.explorer-testnet.me",
+  "set": "judge",
+  "interface_version": "1.4.0",
+  "note": "Automated test profile \"kyc1-lender\" (scripts/deploy/test-profiles.mjs): a KYC 1 ME ID is refused a loan, then lends to the pool. Team test wallet B, not a real user.",
+  "contracts": {
+    "pool": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "partner": "me17gu7l4md9h9jfche703vx6tarfj9am6r0v86xtlajeqs4jsm02qq8szw7t"
+  },
+  "started_at": "2026-12-15T11:23:40.378Z",
+  "actors": {
+    "borrower": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "source": ".env"
+    },
+    "kyc1": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "source": ".env"
+    },
+    "plain": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "source": ".env"
+    },
+    "lender": {
+      "address": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+      "source": "deployer"
+    }
+  },
+  "stories": [
+    {
+      "story": "lender",
+      "title": "A lender funds the pool",
+      "steps": [
+        {
+          "note": "the kyc1 wallet lends: depositing needs no ME ID"
+        },
+        {
+          "snapshot": "before",
+          "pool": {
+            "liquidity": "619500000",
+            "outstanding": "0",
+            "total_value": "619500000",
+            "total_shares": "597560975",
+            "defaulted_principal": "0",
+            "fees_earned": "19500000",
+            "open_loans": 0,
+            "open_defaults": 0,
+            "loans_made": 4
+          },
+          "lender": {
+            "shares": "0",
+            "value": "0"
+          }
+        },
+        {
+          "step": "deposit",
+          "actor": "kyc1",
+          "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "deposit": {}
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "5000000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "3245FBFBBAEF80BD5FF7A41F0C7AC1E9629AFD84FCA013F38F1BC6BA43B7CDF2",
+          "height": 5860127,
+          "gas_used": "215629",
+          "result": "ok",
+          "events": [
+            {
+              "action": "deposit",
+              "lender": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+              "amount": "5000000",
+              "shares": "4822929"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "snapshot": "after",
+          "pool": {
+            "liquidity": "624500000",
+            "outstanding": "0",
+            "total_value": "624500000",
+            "total_shares": "602383904",
+            "defaulted_principal": "0",
+            "fees_earned": "19500000",
+            "open_loans": 0,
+            "open_defaults": 0,
+            "loans_made": 4
+          },
+          "lender": {
+            "shares": "4822929",
+            "value": "4999999"
+          }
+        }
+      ]
+    },
+    {
+      "story": "kyc",
+      "title": "An ME ID below the pool's KYC level is refused",
+      "steps": [
+        {
+          "snapshot": "limit",
+          "limit": {
+            "did": "2612150434354",
+            "eligible": false,
+            "reason": "KycTooLow",
+            "kyc_level": 1,
+            "tier": 0,
+            "base_limit": "200000000",
+            "boost": "0",
+            "boost_reason": null,
+            "total_limit": "0"
+          }
+        },
+        {
+          "step": "borrow at KYC 1",
+          "actor": "kyc1",
+          "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+          "contract": "me1j5sdk4s6vvz3f8jmnn7jzzrfmlndm4ydh5qtqrwhqyq7wk0jemtq4pzu6v",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 60
+            }
+          },
+          "funds": [],
+          "expect": "KycTooLow",
+          "tx": "03DB750A004B67741603444A24F2C739C932A468A15CD545C0C39AF1EFD75191",
+          "height": 5860129,
+          "gas_used": "179110",
+          "result": "KycTooLow",
+          "error": "failed to execute message; message index: 0: KycTooLow: KYC level 1 is below 2: execute wasm contract failed",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "pool_config": {
+    "admin": "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6",
+    "passport": "me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7",
+    "denom": "umec",
+    "min_kyc_level": 2,
+    "tier_limits": [
+      "200000000",
+      "400000000",
+      "700000000",
+      "1000000000"
+    ],
+    "fee_bps": 200,
+    "grace_seconds": 120,
+    "min_duration_seconds": 60,
+    "max_duration_seconds": 600,
+    "boost_bps": 2500,
+    "paused": false
+  },
+  "pool_after": {
+    "liquidity": "624500000",
+    "outstanding": "0",
+    "total_value": "624500000",
+    "total_shares": "602383904",
+    "defaulted_principal": "0",
+    "fees_earned": "19500000",
+    "open_loans": 0,
+    "open_defaults": 0,
+    "loans_made": 4
+  },
+  "finished_at": "2026-12-15T11:23:58.921Z",
+  "as_expected": true
+}
