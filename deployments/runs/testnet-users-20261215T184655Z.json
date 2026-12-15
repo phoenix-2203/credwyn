@@ -1,0 +1,253 @@
+{
+  "kind": "credwyn-test-users-visit",
+  "network": "testnet",
+  "seed": 1319975224,
+  "started_at": "2026-12-15T18:46:55.844Z",
+  "plan_only": false,
+  "note": "User-like test run (scripts/deploy/test-users.mjs) with the team's test wallets: not real users.",
+  "wallets": {
+    "A": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "role": "borrower (KYC 2)",
+      "balance_before": "182544541",
+      "balance_after": "182544541"
+    },
+    "B": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "role": "KYC 1 lender / keeper",
+      "balance_before": "194733803",
+      "balance_after": "189696366"
+    },
+    "C": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "role": "no ME ID lender, A's other wallet",
+      "balance_before": "194841175",
+      "balance_after": "194841175"
+    },
+    "D": {
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "role": "A's agent (bot)",
+      "balance_before": "80457600",
+      "balance_after": "2877451"
+    }
+  },
+  "actions": [
+    {
+      "title": "pool check (before)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "816000001",
+          "result": "816000001",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "740000001",
+          "result": "740000001",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "A visits the main pool",
+      "steps": [
+        {
+          "note": "tier 0, limit 0 MEC (OpenLoanOrDefault); loan #6 open (agent), habit \"on time\""
+        },
+        {
+          "step": "D repays before the due date: repays 0.7752 MEC",
+          "wallet": "D",
+          "pool": "main",
+          "msg": {
+            "agent_repay": {
+              "owner": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3"
+            }
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "77520000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "6506DA0B705303D04B895AF49B73DD1109986D61027C1B0AF2964C83F84E1527",
+          "height": 5865534,
+          "result": "ok",
+          "events": [
+            {
+              "_contract_address": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn",
+              "action": "repay",
+              "did": "2612151023645",
+              "payer": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+              "loan_id": "6",
+              "paid": "77520000",
+              "on_time": "true",
+              "new_tier": "0",
+              "cleared_default": "false",
+              "tier_credit": "false",
+              "agent": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q"
+            },
+            {
+              "_contract_address": "me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya",
+              "action": "record_repaid",
+              "did": "2612151023645",
+              "loan_id": "6",
+              "new_tier": "0",
+              "on_time": "true",
+              "writer": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "repay: on_time",
+          "expect": "true",
+          "result": "true",
+          "as_expected": true
+        },
+        {
+          "step": "repay: tier_credit",
+          "expect": "false",
+          "result": "false",
+          "as_expected": true
+        },
+        {
+          "step": "repay: cleared_default",
+          "expect": "false",
+          "result": "false",
+          "as_expected": true
+        },
+        {
+          "step": "Passport tier after the repay",
+          "expect": "0",
+          "result": "0",
+          "as_expected": true
+        },
+        {
+          "step": "Passport has no open loan or default",
+          "expect": "false/false",
+          "result": "false/false",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "B visits the main pool",
+      "steps": [
+        {
+          "note": "holds 0 shares worth 0 MEC; wallet 1.94733803 MEC"
+        },
+        {
+          "step": "B lends 0.05 MEC",
+          "wallet": "B",
+          "pool": "main",
+          "msg": {
+            "deposit": {}
+          },
+          "funds": [
+            {
+              "denom": "umec",
+              "amount": "5000000"
+            }
+          ],
+          "expect": "ok",
+          "tx": "41AF14A6A8E276CEF8D9392C3EF5D4454AB3798795433612158296E5944DEB20",
+          "height": 5865536,
+          "result": "ok",
+          "events": [
+            {
+              "_contract_address": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn",
+              "action": "deposit",
+              "lender": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+              "amount": "5000000",
+              "shares": "4821553"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "shares minted = amount × shares / pool value (±1)",
+          "expect": "4821553",
+          "result": "4821553",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "pool check (after)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "822520001",
+          "result": "822520001",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "822520001",
+          "result": "822520001",
+          "as_expected": true
+        },
+        {
+          "step": "main: B's lender value = shares × price",
+          "expect": "4999998",
+          "result": "4999998",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "641280000",
+          "result": "641280000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5093565",
+          "result": "5093565",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "breaks": [],
+  "finished_at": "2026-12-15T18:47:23.428Z",
+  "txs": 2,
+  "as_expected": true
+}
