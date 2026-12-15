@@ -3,6 +3,9 @@
 _Screen recording of the live app on the testnet, with voice-over. Times are a guide. A loan has to be held 1 hour to
 move a tier, so pause the recording during the wait and cut it. Don't show recovery phrases on screen._
 
+_Agent credit lines (v1.4.0) still need a scene. Word them as "a bot, a script or an AI agent acting for a verified
+person". Say an AI agent *could* use a line; don't show or claim one, since our runs used a script._
+
 ## 0:00–0:30 · The problem
 **Screen:** landing page.
 **Say:** "If you've never borrowed, nobody will lend to you. And on most blockchains, if you've borrowed and didn't
