@@ -1,8 +1,56 @@
 {
-  "note": "The team's test wallets on the public testnet, driven by scripts/deploy/test-profiles.mjs. Test activity, never real users: the app must leave these ME IDs out of the real-user count (QUESTIONS.md Q14). Keys live only in the local .env.",
+  "note": "The team's test wallets on the public testnet, driven by scripts/deploy/test-users.mjs (user-like visits) and scripts/deploy/test-profiles.mjs (scripted profiles). The deploy wallet takes no part. Test activity, never real users: the app must leave these ME IDs out of the real-user count before submission (QUESTIONS.md Q14). Keys live only in the local .env.",
   "testnet": [
-    { "wallet": "A", "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3", "did": "2612151023645", "kyc_level": 2, "env": "RUN_BORROWER_MNEMONIC_TESTNET", "profiles": ["climber", "late-payer", "agent-owner"] },
-    { "wallet": "B", "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn", "did": "2612150434354", "kyc_level": 1, "env": "RUN_KYC1_MNEMONIC_TESTNET", "profiles": ["kyc1-lender"] },
-    { "wallet": "C", "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4", "did": null, "kyc_level": null, "env": "RUN_PLAIN_MNEMONIC_TESTNET", "profiles": ["no-id-lender"] }
+    {
+      "wallet": "A",
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "did": "2612151023645",
+      "kyc_level": 2,
+      "env": "RUN_BORROWER_MNEMONIC_TESTNET",
+      "profiles": [
+        "borrower on the main pool across visits",
+        "quick judge-pool loans",
+        "owner of agent D",
+        "climber",
+        "late-payer",
+        "agent-owner"
+      ]
+    },
+    {
+      "wallet": "B",
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "did": "2612150434354",
+      "kyc_level": 1,
+      "env": "RUN_KYC1_MNEMONIC_TESTNET",
+      "profiles": [
+        "lends and withdraws",
+        "tries to borrow (KycTooLow)",
+        "keeper: marks the test wallets' overdue loans",
+        "kyc1-lender"
+      ]
+    },
+    {
+      "wallet": "C",
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "did": null,
+      "kyc_level": null,
+      "env": "RUN_PLAIN_MNEMONIC_TESTNET",
+      "profiles": [
+        "lends and withdraws",
+        "tries to borrow (NoMeId)",
+        "A's other wallet when A is in default",
+        "no-id-lender"
+      ]
+    },
+    {
+      "wallet": "D",
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "did": null,
+      "kyc_level": null,
+      "env": "RUN_AGENT_MNEMONIC_TESTNET",
+      "profiles": [
+        "A's agent (bot): borrows on A's ME ID through a line, repays; A tops up its fees"
+      ]
+    }
   ]
 }
