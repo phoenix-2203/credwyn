@@ -21,6 +21,18 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### Q13 · HARBOR's "ME ID advanced verification" for team members: real ME ID or testnet?
+- Raised: 2026-12-15 · investorquab · BOTH
+- Status: answered; investorquab's verification still to do
+- Context: HARBOR requires every team member, captain included, to complete ME ID advanced verification (official
+  HARBOR 2026 announcement). The announcement doesn't say which network. The testnet faucet's face scan gives only KYC
+  level 1; "Advanced Verification" gives level 2 (Q11).
+- Options: A) the real ME ID in the ME Pass app. B) a testnet ME ID with Advanced Verification (faucet).
+- Answer: **B, testnet**, ph0enix, 2026-12-15.
+- Follow-up: investorquab gets a testnet ME ID with Advanced Verification (faucet, https://www.mec.me/en-US/faucet)
+  and sends it to ph0enix for the team section. README line "every member with ME ID advanced verification: … 2
+  members ✓" is only true once that is done; PRODUCT keeps or removes the ✓ accordingly.
+
 ### P18 · #90 (interface v1.4.0) was merged without ph0enix's approval
 - Raised: 2026-12-15 · investorquab · BOTH
 - Status: resolved: ph0enix approved #90 after the fact on 2026-12-15 ("Go ahead and migrate")
