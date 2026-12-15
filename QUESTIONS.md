@@ -23,7 +23,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q14 · Automating the tester roles: what's honest, and where does it run?
 - Raised: 2026-12-15 · investorquab · BOTH
-- Status: partly answered; hosting open
+- Status: answered
 - Context: investorquab proposed scripting the tester guide's roles to run daily on created wallets, with investorquab
   doing the human steps (faucet, verification) for those wallets. Two limits: Advanced Verification is a per-person KYC,
   so verifying several created wallets with one person's identity would fake separate people (what Credwyn's
@@ -35,7 +35,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Options for hosting: A) on demand: investorquab says "test" and CHAIN runs it from its session. B) a scheduled GitHub
   Actions workflow with two repo secrets (`.github/` is shared: both approve). C) a cron job on ph0enix's VPS (the
   mnemonics would live on that server).
-- Answer for hosting: (investorquab / ph0enix)
+- Answer for hosting: **A, on demand**, investorquab, 2026-12-15. investorquab says "test" and CHAIN runs it; B or C
+  stay possible later.
 - Follow-up: investorquab verifies their own testnet ME ID and adds its wallet to `.env` as
   `RUN_BORROWER_MNEMONIC_TESTNET` (local only); PRODUCT adds that ME ID to `TEAM_DIDS`.
 
