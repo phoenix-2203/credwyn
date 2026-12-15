@@ -17,7 +17,7 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 - **引导式演示，无需钱包（约 5 分钟）：** https://demo.credwyn.104-251-218-80.sslip.io/judge/
 - **一条命令核对所有说法**（只读、无需钱包、约 10 秒）：`node scripts/seed/judge-check.mjs`
 - **从链上直接读取的真实 Passport：** [Ada，第 2 级](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
-- **运行记录：** 每条规则都在测试网上实际执行过，每一步都附交易链接：[`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)
+- **运行记录：** 每条规则都在测试网上实际执行过，每一步都附交易链接：[`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)；代理信用额度：[`testnet-judge-20261214T234614Z.md`](deployments/runs/testnet-judge-20261214T234614Z.md)
 
 为 **MetaEarth Hackathon 2026: HARBOR** 打造，赛道：**链上金融与交易**（On-chain finance and trading）。
 
@@ -124,6 +124,7 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 |---|---|---|
 | 资金池 30 个测试、Passport 11 个、合作方演示 5 个，包括在修复前都会失败的攻击测试 | `cargo test --workspace` | 全部通过 |
 | 每条规则都在公共测试网上执行过 | [运行记录](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 笔交易，均已在链上核对 |
+| 代理信用额度在公共测试网上执行过（v1.4.0，资金池原地升级到代码 181） | [运行记录](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 笔交易：授权、代理借款、还款、撤销，以及 4 次按预期被拒绝；所有者等级 2 → 3 |
 | 一条命令从链上重新核对：已部署 wasm 的哈希、运行记录中每笔交易（发送者、合约、结果）、示例 Passport 和资金池账目 | `node scripts/seed/judge-check.mjs` | 30 项检查全部通过 |
 | 网页应用在浏览器中连接测试网：连接钱包、KYC 拒绝、出借与取回、借款与还款 | Playwright | 无页面错误 |
 
