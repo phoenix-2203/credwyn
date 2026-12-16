@@ -1,0 +1,240 @@
+{
+  "kind": "credwyn-test-users-visit",
+  "network": "testnet",
+  "seed": 1097564470,
+  "started_at": "2026-12-16T19:32:41.656Z",
+  "plan_only": false,
+  "note": "User-like test run (scripts/deploy/test-users.mjs) with the team's test wallets: not real users.",
+  "wallets": {
+    "A": {
+      "address": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+      "role": "borrower (KYC 2)",
+      "balance_before": "370204573",
+      "balance_after": "491143705"
+    },
+    "B": {
+      "address": "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn",
+      "role": "KYC 1 lender / keeper",
+      "balance_before": "192658886",
+      "balance_after": "192598886"
+    },
+    "C": {
+      "address": "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4",
+      "role": "no ME ID lender, A's other wallet",
+      "balance_before": "194841175",
+      "balance_after": "194841175"
+    },
+    "D": {
+      "address": "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q",
+      "role": "A's agent (bot)",
+      "balance_before": "2877451",
+      "balance_after": "2877451"
+    }
+  },
+  "actions": [
+    {
+      "title": "pool check (before)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "819520003",
+          "result": "819520003",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "634520003",
+          "result": "634520003",
+          "as_expected": true
+        },
+        {
+          "step": "main: B's lender value = shares × price",
+          "expect": "2000000",
+          "result": "2000000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "653380000",
+          "result": "653380000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "653380000",
+          "result": "653380000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5189673",
+          "result": "5189673",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5189673",
+          "result": "5189673",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "A visits the main pool",
+      "steps": [
+        {
+          "note": "tier 0, limit 2 MEC"
+        },
+        {
+          "step": "A borrows: 1.21 MEC for 24 h",
+          "wallet": "A",
+          "pool": "main",
+          "msg": {
+            "borrow": {
+              "amount": "121000000",
+              "duration_seconds": 86400
+            }
+          },
+          "funds": [],
+          "expect": "ok",
+          "tx": "7BA898355BF1ADDD920261E7A4FE3E2B0D94A4092CB72FDE2FDF4E8299F18C52",
+          "height": 5883647,
+          "result": "ok",
+          "events": [
+            {
+              "_contract_address": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn",
+              "action": "borrow",
+              "did": "2612151023645",
+              "borrower": "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3",
+              "loan_id": "8",
+              "amount": "121000000",
+              "fee": "2420000",
+              "boost": "0",
+              "tier": "0",
+              "due_at": "1797535968"
+            },
+            {
+              "_contract_address": "me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya",
+              "action": "record_loan_opened",
+              "amount": "121000000",
+              "did": "2612151023645",
+              "loan_id": "8",
+              "writer": "me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn"
+            }
+          ],
+          "as_expected": true
+        },
+        {
+          "step": "loan amount",
+          "expect": "121000000",
+          "result": "121000000",
+          "as_expected": true
+        },
+        {
+          "step": "loan fee (fee_bps)",
+          "expect": "2420000",
+          "result": "2420000",
+          "as_expected": true
+        },
+        {
+          "step": "due date = opened + duration",
+          "expect": "1797535968",
+          "result": "1797535968",
+          "as_expected": true
+        },
+        {
+          "step": "default_at = due + grace",
+          "expect": "1797622368",
+          "result": "1797622368",
+          "as_expected": true
+        },
+        {
+          "note": "this loan's habit: \"on time\""
+        }
+      ]
+    },
+    {
+      "title": "B visits the main pool",
+      "steps": [
+        {
+          "note": "holds 1928622 shares worth 0.02 MEC; wallet 1.92658886 MEC"
+        },
+        {
+          "step": "limit query explains the refusal",
+          "expect": "KycTooLow",
+          "result": "KycTooLow",
+          "as_expected": true
+        },
+        {
+          "step": "B tries to borrow anyway",
+          "wallet": "B",
+          "pool": "main",
+          "msg": {
+            "borrow": {
+              "amount": "50000000",
+              "duration_seconds": 7200
+            }
+          },
+          "funds": [],
+          "expect": "KycTooLow",
+          "tx": "4A0E465FB377F8B3045AA3833F92632347478094D6F13666D6D5E2E427D058E2",
+          "height": 5883648,
+          "result": "KycTooLow",
+          "error": "failed to execute message; message index: 0: KycTooLow: KYC level 1 is below 2: execute wasm contract failed",
+          "as_expected": true
+        }
+      ]
+    },
+    {
+      "title": "pool check (after)",
+      "steps": [
+        {
+          "step": "main: value = liquidity + outstanding",
+          "expect": "819520003",
+          "result": "819520003",
+          "as_expected": true
+        },
+        {
+          "step": "main: liquidity = the contract's balance",
+          "expect": "513520003",
+          "result": "513520003",
+          "as_expected": true
+        },
+        {
+          "step": "main: B's lender value = shares × price",
+          "expect": "2000000",
+          "result": "2000000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: value = liquidity + outstanding",
+          "expect": "653380000",
+          "result": "653380000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: liquidity = the contract's balance",
+          "expect": "653380000",
+          "result": "653380000",
+          "as_expected": true
+        },
+        {
+          "step": "judge: B's lender value = shares × price",
+          "expect": "5189673",
+          "result": "5189673",
+          "as_expected": true
+        },
+        {
+          "step": "judge: C's lender value = shares × price",
+          "expect": "5189673",
+          "result": "5189673",
+          "as_expected": true
+        }
+      ]
+    }
+  ],
+  "breaks": [],
+  "finished_at": "2026-12-16T19:33:01.337Z",
+  "txs": 2,
+  "as_expected": true
+}
