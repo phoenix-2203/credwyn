@@ -1,5 +1,5 @@
 # Status — CHAIN lane (owner: investorquab)
-_Last updated: 2026-12-15 · C1–C11 done; agent credit lines live on the testnet **and** devnet, run record on chain; follow-ups below_
+_Last updated: 2026-12-16 · C1–C11 done; C12 (test runs with test wallets) in PR #107, waiting for ph0enix_
 
 ## Done
 | Package | What | Where |
@@ -22,14 +22,21 @@ pool 8.16 MEC, judge pool 6.125 MEC. Run records: agent lines `deployments/runs/
 (v1.4.0), other stories `deployments/runs/testnet-judge-20261210T215011Z.md` (v1.3.0).
 
 ## In progress
-- Nothing open on CHAIN. Agents UI reviewed against v1.4.0; PRODUCT fixed the findings (#101 → #103) and CHAIN
+- **C12, PR #107 (needs ph0enix's approval):** test runs with four team test wallets (`config/test-wallets.json`: A KYC 2,
+  B KYC 1, C no ME ID, D A's bot). `scripts/deploy/test-users.mjs` makes user-like visits at random times (2–10 h apart,
+  until 21 Dec) and whenever investorquab says "test"; every result is checked against the rules and a mismatch is
+  logged as a BREAK in `deployments/runs/test-log.md`. `test-profiles.mjs` runs the five scripted profiles. The deploy
+  wallet takes no part. So far: 5 profiles and 5 visits on the testnet, **no breaks** (QUESTIONS.md Q14).
+- Earlier review work is closed. Agents UI reviewed against v1.4.0; PRODUCT fixed the findings (#101 → #103) and CHAIN
   rechecked them on 15 Dec: correct. Optional, not blocking: the agent repay panel could show the "held at least
   1 hour to count" notice the Borrow page has.
 
 ## Next (follow-ups only)
 - Fri 18 Dec feature freeze; Sat 19 final review of contract facts in README and docs (56 contract tests; issue #92).
 - Commit the `.json` of the v1.3.0 testnet run when ph0enix pushes it.
-- Keep the testnet deploy wallet `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` topped up from the faucet for demo top-ups.
+- Faucet: the deploy wallet `me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6` (pool top-ups, 10.94 MEC on 16 Dec) and test
+  wallet A `me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3` (pays loan fees and D's top-ups, 3.70 MEC).
+- Back up the test wallets' and the deploy wallet's recovery phrases (they live only in CHAIN's session `.env`).
 - After the hackathon: recovery index for repaid defaults (P16 = C).
 - Not built (stretch, by choice): opt-in auto-repay via authz.
 
@@ -52,4 +59,6 @@ pool 8.16 MEC, judge pool 6.125 MEC. Run records: agent lines `deployments/runs/
 - README: "No admin access to money" should mention the wasm admin (the deploy wallet can migrate the code). The
   `artifacts/checksums.txt` link is broken because `artifacts/` is git-ignored. The checksums are in `docs/contracts.md`
   (Deployments), so link there instead.
+- Before submission: leave the test wallets' ME IDs (2612151023645, 2612150434354) out of the real-user counter, in a
+  list apart from `TEAM_DIDS` (investorquab closed #108 for this; until then the testnet counter includes wallet A).
 - Never put internal sim numbers or scores in submission text (CLAUDE.md).
