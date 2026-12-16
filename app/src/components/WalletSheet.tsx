@@ -49,48 +49,72 @@ export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => v
         </>
       )}
 
-      {mode === "real" && real && (
-        <>
-          <p className="muted">Connected to ME Hub {real.deployment.network} ({real.deployment.chain_id}).</p>
-          <button className="btn" disabled={busy || !keplrAvailable()}
+      {mode === "real" && real && (() => {
+        const keplr = keplrAvailable();
+        const keplrButton = (
+          <button className={keplr ? "btn" : "btn secondary"} disabled={busy || !keplr}
             onClick={() => attempt(async () => { await connectSigner(await connectKeplr(real.deployment), "keplr"); onClose(); })}>
             Connect Keplr
           </button>
-          {!keplrAvailable() && <p className="muted">Keplr isn't installed in this browser.</p>}
-
-          <div className="field">
-            <label htmlFor="test-phrase">Or use a test wallet</label>
-            <span className="hint">
-              Paste its recovery phrase. It stays in this tab only and is forgotten when you close it.
-              Use test wallets only, never one that holds real MEC.
-            </span>
-            <textarea id="test-phrase" className="phrase" rows={3} autoComplete="off" spellCheck={false}
-              value={phrase} onChange={e => setPhrase(e.target.value)} />
-            <div className="split">
-              <button className="btn secondary" disabled={busy || phrase.trim().split(/\s+/).length < 12}
-                onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(phrase), "test"); setPhrase(""); onClose(); })}>
-                Use this wallet
-              </button>
-              <button className="btn secondary" disabled={busy}
-                onClick={() => attempt(async () => { const w = await newTestWallet(); await connectSigner(w.signer, "test"); setCreated(w.mnemonic); })}>
-                Create one
-              </button>
-            </div>
-            {savedTestMnemonic() && !address && (
-              <button className="btn quiet" onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(savedTestMnemonic()!), "test"); onClose(); })}>
-                Reconnect this tab's test wallet
-              </button>
+        );
+        const create = (
+          <button className={keplr ? "btn secondary" : "btn"} disabled={busy}
+            onClick={() => attempt(async () => { const w = await newTestWallet(); await connectSigner(w.signer, "test"); setCreated(w.mnemonic); })}>
+            Create a test wallet
+          </button>
+        );
+        return (
+          <>
+            <p className="muted">Connected to ME Hub {real.deployment.network} ({real.deployment.chain_id}).</p>
+            {keplr ? keplrButton : (
+              <>
+                <p>No wallet extension needed: create a test wallet here, in this browser. Then get MEC and a testnet ME ID
+                  for its address on the <a href="https://www.mec.me/en-US/faucet">ME faucet</a>.</p>
+                {create}
+              </>
             )}
-          </div>
-          {created && (
-            <div className="notice warn">
-              <strong>Write this recovery phrase down</strong>
-              It's the only way back into this test wallet. It needs MEC (and an ME ID to borrow) before it can do anything.
-              <p className="phrase-out">{created}</p>
+            {created && (
+              <div className="notice warn">
+                <strong>Write this recovery phrase down</strong>
+                It&apos;s the only way back into this test wallet. It needs MEC (and an ME ID to borrow) before it can do anything.
+                <p className="phrase-out">{created}</p>
+                {address && (
+                  <p>Its address, for the faucet: <span className="mono" style={{ wordBreak: "break-all" }}>{address}</span>{" "}
+                    <button className="btn quiet" onClick={() => navigator.clipboard?.writeText(address)}>Copy address</button></p>
+                )}
+              </div>
+            )}
+
+            <div className="field">
+              <label htmlFor="test-phrase">{keplr ? "Or use a test wallet" : "Already made one? Paste its recovery phrase"}</label>
+              <span className="hint">
+                It stays in this tab only and is forgotten when you close it. Use test wallets only, never one that holds real MEC.
+              </span>
+              <textarea id="test-phrase" className="phrase" rows={3} autoComplete="off" spellCheck={false}
+                value={phrase} onChange={e => setPhrase(e.target.value)} />
+              <div className="split">
+                <button className="btn secondary" disabled={busy || phrase.trim().split(/\s+/).length < 12}
+                  onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(phrase), "test"); setPhrase(""); onClose(); })}>
+                  Use this wallet
+                </button>
+                {keplr && create}
+              </div>
+              {savedTestMnemonic() && !address && (
+                <button className="btn quiet" onClick={() => attempt(async () => { await connectSigner(await testWalletFrom(savedTestMnemonic()!), "test"); onClose(); })}>
+                  Reconnect this tab&apos;s test wallet
+                </button>
+              )}
             </div>
-          )}
-        </>
-      )}
+
+            {!keplr && (
+              <p className="muted">
+                Keplr works too, as a desktop browser extension. ME&apos;s own wallet apps can&apos;t connect here yet: they use a
+                different key type, so the same recovery phrase gives a different address here.
+              </p>
+            )}
+          </>
+        );
+      })()}
 
       {error && <p className="notice bad" role="alert">{error}</p>}
       {address && <button className="btn secondary" onClick={() => { disconnect(); forgetTestWallet(); onClose(); }}>Disconnect</button>}
