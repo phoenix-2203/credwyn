@@ -14,3 +14,4 @@ The team's test wallets (config/test-wallets.json), run by `scripts/deploy/test-
 | 2026-12-15 11:54 UTC | user-like visit (seed 8) | ✓ no breaks | 2 | tier 0, limit 0 MEC (OpenLoanOrDefault) / A borrows; A repays before the due date | [record](testnet-users-20261215T115401Z.md) |
 | 2026-12-15 18:46 UTC | user-like visit (seed 1319975224) | ✓ no breaks | 2 | D repays before the due date / B lends 0.05 MEC | [record](testnet-users-20261215T184655Z.md) |
 | 2026-12-16 00:25 UTC | user-like visit (seed 735021280) | ✓ no breaks | 3 | A tries the partner app / A borrows; A repays before the due date | [record](testnet-users-20261216T002553Z.md) |
+| 2026-12-16 10:16 UTC | user-like visit (seed 1485919024) | ✓ no breaks | 2 | A asks for more than the limit / B withdraws 2892931 shares (≈ 0.02999998 MEC) | [record](testnet-users-20261216T101613Z.md) |
