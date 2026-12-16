@@ -21,3 +21,13 @@ export const TEAM_DIDS: Record<string, string[]> = {
     "2611263227231", // ph0enix (me19vdmf7rerv3c3rknhg5n5tduxedwrt8udrqqek)
   ],
 };
+
+// ME IDs of CHAIN's automated test wallets (config/test-wallets.json, QUESTIONS.md Q14, #108). Scripted test activity,
+// never real users, so they are kept out of the same count. Wallets C and D have no ME ID and can't borrow for themselves
+// (D's loans are on A's ME ID).
+export const TEST_DIDS: Record<string, string[]> = {
+  testnet: [
+    "2612151023645", // test wallet A (me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3), KYC 2
+    "2612150434354", // test wallet B (me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn), KYC 1
+  ],
+};
