@@ -100,6 +100,7 @@ export class RealClient implements CredwynClient {
   private signing: MeSigningClient | null = null;
   /** Set when talking to the chain over REST instead of RPC. */
   private restChain: RestChain | null = null;
+  private activityRest: RestChain | null = null;
   private signerAddresses: string[] = [];
 
   private constructor(dep: Deployment, opts: RealClientOptions) {
@@ -319,13 +320,21 @@ export class RealClient implements CredwynClient {
 
   async activity(): Promise<ActivityEvent[]> {
     let txs: { hash: string; height: number; time: number; events: { type: string; attributes: { key: string; value: string }[] }[] }[];
-    if (this.restChain) txs = await this.restChain.searchTxs([["wasm._contract_address", this.poolAddr]]);
-    else {
+    // REST returns each tx's block time in one paged search (about 2 s for the testnet pool). Over RPC every tx needs
+    // its own block lookup, so even an RPC client reads activity over REST and falls back to RPC only if REST fails.
+    const conds: [string, string][] = [["wasm._contract_address", this.poolAddr]];
+    try {
+      txs = await (this.restChain ?? (this.activityRest ??= new RestChain(this.deployment.rest, this.deployment.chain_id))).searchTxs(conds);
+    } catch (e) {
+      if (this.restChain) throw e;
       const found = await this.query.searchTx(`wasm._contract_address='${this.poolAddr}'`);
       const times = new Map<number, number>();
-      for (const h of new Set(found.map(t => t.height))) {
-        const b = await this.query.getBlock(h);
-        times.set(h, Math.floor(Date.parse(b.header.time) / 1000));
+      const heights = [...new Set(found.map(t => t.height))];
+      for (let i = 0; i < heights.length; i += 8) {
+        await Promise.all(heights.slice(i, i + 8).map(async h => {
+          const b = await this.query.getBlock(h);
+          times.set(h, Math.floor(Date.parse(b.header.time) / 1000));
+        }));
       }
       txs = found.map(t => ({ hash: t.hash, height: t.height, time: times.get(t.height) ?? 0,
         events: t.events.map(e => ({ type: e.type, attributes: e.attributes.map(a => ({ key: a.key, value: a.value })) })) }));
