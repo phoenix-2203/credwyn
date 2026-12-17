@@ -23,16 +23,17 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q15 · Tester feedback: climbing to the top tier in 3 hours, then defaulting (bust-out)
 - Raised: 2026-12-17 · ph0enix (a tester's report) · BOTH
-- Status: answered for the testnet; A–E open for mainnet
+- Status: answered for the testnet; A–F open for mainnet
 - Context: a tester's agent checked the rules and asked what stops someone climbing to the 10 MEC tier in 3 loans,
   about 3 hours and about 0.13 MEC in fees, then defaulting. Known since P15; the ME ID lock makes it one time per
   person, but not costly. The README now states the numbers and a plan ("Why it works this way today", P56).
 - Options for mainnet (contract changes, CHAIN's lane): A) minimum days at each tier and a minimum ME ID age for the
   top tiers; B) more on-time loans for tiers 2 and 3; C) a deposit held by the pool for the top tiers; D) a cap on one
-  loan's share of the pool, smaller right after a tier step; E) a loss reserve from fees. Numbers to come from `sim/`.
-- Answer: keep the testnet settings (1-hour hold) so testers can climb before 21 Dec; A–E are the documented
+  loan's share of the pool, smaller right after a tier step; E) a loss reserve from fees; F) a capped late fee (today a
+  default costs no extra money), added by ph0enix 2026-12-17. Numbers to come from `sim/`.
+- Answer: keep the testnet settings (1-hour hold) so testers can climb before 21 Dec; A–F are the documented
   mainnet plan, and the README says the 1-hour hold is for testing and the demo only. **ph0enix, 2026-12-17.**
-  CHAIN: comment on A–E if any is a bad fit for the contracts.
+  CHAIN: comment on A–F if any is a bad fit for the contracts.
 
 ### Q14 · Automating the tester roles: what's honest, and where does it run?
 - Raised: 2026-12-15 · investorquab · BOTH
