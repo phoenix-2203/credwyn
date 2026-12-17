@@ -4,6 +4,22 @@ import type { TxResult } from "@credwyn/client";
 import { explain } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 
+/** A wallet address in full, with a Copy button (for the faucet, or to send to someone). */
+export function CopyAddress({ address }: { address: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(address); }
+    catch { const r = document.createRange(); const el = document.getElementById(`addr-${address}`); if (el) { r.selectNodeContents(el); getSelection()?.removeAllRanges(); getSelection()?.addRange(r); } }
+    setCopied(true); setTimeout(() => setCopied(false), 1800);
+  };
+  return (
+    <span className="copy-addr">
+      <span id={`addr-${address}`} className="mono">{address}</span>
+      <button className="btn quiet" onClick={copy}>{copied ? "Copied" : "Copy address"}</button>
+    </span>
+  );
+}
+
 /** Opens the wallet sheet from anywhere on the page (AppShell listens). */
 export const openWallet = () => window.dispatchEvent(new Event("credwyn:connect"));
 

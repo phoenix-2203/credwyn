@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useSession } from "@/lib/session";
+import { CopyAddress } from "./common";
 import { connectKeplr, forgetTestWallet, keplrAvailable, newTestWallet, savedTestMnemonic, testWalletFrom } from "@/lib/wallets";
 
 /** Choose a wallet. Mock: demo wallets. Real chain: Keplr, or a test wallet kept for this tab. */
@@ -31,6 +32,14 @@ export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => v
         <h2 id="wallet-title">Choose a wallet</h2>
         <button className="btn quiet" onClick={onClose}>Close</button>
       </div>
+
+      {address && (
+        <div className="field connected-as">
+          <label>Connected wallet</label>
+          <span className="hint">{mode === "real" ? "Paste this address on the ME faucet to get MEC and a testnet ME ID." : "A demo wallet."}</span>
+          <CopyAddress address={address} />
+        </div>
+      )}
 
       {mode === "mock" && (
         <>
@@ -80,10 +89,7 @@ export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => v
                 <strong>Write this recovery phrase down</strong>
                 It&apos;s the only way back into this test wallet. It needs MEC (and an ME ID to borrow) before it can do anything.
                 <p className="phrase-out">{created}</p>
-                {address && (
-                  <p>Its address, for the faucet: <span className="mono" style={{ wordBreak: "break-all" }}>{address}</span>{" "}
-                    <button className="btn quiet" onClick={() => navigator.clipboard?.writeText(address)}>Copy address</button></p>
-                )}
+
               </div>
             )}
 
