@@ -34,7 +34,7 @@ Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and tra
 
 ## Contents
 
-[The problem](#the-problem) · [How it works](#how-it-works) · [A real loan, step by step](#a-real-loan-step-by-step) · [What makes Credwyn different](#what-makes-credwyn-different) · [How it compares](#how-it-compares) · [Use cases](#use-cases) · [When money moves](#when-money-moves) · [How it uses ME](#how-it-uses-me) · [Live on ME Hub testnet](#live-on-me-hub-testnet) · [HARBOR requirements](#harbor-requirements) · [Screens](#screens) · [What has been verified](#what-has-been-verified) · [Trust model and limits](#trust-model-and-limits) · [Architecture](#architecture) · [Run it](#run-it) · [Roadmap](#roadmap)
+[The problem](#the-problem) · [How it works](#how-it-works) · [A real loan, step by step](#a-real-loan-step-by-step) · [What makes Credwyn different](#what-makes-credwyn-different) · [How it compares](#how-it-compares) · [Use cases](#use-cases) · [When money moves](#when-money-moves) · [How it uses ME](#how-it-uses-me) · [Live on ME Hub testnet](#live-on-me-hub-testnet) · [HARBOR requirements](#harbor-requirements) · [Screens](#screens) · [What has been verified](#what-has-been-verified) · [Trust model and limits](#trust-model-and-limits) · [Why it works this way](#why-it-works-this-way-today-and-the-plan-for-real-money) · [Architecture](#architecture) · [Run it](#run-it) · [Roadmap](#roadmap)
 
 ---
 
@@ -236,8 +236,9 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 
 **Honest limits:**
 - **Not audited, testnet only.** Two internal security reviews, no outside audit. Test MEC only.
-- **A patient fraudster can climb.** Tiers grow with the number of real on-time loans, so someone can climb to the top
-  tier and then default. The tier limits were set with that in mind.
+- **A fraudster can climb fast, then default.** With testnet settings, about 3 hours and 0.13 MEC in fees reach the
+  10 MEC tier. The ME ID lock makes it one time per person; the plan to make it slow and costly is
+  [below](#the-main-risk-climb-fast-then-default).
 - **The savings boost is a signal, not collateral.** ME Hub lets a fixed deposit be withdrawn early, so the boost is
   small and starts at tier 1, and each repayment records whether the deposit was kept.
 - **Recoveries go to whoever is lending when a default is repaid,** not only to those lending when it defaulted
@@ -245,6 +246,84 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 - **No automatic default marking.** Anyone can mark an overdue loan, from the Lend page or a script; nothing runs on a
   schedule for the testnet pools.
 - **Repaying needs the borrower's ME ID.** If ME unbinds the wallet from the ME ID, that loan can't be repaid from it.
+
+## Why it works this way today, and the plan for real money
+
+Credwyn is a testnet build for a two-week hackathon. A few settings are tuned so testers and judges can see a full
+loan cycle in hours instead of weeks. Those same settings are the main thing to change before real money.
+
+### Why ME ID is the right base
+
+A credit record is only worth something if the person can't throw it away. Most chains can't give that: a wallet costs
+nothing, so a borrower who defaults makes a new one. ME Network can:
+
+- **One verified person, one ME ID.** Credwyn keys the record to the ME ID, so a new wallet doesn't wipe a default and
+  a good record follows you to every wallet you bind.
+- **Contracts can check it themselves.** The pool asks ME Hub for the wallet's ME ID and KYC level on every borrow and
+  repay (a stargate query). There is no oracle or off-chain server to trust.
+- **It's shared across ME apps.** Any ME app can read the same Passport with one query; the partner demo already does.
+  A default isn't hidden in one app's database.
+- **ME already has the other pieces:** MEC for loans and fees, and fixed deposits that a contract can read for the
+  savings boost.
+
+### Demo settings and what changes for mainnet
+
+| Setting | Today (testnet) | Why | Before real money |
+|---|---|---|---|
+| Time to climb a tier | 1 loan held at least **1 hour** | Testers see a tier move the same day | A minimum number of **days at each tier** |
+| Loans needed per tier step | 1 | Same | More on-time loans for the higher tiers |
+| Tier limits | 2, 4, 7, 10 MEC | Small enough for faucet MEC | Set from real repayment data |
+| Judge pool | 60-second loans, its own Passport | Judges can try it in minutes | Not deployed on mainnet |
+| Savings boost | Reads an ME fixed deposit, which can be withdrawn early | Uses ME's own savings product | A deposit **held by Credwyn** until the loan is repaid, for the top tiers |
+| Default marking | Anyone, by hand or script | Simple and permissionless | A keeper that runs on a schedule |
+| Upgrades | The team can migrate the contracts | Ship fixes during the hackathon | Admin moves to a multisig or is removed; outside audit first |
+
+### The main risk: climb fast, then default
+
+With today's settings, one verified person can reach the top tier in **3 loans and about 3 hours**, paying about
+**0.13 MEC** in fees (1, 2 and 3.5 MEC loans at 2%), then borrow 10 MEC and not repay. Lenders call this a
+[bust-out](https://www.transunion.com/blog/how-to-prevent-bust-out-fraud). What limits it today:
+
+- **One time per person.** The default locks the ME ID until it is repaid, on every wallet and in every ME app that
+  reads the Passport. A fraudster needs a new verified identity for each attempt, so the system is only as strong as
+  ME's identity verification.
+- **Small exposure.** At most 10 MEC per ME ID, one open loan per ME ID.
+- **Real loans to climb.** A tier step needs a loan of at least half the limit, held for the minimum time; tiny or
+  instant loans don't count.
+
+That makes the attack one-time, not expensive. The plan below makes it slow and costly too.
+
+### How Credwyn plans to address it
+
+The fixes follow what consumer lenders already do:
+
+1. **Time at each tier.** Afterpay says new customers start low and the limit grows with on-time payments and
+   [time with Afterpay](https://www.afterpay.com/en-US/help/218320803-Available-to-Spend); M-Shwari needs
+   [six months of M-PESA use](https://thekenyatimes.com/business/how-to-increase-your-m-shwari-loan-limit-from-zero/)
+   before the first loan. Credwyn will add a minimum number of days per tier and a minimum ME ID age for the top tiers.
+2. **More history for the higher tiers.** More than one on-time loan to reach tiers 2 and 3.
+3. **Money held as security at the top.** Credit-builder loans such as Self's
+   [hold the money until the loan is repaid](https://www.nerdwallet.com/article/finance/self-lender-credit-builder-loans).
+   Credwyn will hold a deposit in the pool for the top tiers instead of only reading an ME fixed deposit.
+4. **Exposure caps.** A cap on any one loan's share of the pool, and a smaller cap right after a tier step. Fraud teams
+   watch [how fast a credit line has grown](https://www.sardine.ai/learn/bust-out) for the same reason.
+5. **A loss reserve.** Part of each fee set aside to cover defaults before lenders' shares lose value.
+
+The exact numbers (days per tier, caps, reserve share) are open: they should come from the sim in `sim/` and from real
+repayment data, not from guesses. Limits should also grow slowly for honest borrowers: a
+[study of a digital lender](https://cega.berkeley.edu/research/impact-of-credit-limit-changes-on-digital-loan-repayment)
+found that raising credit limits lowered repayment rates.
+
+### Where it can go
+
+- **Pay later in ME apps.** A shop or app runs its own pool on the shared Passport (see the
+  [business model](docs/submission/business-model.md)).
+- **A trust check for every ME app.** Savings circles, marketplaces and community apps read an ME ID's tier before
+  trusting it, as the partner demo does today.
+- **Credit for agents.** Bots and AI agents borrow on a verified person's record, with the owner answerable for
+  defaults (live on the testnet).
+- **A record that outlives one lender.** Because the Passport is on ME Hub, a good record built with one pool counts
+  with the next.
 
 ## Architecture
 
@@ -287,6 +366,8 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 ## Roadmap
 
+- **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps and a loss
+  reserve ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
 - **Earnings for each lender:** what your share is worth now against what you put in.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
