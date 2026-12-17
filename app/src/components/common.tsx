@@ -4,11 +4,20 @@ import type { TxResult } from "@credwyn/client";
 import { explain } from "@/lib/messages";
 import { useSession } from "@/lib/session";
 
+/** Opens the wallet sheet from anywhere on the page (AppShell listens). */
+export const openWallet = () => window.dispatchEvent(new Event("credwyn:connect"));
+
+export function ConnectButton({ label = "Connect wallet" }: { label?: string }) {
+  return <button className="btn" onClick={openWallet}>{label}</button>;
+}
+
 export function ConnectPrompt({ what }: { what: string }) {
+  const { mode } = useSession();
   return (
     <div className="panel">
       <h2>Connect a wallet</h2>
-      <p className="lede">Use the button at the top to choose a wallet and {what}.</p>
+      <p className="lede">Choose a wallet to {what}.{mode === "real" ? " No extension needed: you can create a test wallet here." : ""}</p>
+      <ConnectButton />
     </div>
   );
 }

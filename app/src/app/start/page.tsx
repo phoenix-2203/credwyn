@@ -8,6 +8,7 @@ import { durationLabel, mec, relative } from "@/lib/format";
 import { feeReserve } from "@/lib/fees";
 import { bigEnoughForStep, stepFrom } from "@/lib/ledger";
 import { downloadLoanCalendar } from "@/lib/calendar";
+import { ConnectButton } from "@/components/common";
 
 const FAUCET = "https://www.mec.me/en-US/faucet";
 type State = "done" | "now" | "later";
@@ -50,7 +51,7 @@ export default function StartPage() {
       <ol className="steps-live">
         <Step n={1} state={state(0)} title="Connect a wallet">
           {s1 ? <p>Connected: <span className="mono">{address!.slice(0, 10)}…{address!.slice(-6)}</span></p>
-            : <p>Use <b>Connect wallet</b> at the top. Keplr works, or create a test wallet right here in the browser.</p>}
+            : <><p>Keplr works, or create a test wallet right here in the browser. No extension needed.</p><ConnectButton /></>}
         </Step>
         <Step n={2} state={state(1)} title="Get an ME ID with Advanced Verification">
           {s2 ? <p>ME ID <span className="mono">{data!.meId!.did}</span>, KYC level {kyc}.</p>
