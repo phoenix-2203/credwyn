@@ -17,9 +17,13 @@ export default function LendPage() {
 
   const [data] = useRead(async s => {
     const pool = await s.client.pool();
-    if (!s.address) return { pool, me: null, balance: "0" };
-    const [me, balance] = await Promise.all([s.client.lender(s.address), s.client.balance(s.address)]);
-    return { pool, me, balance };
+    if (!s.address) return { pool, me: null, balance: "0", mine: null };
+    const [me, balance, mine] = await Promise.all([
+      s.client.lender(s.address), s.client.balance(s.address),
+      // This lender's own deposits and withdrawals, from the pool's events. Optional: the page works without it.
+      s.client.activity().then(a => a.filter(e => e.actor === s.address && (e.kind === "deposit" || e.kind === "withdraw"))).catch(() => null),
+    ]);
+    return { pool, me, balance, mine };
   });
 
   const parsed = useMemo(() => {
@@ -28,7 +32,12 @@ export default function LendPage() {
   }, [text]);
 
   if (!data) return <main className="screen" aria-busy="true"><h1>Lend</h1></main>;
-  const { pool, me, balance } = data;
+  const { pool, me, balance, mine } = data;
+  // Earned so far = what the share is worth now + what was taken out - what was put in.
+  const sum = (k: "deposit" | "withdraw") => (mine ?? []).filter(e => e.kind === k).reduce((t, e) => t + BigInt(e.amount ?? "0"), 0n);
+  const putIn = sum("deposit"), takenOut = sum("withdraw");
+  const raw = BigInt(me?.value ?? "0") + takenOut - putIn;
+  const earned = raw > -100n && raw < 100n ? 0n : raw; // share rounding leaves a few umec either way
 
   // withdraw is in shares; convert the MEC amount at the current share value (rounded down)
   const totalValue = BigInt(pool.total_value), totalShares = BigInt(pool.total_shares);
@@ -80,8 +89,21 @@ export default function LendPage() {
           <h2 id="mine-title">Your share</h2>
           <dl className="rows">
             <div><dt>Worth now</dt><dd>{mec(me?.value ?? "0")}</dd></div>
+            {mine && putIn > 0n && <>
+              <div><dt>You put in</dt><dd>{mec(putIn)}</dd></div>
+              {takenOut > 0n && <div><dt>You took out</dt><dd>{mec(takenOut)}</dd></div>}
+              <div className="earned"><dt>Earned so far</dt>
+                <dd className={earned < 0n ? "neg" : "pos"}>{earned < 0n ? "−" : "+"}{mec(earned < 0n ? -earned : earned, 4)}
+                  <span className="muted"> ({(Number(earned * 10000n / putIn) / 100).toFixed(2)}%)</span></dd></div>
+            </>}
             <div><dt>In this wallet</dt><dd>{mec(balance)}</dd></div>
           </dl>
+          {mine && putIn > 0n && (
+            <p className="muted small-print">
+              Earned so far is what your share is worth now, plus what you took out, minus what you put in. It comes from
+              borrowers&apos; fees; a loan written off lowers it until the borrower repays.
+            </p>
+          )}
           <div className="split" role="group" aria-label="Deposit or withdraw">
             {(["deposit", "withdraw"] as const).map(m => (
               <button key={m} type="button" aria-pressed={mode === m} className={`btn${mode === m ? "" : " secondary"}`}
