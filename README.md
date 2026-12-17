@@ -98,7 +98,8 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 - **Resistant to fake wallets by design.** The record is keyed to the ME ID. One ME ID holds one open loan, a default
   blocks every wallet of that ME ID, and a fresh wallet with no ME ID is refused.
 - **Climbing takes real loans.** A tier moves only for a loan of at least half the tier limit, held for the pool's
-  minimum time. Tiny loans repaid at once still count as on time, but the tier stays.
+  minimum time. Tiny loans repaid at once still count as on time, but the tier stays. On the testnet that minimum is
+  1 hour, a setting for testing and the demo only ([why](#demo-settings-and-what-changes-for-mainnet)).
 - **Credit you can carry.** The passport lives on ME Hub, keyed by ME ID. Any ME app, or an agent acting for one, can
   check a borrower's passport before extending credit; the partner demo already does, on chain.
 - **Both sides of the market.** Lenders earn every fee and can withdraw their share at any time; borrowers post no
@@ -268,9 +269,12 @@ nothing, so a borrower who defaults makes a new one. ME Network can:
 
 ### Demo settings and what changes for mainnet
 
+**The testnet settings below are for testing and the demo, not for real money.** We are keeping them until the
+hackathon ends so testers can climb tiers within a day.
+
 | Setting | Today (testnet) | Why | Before real money |
 |---|---|---|---|
-| Time to climb a tier | 1 loan held at least **1 hour** | Testers see a tier move the same day | A minimum number of **days at each tier** |
+| Time to climb a tier | 1 loan held at least **1 hour** (testing and demo only) | Testers and judges see a tier move the same day | A minimum number of **days at each tier** |
 | Loans needed per tier step | 1 | Same | More on-time loans for the higher tiers |
 | Tier limits | 2, 4, 7, 10 MEC | Small enough for faucet MEC | Set from real repayment data |
 | Judge pool | 60-second loans, its own Passport | Judges can try it in minutes | Not deployed on mainnet |
