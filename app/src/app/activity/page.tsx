@@ -60,7 +60,18 @@ export default function ActivityPage() {
   const [cat, setCat] = useState<CatFilter>("all");
   const [who, setWho] = useState<WhoFilter>("everyone");
 
-  const [events, error] = useRead(s => s.client.activity());
+  // Show the last copy at once (kept in this browser), then the fresh one from the chain.
+  const cacheKey = `credwyn.activity.${network}`;
+  const [cached] = useState<ActivityEvent[] | null>(() => {
+    if (mode !== "real") return null;
+    try { const v = localStorage.getItem(cacheKey); return v ? JSON.parse(v) as ActivityEvent[] : null; } catch { return null; }
+  });
+  const [fresh, error, loading] = useRead(async s => {
+    const list = await s.client.activity();
+    if (mode === "real") { try { localStorage.setItem(cacheKey, JSON.stringify(list)); } catch { /* storage full or blocked */ } }
+    return list;
+  });
+  const events = fresh ?? cached ?? undefined;
 
   const classify = useMemo(() => {
     const dids = { team: new Set(TEAM_DIDS[network] ?? []), test: new Set(TEST_DIDS[network] ?? []) };
@@ -145,6 +156,7 @@ export default function ActivityPage() {
 
       {error != null && <p className="notice bad" role="alert">Couldn&apos;t read the pool&apos;s activity: {String(error)}</p>}
       {!events && error == null && <p className="muted" aria-busy="true">Reading the pool&apos;s activity from the chain…</p>}
+      {events && !fresh && loading && <p className="muted small" aria-live="polite">Showing your last copy; updating from the chain…</p>}
 
       {events && mode === "real" && (
         <dl className="history-sum" aria-label="Testers so far">
