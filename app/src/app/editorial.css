@@ -261,3 +261,7 @@ main.screen.activity { max-width: 980px; }
 .activity .history-sum { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 @media (max-width: 640px) { .activity .history-sum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .activity .history-sum div:nth-child(4) { border-left: 0; } .activity .history-sum dd { font-size: 26px; } }
 .who { white-space: nowrap; }
+.copy-addr { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; max-width: 100%; }
+.copy-addr .mono { word-break: break-all; font-size: 13.5px; }
+.copy-addr .btn.quiet { padding: 4px 0; }
+.connected-as { margin: 4px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
