@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useSession } from "@/lib/session";
 import { WalletSheet } from "./WalletSheet";
 import { DemoControls } from "./DemoControls";
@@ -20,6 +20,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { identity, address, walletKind, mode, real } = useSession();
   const path = usePathname();
   const [walletOpen, setWalletOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setWalletOpen(true);
+    window.addEventListener("credwyn:connect", open);
+    return () => window.removeEventListener("credwyn:connect", open);
+  }, []);
   const current = (href: string) => (path.startsWith(href) ? "page" : undefined);
   const walletLabel = identity ? identity.name
     : address ? `${walletKind === "keplr" ? "Keplr " : ""}${address.slice(0, 7)}…${address.slice(-4)}`
