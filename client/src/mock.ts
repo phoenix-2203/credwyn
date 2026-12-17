@@ -59,7 +59,7 @@ export const DEMO_IDENTITIES: DemoIdentity[] = [
   { key: "efe2", name: "Efe's new wallet", address: "me1efe0demo0000000000000000000000000new", shows: "Efe tries a fresh wallet to get round her default. It has no ME ID, so it's refused" },
   { key: "dami", name: "Dami", address: "me1dami0demo00000000000000000000000dami", shows: "Has an ME ID, but KYC level 1 is too low" },
   { key: "funmi", name: "Funmi", address: "me1funmi0demo0000000000000000000000funmi", shows: "Lender with 500 MEC in the pool" },
-  { key: "bot", name: "Ada's agent", address: "me1bot0demo000000000000000000000000agent", shows: "An AI agent's wallet, no ME ID of its own: it can borrow only through a line Ada gives it" },
+  { key: "bot", name: "Ada's agent", address: "me1bot0demo000000000000000000000000agent", shows: "A bot's wallet, no ME ID of its own: it can borrow only through a line Ada gives it" },
 ];
 
 export interface MockState {

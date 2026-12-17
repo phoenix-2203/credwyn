@@ -35,6 +35,8 @@ export function WalletSheet({ open, onClose }: { open: boolean; onClose: () => v
       {mode === "mock" && (
         <>
           <p className="muted">This is the demo. Each wallet shows a different situation, and nothing touches a real chain.</p>
+          <p className="notice">Testing with your own wallet? Use the live app on ME Hub testnet:{" "}
+            <a href="https://app.credwyn.104-251-218-80.sslip.io/start/">app.credwyn.104-251-218-80.sslip.io</a></p>
           <ul className="wallet-list">
             {mock?.identities.map(id => (
               <li key={id.key}>
