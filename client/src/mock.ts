@@ -8,7 +8,7 @@
 //     that ends after due_at
 //   - pool value = liquidity + outstanding; defaults are written off; fees stay in the pool
 // It's a demo and test double, not a reference implementation: the contracts are the source of truth.
-import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
+import { CredwynError, type ActivityEvent, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
 import {
   kycLevelFromName, type Did, type FixedDeposit, type KycLevelName, type LenderResponse, type LimitResponse,
   type Loan, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
@@ -276,6 +276,29 @@ export class MockClient implements CredwynClient {
 
   async borrowers(): Promise<{ did: Did; address: string }[]> {
     return Object.entries(this.s.loans).filter(([, l]) => l.length > 0).map(([did, l]) => ({ did, address: l[0].borrower }));
+  }
+
+  async activity(): Promise<ActivityEvent[]> {
+    await this.wait();
+    // The demo keeps no event log, so this is rebuilt from its loans, lines and lenders.
+    const out: ActivityEvent[] = [];
+    const loans = Object.values(this.s.loans).flat();
+    const first = loans.reduce((m, l) => Math.min(m, l.opened_at), this.t());
+    for (const l of loans) {
+      const base = { hash: null, height: 0, did: l.did, loanId: l.loan_id };
+      out.push({ ...base, kind: "borrow", time: l.opened_at, actor: l.borrower, amount: l.amount, tier: l.tier, dueAt: l.due_at, agent: l.agent ?? undefined });
+      if (l.status === "defaulted" || l.cleared_at) out.push({ ...base, kind: "default", time: l.default_at, actor: "" });
+      const paid = (big(l.amount) + big(l.fee)).toString();
+      if (l.cleared_at) out.push({ ...base, kind: "repay", time: l.cleared_at, actor: l.agent ?? l.borrower, amount: paid, onTime: false, clearedDefault: true });
+      else if (l.status === "repaid" && l.closed_at) out.push({ ...base, kind: "repay", time: l.closed_at, actor: l.agent ?? l.borrower, amount: paid, onTime: !!l.on_time, clearedDefault: false });
+    }
+    for (const [address, shares] of Object.entries(this.s.shares)) {
+      if (big(shares) > 0n) out.push({ kind: "deposit", time: first - 3_600, height: 0, hash: null, actor: address, amount: shares });
+    }
+    for (const line of this.s.agentLines ?? []) {
+      out.push({ kind: "delegate", time: line.created_at, height: 0, hash: null, actor: line.owner, did: line.did, agent: line.agent, cap: line.cap });
+    }
+    return out.sort((x, y) => y.time - x.time);
   }
 
   async overdueLoans(): Promise<Loan[]> {

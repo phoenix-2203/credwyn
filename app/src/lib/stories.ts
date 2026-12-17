@@ -31,3 +31,21 @@ export const TEST_DIDS: Record<string, string[]> = {
     "2612150434354", // test wallet B (me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn), KYC 1
   ],
 };
+
+// Wallets without an ME ID of their own (lenders, keepers, agents) that belong to the team or its test runs, so the
+// activity page can tell them apart from testers. Deploy wallets: CHAIN's (pool top-ups) and PRODUCT's seed wallet.
+export const TEAM_ADDRESSES: Record<string, string[]> = {
+  testnet: [
+    "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6", // CHAIN deploy wallet
+    "me1pzykhdgpj0qrke57s3gkugfl7w3p9f9rheavtt", // PRODUCT seed/deploy wallet
+    "me19vdmf7rerv3c3rknhg5n5tduxedwrt8udrqqek", // ph0enix
+  ],
+};
+export const TEST_ADDRESSES: Record<string, string[]> = {
+  testnet: [
+    "me1dw4t5m8rj42dh6up2lznydcwaw7xkk2rnhe9s3", // test wallet A
+    "me1yxnn233pn3lz6ukaqkqk46y59sw4eygappxzyn", // test wallet B
+    "me1n3wnl04yy98nwup8eqy7m3g9wftz94uaee58j4", // test wallet C
+    "me1ykm32smjfz8m69man6m9l044ukefd8th62p22q", // test wallet D (A's bot)
+  ],
+};

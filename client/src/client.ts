@@ -5,6 +5,30 @@ import type {
   PoolConfig, PoolResponse, Uint128, UnlockStatusResponse,
 } from "./types";
 
+/** One pool action, read from the pool's on-chain events (P53). */
+export type ActivityKind = "borrow" | "repay" | "default" | "deposit" | "withdraw" | "delegate" | "revoke";
+export interface ActivityEvent {
+  kind: ActivityKind;
+  /** Block time, seconds. */
+  time: number;
+  height: number;
+  hash: string | null;
+  /** The wallet that sent the transaction (borrower, payer, lender, owner or the caller that marked a default). */
+  actor: string;
+  did?: Did;
+  /** umec: borrowed, repaid (principal + fee), deposited or withdrawn. */
+  amount?: string;
+  loanId?: number;
+  tier?: number;
+  dueAt?: number;
+  onTime?: boolean;
+  clearedDefault?: boolean;
+  newTier?: number;
+  /** Agent wallet, for agent loans and lines. */
+  agent?: string;
+  cap?: string;
+}
+
 export interface MeIdInfo {
   did: Did;
   address: string;
@@ -63,6 +87,9 @@ export interface CredwynClient {
   /** Every ME ID that has ever borrowed from this pool, with the first wallet it borrowed from. Not a contract query:
    *  the real client builds it from borrow events. */
   borrowers(): Promise<{ did: Did; address: string }[]>;
+  /** Every borrow, repay, default, deposit, withdraw, delegate and revoke on this pool, newest first. Not a contract
+   *  query: built from the pool's events. */
+  activity(): Promise<ActivityEvent[]>;
   lender(address: string): Promise<LenderResponse>;
   /** For repaid loans that used a savings boost: loan id -> whether the fixed deposit was still there at repayment
    *  (QUESTIONS.md Q07). Loans the chain couldn't answer for are left out. Built from `repay` events, not a query. */
