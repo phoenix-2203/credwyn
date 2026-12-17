@@ -13,7 +13,7 @@ import { defaultRegistryTypes } from "@cosmjs/stargate";
 import { wasmTypes } from "@cosmjs/cosmwasm-stargate";
 import { RestChain, type TxEvent } from "./rest";
 import { FIXED_DEPOSIT_FOR_CONTRACTS, ME_TYPES } from "./me-msgs";
-import { CredwynError, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
+import { CredwynError, type ActivityEvent, type ActivityKind, type BorrowArgs, type CredwynClient, type LimitArgs, type MeIdInfo, type TxResult } from "./client";
 import {
   errorCodeFrom, type Did, type FixedDeposit, type LenderResponse, type LimitResponse, type Loan, type LoansResponse,
   type AgentLineInfo, type AgentLinesResponse, type PassportResponse, type PoolConfig, type PoolResponse, type Uint128, type UnlockStatusResponse,
@@ -317,6 +317,22 @@ export class RealClient implements CredwynClient {
     return [...seen].map(([did, address]) => ({ did, address }));
   }
 
+  async activity(): Promise<ActivityEvent[]> {
+    let txs: { hash: string; height: number; time: number; events: { type: string; attributes: { key: string; value: string }[] }[] }[];
+    if (this.restChain) txs = await this.restChain.searchTxs([["wasm._contract_address", this.poolAddr]]);
+    else {
+      const found = await this.query.searchTx(`wasm._contract_address='${this.poolAddr}'`);
+      const times = new Map<number, number>();
+      for (const h of new Set(found.map(t => t.height))) {
+        const b = await this.query.getBlock(h);
+        times.set(h, Math.floor(Date.parse(b.header.time) / 1000));
+      }
+      txs = found.map(t => ({ hash: t.hash, height: t.height, time: times.get(t.height) ?? 0,
+        events: t.events.map(e => ({ type: e.type, attributes: e.attributes.map(a => ({ key: a.key, value: a.value })) })) }));
+    }
+    return parseActivity(txs, this.poolAddr);
+  }
+
   async depositKept(did: Did): Promise<Record<number, boolean>> {
     const txs = await this.events([["wasm._contract_address", this.poolAddr], ["wasm.action", "repay"], ["wasm.did", did]]);
     const out: Record<number, boolean> = {};
@@ -369,4 +385,39 @@ export class RealClient implements CredwynClient {
   // ---------- partner demo ----------
   isUnlocked(address: string) { return this.smart<UnlockStatusResponse>(this.partner, { is_unlocked: { address } }); }
   unlock(sender: string) { return this.exec(sender, this.partner, { unlock: {} }); }
+}
+
+const KINDS: Record<string, ActivityKind> = {
+  borrow: "borrow", repay: "repay", mark_default: "default", deposit: "deposit", withdraw: "withdraw",
+  delegate: "delegate", revoke: "revoke",
+};
+
+/** Pool actions from tx events, newest first. Exported for tests. */
+export function parseActivity(
+  txs: { hash: string; height: number; time: number; events: { type: string; attributes: { key: string; value: string }[] }[] }[],
+  pool: string,
+): ActivityEvent[] {
+  const out: ActivityEvent[] = [];
+  const seen = new Set<string>();
+  for (const tx of txs) {
+    if (seen.has(tx.hash)) continue;
+    seen.add(tx.hash);
+    for (const ev of tx.events) {
+      if (ev.type !== "wasm") continue;
+      const a = new Map(ev.attributes.map(x => [x.key, x.value]));
+      if (a.get("_contract_address") !== pool) continue;
+      const kind = KINDS[a.get("action") ?? ""];
+      if (!kind) continue;
+      const num = (k: string) => (a.has(k) ? Number(a.get(k)) : undefined);
+      const bool = (k: string) => (a.has(k) ? a.get(k) === "true" : undefined);
+      const actor = a.get("borrower") ?? a.get("payer") ?? a.get("lender") ?? a.get("owner") ?? a.get("caller") ?? "";
+      out.push({
+        kind, time: tx.time, height: tx.height, hash: tx.hash, actor,
+        did: a.get("did"), amount: a.get("amount") ?? a.get("paid"), loanId: num("loan_id"), tier: num("tier"),
+        dueAt: num("due_at"), onTime: bool("on_time"), clearedDefault: bool("cleared_default"), newTier: num("new_tier"),
+        agent: a.get("agent"), cap: a.get("cap"),
+      });
+    }
+  }
+  return out.sort((x, y) => y.time - x.time || y.height - x.height);
 }

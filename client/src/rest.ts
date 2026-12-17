@@ -58,6 +58,21 @@ export class RestChain {
     return (await this.get<{ data: T }>(`/cosmwasm/wasm/v1/contract/${contract}/smart/${encodeURIComponent(q)}`)).data;
   }
 
+  /** Like searchEvents, with each tx's hash, height and block time. */
+  async searchTxs(conds: [string, string][]): Promise<{ hash: string; height: number; time: number; events: TxEvent[] }[]> {
+    const q = conds.map(([k, v]) => `events=${encodeURIComponent(`${k}='${v}'`)}`).join("&");
+    const out: { hash: string; height: number; time: number; events: TxEvent[] }[] = [];
+    const limit = 100;
+    type Tx = { txhash: string; height: string; timestamp: string; events?: TxEvent[] };
+    for (let page = 1; page <= 50; page++) {
+      const r = await this.get<{ tx_responses?: Tx[] }>(`/cosmos/tx/v1beta1/txs?${q}&page=${page}&limit=${limit}`);
+      const txs = r.tx_responses ?? [];
+      for (const t of txs) out.push({ hash: t.txhash, height: Number(t.height), time: Math.floor(Date.parse(t.timestamp) / 1000), events: t.events ?? [] });
+      if (txs.length < limit) break;
+    }
+    return out;
+  }
+
   /** Events of every tx matching all `key='value'` conditions (SDK 0.47 `events=` search). */
   async searchEvents(conds: [string, string][]): Promise<TxEvent[][]> {
     const q = conds.map(([k, v]) => `events=${encodeURIComponent(`${k}='${v}'`)}`).join("&");

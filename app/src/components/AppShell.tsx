@@ -12,6 +12,7 @@ const TABS = [
   { href: "/passport", label: "Passport" },
   { href: "/borrow", label: "Borrow" },
   { href: "/lend", label: "Lend" },
+  { href: "/activity", label: "Activity" },
   { href: "/judge", label: "Judge" },
 ];
 
