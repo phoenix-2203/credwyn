@@ -75,6 +75,19 @@ Any ME app                   ──►                                          
 | **Judge set** | A second Passport, pool and partner demo with loans of minutes instead of days, so every rule can be played in one sitting without touching the main Passport. |
 | **Web app** | Borrow, Lend, Passport (with a lookup for any address) and Judge. The same app runs on the testnet and, as a guided demo, on a simulated pool in the browser with the same rules. |
 
+### Late and unpaid loans
+
+| What happens | You pay | Your tier | Your record |
+|---|---|---|---|
+| **Repaid on time** | The loan + the 2% fee | Up one step, if the loan counts | On-time stamp |
+| **Repaid late** (after the due time, within the 1-day grace) | The loan + the 2% fee | Stays the same | Late stamp |
+| **Not repaid after the grace:** anyone can mark it defaulted | Nothing more is charged | Locked: no wallet of your ME ID can borrow | Default stamp, kept for good |
+| **Default repaid** | The loan + the 2% fee, the same as on time | Back to tier 0 | "Default repaid", and the default stays visible |
+
+There are no penalty fees and no penalty interest today: a default costs the borrower their access and their record,
+not extra money. That keeps the debt from growing while someone is struggling, but lenders get nothing for the time
+their MEC was stuck. A capped late fee is in the [mainnet plan](#how-credwyn-plans-to-address-it).
+
 ## A real loan, step by step
 
 Played on the public testnet on 10 December 2026, against the judge set, with the borrower Bayo. Every step is a
@@ -312,8 +325,11 @@ The fixes follow what consumer lenders already do:
 4. **Exposure caps.** A cap on any one loan's share of the pool, and a smaller cap right after a tier step. Fraud teams
    watch [how fast a credit line has grown](https://www.sardine.ai/learn/bust-out) for the same reason.
 5. **A loss reserve.** Part of each fee set aside to cover defaults before lenders' shares lose value.
+6. **A capped late fee.** Today a default costs no extra money. A small late fee with a hard cap, as Afterpay keeps
+   its late fees to [at most 25% of the order](https://afterpay.com/responsible-spending), would pay lenders for the
+   wait and could feed the loss reserve, without letting the debt grow without limit.
 
-The exact numbers (days per tier, caps, reserve share) are open: they should come from the sim in `sim/` and from real
+The exact numbers (days per tier, caps, reserve share, late fee) are open: they should come from the sim in `sim/` and from real
 repayment data, not from guesses. Limits should also grow slowly for honest borrowers: a
 [study of a digital lender](https://cega.berkeley.edu/research/impact-of-credit-limit-changes-on-digital-loan-repayment)
 found that raising credit limits lowered repayment rates.
@@ -370,8 +386,8 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 ## Roadmap
 
-- **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps and a loss
-  reserve ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
+- **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
+  reserve and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
 - **Earnings for each lender:** what your share is worth now against what you put in.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
