@@ -116,7 +116,7 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 - **Credit you can carry.** The passport lives on ME Hub, keyed by ME ID. Any ME app, or an agent acting for one, can
   check a borrower's passport before extending credit; the partner demo already does, on chain.
 - **Both sides of the market.** Lenders earn every fee and can withdraw their share at any time; borrowers post no
-  collateral. The Lend page shows what lending has earned, from the pool's own numbers.
+  collateral. The Lend page shows what lending has earned, for the pool and for each lender, from on-chain numbers.
 
 ## How it compares
 
@@ -389,7 +389,6 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 - **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
   reserve and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
-- **Earnings for each lender:** what your share is worth now against what you put in.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
 - **Recoveries to the lenders who carried the loss:** give a repaid default only to the shares that existed when it
