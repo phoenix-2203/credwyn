@@ -34,6 +34,10 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Answer: keep the testnet settings (1-hour hold) so testers can climb before 21 Dec; A–F are the documented
   mainnet plan, and the README says the 1-hour hold is for testing and the demo only. **ph0enix, 2026-12-17.**
   CHAIN: comment on A–F if any is a bad fit for the contracts.
+- CHAIN notes (investorquab, #116 review, 2026-12-17): A days at each tier: doable, needs a new Passport field (when the
+  tier last moved), so an interface change; A minimum ME ID age: not possible yet, `/metaearth.did.Query/Did` returns no
+  creation time; B: easy, the Passport already counts on-time loans; C: works, but weakens "no collateral"; D and E:
+  easy (a pool setting; bookkeeping). F was added after this review.
 
 ### Q14 · Automating the tester roles: what's honest, and where does it run?
 - Raised: 2026-12-15 · investorquab · BOTH

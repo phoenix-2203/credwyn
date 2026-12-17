@@ -317,7 +317,8 @@ The fixes follow what consumer lenders already do:
 1. **Time at each tier.** Afterpay says new customers start low and the limit grows with on-time payments and
    [time with Afterpay](https://www.afterpay.com/en-US/help/218320803-Available-to-Spend); M-Shwari needs
    [six months of M-PESA use](https://thekenyatimes.com/business/how-to-increase-your-m-shwari-loan-limit-from-zero/)
-   before the first loan. Credwyn will add a minimum number of days per tier and a minimum ME ID age for the top tiers.
+   before the first loan. Credwyn will add a minimum number of days per tier. A minimum ME ID age for the top tiers would help too, but
+   ME Hub's ME ID lookup doesn't return when an ME ID was created yet, so it needs that from ME Network first.
 2. **More history for the higher tiers.** More than one on-time loan to reach tiers 2 and 3.
 3. **Money held as security at the top.** Credit-builder loans such as Self's
    [hold the money until the loan is repaid](https://www.nerdwallet.com/article/finance/self-lender-credit-builder-loans).

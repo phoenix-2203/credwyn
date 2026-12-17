@@ -193,7 +193,7 @@ Credwyn 是为两周黑客松做的测试网版本。部分设置是为了让测
 
 这些措施参照消费金融机构的现有做法：
 
-1. **每个等级的停留时间。** Afterpay 表示新用户额度从低开始，随按时还款和[使用时长](https://www.afterpay.com/en-US/help/218320803-Available-to-Spend)增长；M-Shwari 要求[使用 M-PESA 满六个月](https://thekenyatimes.com/business/how-to-increase-your-m-shwari-loan-limit-from-zero/)才能借第一笔。Credwyn 会加入每个等级的最少天数，以及最高等级所需的 ME ID 最短年龄。
+1. **每个等级的停留时间。** Afterpay 表示新用户额度从低开始，随按时还款和[使用时长](https://www.afterpay.com/en-US/help/218320803-Available-to-Spend)增长；M-Shwari 要求[使用 M-PESA 满六个月](https://thekenyatimes.com/business/how-to-increase-your-m-shwari-loan-limit-from-zero/)才能借第一笔。Credwyn 会加入每个等级的最少天数。最高等级要求 ME ID 的最短年龄也会有帮助，但 ME Hub 的 ME ID 查询目前不返回创建时间，需要 ME Network 先提供。
 2. **更高等级需要更多记录。** 升到第 2、3 级需要不止一次按时还款。
 3. **最高等级需要托管资金。** 像 Self 这样的信用建立贷款会[在还清前托管资金](https://www.nerdwallet.com/article/finance/self-lender-credit-builder-loans)。Credwyn 会在资金池中为最高等级托管存款，而不只是读取 ME 定期存款。
 4. **敞口上限。** 单笔贷款占资金池比例的上限，以及刚升级后更低的上限。反欺诈团队也出于同样原因关注[额度增长有多快](https://www.sardine.ai/learn/bust-out)。
