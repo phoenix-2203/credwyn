@@ -265,3 +265,6 @@ main.screen.activity { max-width: 980px; }
 .copy-addr .mono { word-break: break-all; font-size: 13.5px; }
 .copy-addr .btn.quiet { padding: 4px 0; }
 .connected-as { margin: 4px 0 18px; padding-bottom: 16px; border-bottom: 1px solid var(--rule); }
+.rows .earned dd.pos { color: var(--teal-text); font-weight: 600; }
+.rows .earned dd.neg { color: var(--kola); font-weight: 600; }
+.small-print { font-size: 13px; margin-top: 6px; }
