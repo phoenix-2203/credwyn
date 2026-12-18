@@ -3,7 +3,7 @@
 # as defaulted (scripts/seed/keeper.mjs). The contract lets anyone do this; the keeper makes sure someone always does.
 # Usage (as root, from the repo checkout on the VPS):
 #   NETWORK=testnet bash app/deploy/keeper.sh              # install or update the timer
-#   NETWORK=testnet DELAY_MINUTES=0 bash app/deploy/keeper.sh
+#   NETWORK=testnet DELAY_MINUTES=180 bash app/deploy/keeper.sh   # wait 3 hours after the grace before marking
 #   bash app/deploy/keeper.sh status | logs | stop
 # Needs KEEPER_MNEMONIC (a plain-secp256k1 test wallet with a little MEC for fees) in the repo's .env. The first run
 # without it prints how to make one. The judge pool is left alone: judges mark defaults by hand there.
@@ -12,7 +12,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
 NETWORK="${NETWORK:-testnet}"
-DELAY_MINUTES="${DELAY_MINUTES:-180}"
+DELAY_MINUTES="${DELAY_MINUTES:-0}"
 UNIT=credwyn-keeper
 
 case "${1:-install}" in
@@ -74,5 +74,5 @@ UNITFILE
 
 systemctl daemon-reload
 systemctl enable --now "$UNIT.timer"
-echo "==> Keeper runs every 10 minutes on $NETWORK, $DELAY_MINUTES minutes after a loan's grace period ends."
+echo "==> Keeper runs every 10 minutes on $NETWORK and marks loans ${DELAY_MINUTES} minutes after their grace period ends."
 echo "    Logs: bash app/deploy/keeper.sh logs    Stop: bash app/deploy/keeper.sh stop"
