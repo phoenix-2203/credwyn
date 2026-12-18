@@ -3,12 +3,17 @@
 // period has ended (due_at + grace_seconds); until someone does, the loan stays "open" and a late repayment
 // would count as late instead of a default.
 //
-//   node scripts/seed/keeper.mjs --network devnet [--judge] [--dry-run]
+//   node scripts/seed/keeper.mjs --network devnet [--judge] [--dry-run] [--delay-minutes N] [--address]
+//
+// --delay-minutes N  wait N minutes past the end of the grace period before marking (gives people time to mark it by
+//                    hand, as in the tester guide's keeper role). Default 0.
+// --address          print the keeper wallet's address (to fund it on the faucet) and exit.
 //
 // Finds every ME ID that borrowed from the pool (wasm borrow events), checks each one's current loan, and sends
 // mark_default for the overdue ones. Signs with KEEPER_MNEMONIC from the repo's .env (any funded plain-secp256k1
 // wallet; each mark costs a small fee). On the VPS, run it every 10 minutes from cron, for example:
 //   */10 * * * * cd ~/credwyn && node scripts/seed/keeper.mjs --network devnet >> ~/keeper.log 2>&1
+// or install it as a systemd timer with app/deploy/keeper.sh.
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +26,9 @@ const argv = process.argv.slice(2);
 const network = argv[argv.indexOf("--network") + 1] && argv.includes("--network") ? argv[argv.indexOf("--network") + 1] : "devnet";
 const judge = argv.includes("--judge");
 const dryRun = argv.includes("--dry-run");
+const delayIdx = argv.indexOf("--delay-minutes");
+const delaySeconds = delayIdx >= 0 ? Math.max(0, Number(argv[delayIdx + 1]) || 0) * 60 : 0;
+const showAddress = argv.includes("--address");
 
 function loadEnv(path) {
   if (!existsSync(path)) return {};
@@ -41,7 +49,17 @@ export async function borrowerDids(client, pool) {
   return [...dids];
 }
 
+async function keeperWallet() {
+  const env = { ...loadEnv(resolve(ROOT, ".env")), ...process.env };
+  const mnemonic = env.KEEPER_MNEMONIC || env.DEPLOYER_MNEMONIC;
+  if (!mnemonic) throw new Error("Set KEEPER_MNEMONIC (a funded plain-secp256k1 test wallet) in .env");
+  const wallet = await DirectSecp256k1HdWallet.fromMnemonic(mnemonic, { prefix: "me" });
+  const [{ address }] = await wallet.getAccounts();
+  return { wallet, address };
+}
+
 async function main() {
+  if (showAddress) { console.log((await keeperWallet()).address); return; }
   const dep = JSON.parse(readFileSync(resolve(ROOT, `deployments/${network}.json`), "utf8"));
   const pool = judge ? dep.judge_pool?.address : dep.pool.address;
   if (!pool) throw new Error(`no ${judge ? "judge pool" : "pool"} in deployments/${network}.json`);
@@ -51,7 +69,7 @@ async function main() {
   const overdue = [];
   for (const did of await borrowerDids(ro, pool)) {
     const loan = await ro.queryContractSmart(pool, { loan: { did } });
-    if (loan && loan.status === "open" && now > loan.default_at) overdue.push(loan);
+    if (loan && loan.status === "open" && now > Number(loan.default_at) + delaySeconds) overdue.push(loan);
   }
   const stamp = new Date(now * 1000).toISOString();
   if (!overdue.length) { console.log(`${stamp} ${network}${judge ? " judge" : ""}: no overdue loans`); return; }
@@ -60,11 +78,7 @@ async function main() {
     return;
   }
 
-  const env = { ...loadEnv(resolve(ROOT, ".env")), ...process.env };
-  const mnemonic = env.KEEPER_MNEMONIC || env.DEPLOYER_MNEMONIC;
-  if (!mnemonic) throw new Error("Set KEEPER_MNEMONIC (a funded plain-secp256k1 test wallet) in .env");
-  const wallet = await DirectSecp256k1HdWallet.fromMnemonic(mnemonic, { prefix: "me" });
-  const [{ address }] = await wallet.getAccounts();
+  const { wallet, address } = await keeperWallet();
   const signer = await SigningCosmWasmClient.connectWithSigner(dep.rpc, wallet, { gasPrice: GasPrice.fromString("0.1umec") });
   for (const l of overdue) {
     try {

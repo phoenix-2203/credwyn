@@ -257,8 +257,9 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
   small and starts at tier 1, and each repayment records whether the deposit was kept.
 - **Recoveries go to whoever is lending when a default is repaid,** not only to those lending when it defaulted
   (documented in [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130)).
-- **No automatic default marking.** Anyone can mark an overdue loan, from the Lend page or a script; nothing runs on a
-  schedule for the testnet pools.
+- **Default marking depends on someone sending it.** A contract can't run on a timer, so our keeper marks overdue
+  loans on the testnet. If it stops, a loan repaid after its grace but before anyone marks it counts as late, not as a
+  default ([why and the fix](#marking-defaults-why-a-keeper-and-what-comes-next)).
 - **Repaying needs the borrower's ME ID.** If ME unbinds the wallet from the ME ID, that loan can't be repaid from it.
 
 ## Why it works this way today, and the plan for real money
@@ -292,7 +293,7 @@ hackathon ends so testers can climb tiers within a day.
 | Tier limits | 2, 4, 7, 10 MEC | Small enough for faucet MEC | Set from real repayment data |
 | Judge pool | 60-second loans, its own Passport | Judges can try it in minutes | Not deployed on mainnet |
 | Savings boost | Reads an ME fixed deposit, which can be withdrawn early | Uses ME's own savings product | A deposit **held by Credwyn** until the loan is repaid, for the top tiers |
-| Default marking | Anyone, by hand or script | Simple and permissionless | A keeper that runs on a schedule |
+| Default marking | Anyone; our keeper marks loans 3 hours after the grace ends | Permissionless; the delay leaves the tester guide's keeper role something to do | A loan counts as defaulted the moment its grace ends, keeper or not |
 | Upgrades | The team can migrate the contracts | Ship fixes during the hackathon | Admin moves to a multisig or is removed; outside audit first |
 
 ### The main risk: climb fast, then default
@@ -326,7 +327,9 @@ The fixes follow what consumer lenders already do:
 4. **Exposure caps.** A cap on any one loan's share of the pool, and a smaller cap right after a tier step. Fraud teams
    watch [how fast a credit line has grown](https://www.sardine.ai/learn/bust-out) for the same reason.
 5. **A loss reserve.** Part of each fee set aside to cover defaults before lenders' shares lose value.
-6. **A capped late fee.** Today a default costs no extra money. A small late fee with a hard cap, as Afterpay keeps
+6. **Defaults counted by the clock.** A loan counts as defaulted as soon as its grace ends, marked or not
+   ([details](#marking-defaults-why-a-keeper-and-what-comes-next)).
+7. **A capped late fee.** Today a default costs no extra money. A small late fee with a hard cap, as Afterpay keeps
    its late fees to [at most 25% of the order](https://afterpay.com/responsible-spending), would pay lenders for the
    wait and could feed the loss reserve, without letting the debt grow without limit.
 
@@ -334,6 +337,33 @@ The exact numbers (days per tier, caps, reserve share, late fee) are open: they 
 repayment data, not from guesses. Limits should also grow slowly for honest borrowers: a
 [study of a digital lender](https://cega.berkeley.edu/research/impact-of-credit-limit-changes-on-digital-loan-repayment)
 found that raising credit limits lowered repayment rates.
+
+### Marking defaults: why a keeper, and what comes next
+
+A loan that isn't repaid by the end of its grace period has to be **marked** defaulted before the default counts: the
+ME ID locks, the Passport gets a default stamp and the pool writes the loan off. A contract can't do this by itself.
+On ME Hub, as on most Cosmos chains, a contract runs only when a transaction calls it; nothing wakes it at a set time.
+
+So the pool lets **anyone** mark an overdue loan. The contract checks the clock itself and refuses one that isn't past
+its grace, so nobody can mark a loan early, and nobody (the team included) has to be trusted to do it. The gap: if
+nobody marks it, a borrower who repays after the grace still counts as **late** (tier kept), not as a default.
+
+That's why we run a **keeper** on the testnet: a small script on our server
+([`scripts/seed/keeper.mjs`](scripts/seed/keeper.mjs), installed with
+[`app/deploy/keeper.sh`](app/deploy/keeper.sh)) that checks the main pool every 10 minutes and marks every loan past
+its grace. It waits 3 hours after the grace ends so testers can still mark a default by hand; on mainnet it would mark
+at once. It adds no trust: it can only mark what the contract agrees is overdue, and anyone can still mark a loan if
+the keeper is down. The judge pool is left alone, so judges can mark their own test default.
+
+What we suggest next:
+
+- **For Credwyn (mainnet): count the default by the clock.** The contract can treat a loan as defaulted as soon as its
+  grace ends, whenever anyone reads or touches it: queries show it as defaulted, the ME ID can't borrow, and a late
+  repayment counts as a default repaid. Then no one has to be on time, and the keeper only keeps the pool's totals
+  current. A small reward for marking would give anyone a reason to run a keeper.
+- **For ME Network: a scheduler on ME Hub.** Some Cosmos chains have a module that calls contracts on a schedule
+  (Secret Network's [cron module](https://docs.scrt.network/secret-network-documentation/cron-module), built on Neutron's, for example). One on ME Hub would
+  let every ME app run time-based rules (due dates, subscriptions, savings terms) without its own server.
 
 ### Where it can go
 
@@ -388,7 +418,7 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 ## Roadmap
 
 - **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
-  reserve and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
+  reserve, defaults counted by the clock and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
 - **Recoveries to the lenders who carried the loss:** give a repaid default only to the shares that existed when it
