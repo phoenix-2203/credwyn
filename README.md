@@ -293,7 +293,7 @@ hackathon ends so testers can climb tiers within a day.
 | Tier limits | 2, 4, 7, 10 MEC | Small enough for faucet MEC | Set from real repayment data |
 | Judge pool | 60-second loans, its own Passport | Judges can try it in minutes | Not deployed on mainnet |
 | Savings boost | Reads an ME fixed deposit, which can be withdrawn early | Uses ME's own savings product | A deposit **held by Credwyn** until the loan is repaid, for the top tiers |
-| Default marking | Anyone; our keeper marks loans 3 hours after the grace ends | Permissionless; the delay leaves the tester guide's keeper role something to do | A loan counts as defaulted the moment its grace ends, keeper or not |
+| Default marking | Anyone; our keeper marks loans within 10 minutes of the grace ending | Permissionless; the keeper makes sure someone does | A loan counts as defaulted the moment its grace ends, keeper or not |
 | Upgrades | The team can migrate the contracts | Ship fixes during the hackathon | Admin moves to a multisig or is removed; outside audit first |
 
 ### The main risk: climb fast, then default
@@ -351,8 +351,7 @@ nobody marks it, a borrower who repays after the grace still counts as **late** 
 That's why we run a **keeper** on the testnet: a small script on our server
 ([`scripts/seed/keeper.mjs`](scripts/seed/keeper.mjs), installed with
 [`app/deploy/keeper.sh`](app/deploy/keeper.sh)) that checks the main pool every 10 minutes and marks every loan past
-its grace. It waits 3 hours after the grace ends so testers can still mark a default by hand; on mainnet it would mark
-at once. It adds no trust: it can only mark what the contract agrees is overdue, and anyone can still mark a loan if
+its grace, so a loan is marked within about 10 minutes of its grace ending. It adds no trust: it can only mark what the contract agrees is overdue, and anyone can still mark a loan if
 the keeper is down. The judge pool is left alone, so judges can mark their own test default.
 
 What we suggest next:
