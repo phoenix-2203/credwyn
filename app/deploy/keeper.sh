@@ -5,8 +5,8 @@
 #   NETWORK=testnet bash app/deploy/keeper.sh              # install or update the timer
 #   NETWORK=testnet DELAY_MINUTES=180 bash app/deploy/keeper.sh   # wait 3 hours after the grace before marking
 #   bash app/deploy/keeper.sh status | logs | stop
-# Needs KEEPER_MNEMONIC (a plain-secp256k1 test wallet with a little MEC for fees) in the repo's .env. The first run
-# without it prints how to make one. The judge pool is left alone: judges mark defaults by hand there.
+# Uses KEEPER_MNEMONIC from the repo's .env; if there is none, it makes a new test wallet and saves it there. Fund that
+# wallet with a little MEC (faucet) for network fees. The judge pool is left alone: judges mark defaults by hand there.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -30,20 +30,14 @@ echo "==> Installing script packages"
 (cd "$ROOT/scripts/seed" && npm ci --no-audit --no-fund >/dev/null)
 
 if ! grep -q '^KEEPER_MNEMONIC=' "$ROOT/.env" 2>/dev/null; then
-  cat <<MSG
-No KEEPER_MNEMONIC in $ROOT/.env yet. To make one:
-  1. Open the app, Connect, Create a test wallet. Write down its 24 words and copy its address.
-  2. Claim MEC for that address on https://www.mec.me/en-US/faucet (it needs no ME ID).
-  3. Add this line to $ROOT/.env (the file is git-ignored; never commit it):
-       KEEPER_MNEMONIC="the twenty four words"
-  4. Run this script again.
-MSG
-  exit 1
+  echo "==> No keeper wallet yet: making one and saving it in $ROOT/.env (git-ignored; the words are not shown)"
+  (cd "$ROOT" && node scripts/seed/keeper.mjs --init-wallet >/dev/null)
 fi
 chmod 600 "$ROOT/.env"
 
 ADDRESS="$(cd "$ROOT" && node scripts/seed/keeper.mjs --address)"
 echo "==> Keeper wallet: $ADDRESS"
+echo "    It needs a little MEC for network fees: claim some on https://www.mec.me/en-US/faucet (no ME ID needed)."
 echo "==> Checking the pool (dry run)"
 (cd "$ROOT" && node scripts/seed/keeper.mjs --network "$NETWORK" --delay-minutes "$DELAY_MINUTES" --dry-run)
 

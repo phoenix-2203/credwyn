@@ -8,13 +8,15 @@
 // --delay-minutes N  wait N minutes past the end of the grace period before marking (gives people time to mark it by
 //                    hand, as in the tester guide's keeper role). Default 0.
 // --address          print the keeper wallet's address (to fund it on the faucet) and exit.
+// --init-wallet      if .env has no KEEPER_MNEMONIC, make a new wallet and append it there (the words are never
+//                    printed), then print its address.
 //
 // Finds every ME ID that borrowed from the pool (wasm borrow events), checks each one's current loan, and sends
 // mark_default for the overdue ones. Signs with KEEPER_MNEMONIC from the repo's .env (any funded plain-secp256k1
 // wallet; each mark costs a small fee). On the VPS, run it every 10 minutes from cron, for example:
 //   */10 * * * * cd ~/credwyn && node scripts/seed/keeper.mjs --network devnet >> ~/keeper.log 2>&1
 // or install it as a systemd timer with app/deploy/keeper.sh.
-import { existsSync, readFileSync } from "node:fs";
+import { appendFileSync, chmodSync, existsSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CosmWasmClient, SigningCosmWasmClient } from "@cosmjs/cosmwasm-stargate";
@@ -29,6 +31,7 @@ const dryRun = argv.includes("--dry-run");
 const delayIdx = argv.indexOf("--delay-minutes");
 const delaySeconds = delayIdx >= 0 ? Math.max(0, Number(argv[delayIdx + 1]) || 0) * 60 : 0;
 const showAddress = argv.includes("--address");
+const initWallet = argv.includes("--init-wallet");
 
 function loadEnv(path) {
   if (!existsSync(path)) return {};
@@ -59,6 +62,17 @@ async function keeperWallet() {
 }
 
 async function main() {
+  if (initWallet) {
+    const envPath = resolve(ROOT, ".env");
+    if (!loadEnv(envPath).KEEPER_MNEMONIC) {
+      const w = await DirectSecp256k1HdWallet.generate(24, { prefix: "me" });
+      const prefix = existsSync(envPath) && !readFileSync(envPath, "utf8").endsWith("\n") ? "\n" : "";
+      appendFileSync(envPath, `${prefix}# Credwyn keeper wallet (test wallet; made by keeper.mjs --init-wallet)\nKEEPER_MNEMONIC="${w.mnemonic}"\n`);
+      chmodSync(envPath, 0o600);
+    }
+    console.log((await keeperWallet()).address);
+    return;
+  }
   if (showAddress) { console.log((await keeperWallet()).address); return; }
   const dep = JSON.parse(readFileSync(resolve(ROOT, `deployments/${network}.json`), "utf8"));
   const pool = judge ? dep.judge_pool?.address : dep.pool.address;
