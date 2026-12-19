@@ -147,6 +147,8 @@ HARBOR 所有赛道使用同样的五项标准。每一项在本项目中的对�
 
 针对 ME Hub 的 wasmd 0.43 和 wasmvm 1.4 构建：cosmwasm-std 1.5（`stargate` 功能），Rust 1.81。
 
+**为什么用 CosmWasm 而不是 ME 的 EVM：** ME Hub 也运行 EVM，钱包的 ME ID 同时覆盖它地址的两种写法（`me1…` 和 `0x…`）。但只有 CosmWasm 合约能在链上查询 DID 模块；ME 上的 Solidity 合约无法向 ME Hub 询问 ME ID，只能信任某人维护的名单或链下检查。Credwyn 的资金池在每次借款和还款时直接向 ME Hub 查询，中间没有我们维护的任何名单。
+
 ## 给其他 ME 应用：读取 Passport
 
 任何 ME 应用都能用一次查询查看一个人的记录，无需我们许可。这是迈向[信誉层](#路线图)的第一步：
@@ -306,6 +308,7 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 以下都是计划，尚未实现。
 
 - **让 Passport 成为 ME 的信誉层。** 目标是让 Credwyn Passport 成为 ME 应用在信任一个人之前查看的记录：集市在允许卖家赊销之前、互助储蓄会在接纳成员之前、DeFi 应用在降低抵押要求或给出更优利率之前、代理平台在给机器人预算之前。在 ME Hub 上一次查询即可得到某个 ME ID 的等级和次数，不含金额；任何 Credwyn 资金池里的每一笔还款都记入同一份记录。下一步：一个小型 SDK 和可直接嵌入的"查看这个 ME ID"组件、ME Pass 入口，以及第一批读取它的外部 ME 应用（[INTEGRATE.md](INTEGRATE.md) 是起点）。
+- **让 ME 上的 EVM 应用也能读取 Passport。** 目前 ME 上的 EVM 合约无法读取 CosmWasm 合约或 DID 模块。两种办法：由 ME Network 为 EVM 合约提供查询 DID 模块和 CosmWasm 的接口（最干净的做法），或由 Credwyn 运行一个从 ME Hub 同步的 Passport EVM 镜像。
 - **更大的额度、更多的等级。** 2、4、7、10 MEC 四个等级是黑客松设置，按水龙头 MEC 设定。主网上额度会更高、等级会更多，根据真实还款数据和 `sim/` 中的模拟设定，并遵循下面的安全规则。
 - **主网安全规则：** 等级停留时间、最高等级需要更多贷款、托管存款、敞口上限、损失准备金、按时间判定违约和有上限的逾期费（[计划](#应对计划)），然后做外部审计。
 - **闲置 MEC 的收益：** 把资金池暂未借出的 MEC 存入 ME 定期存款，让出借人在手续费之外再赚取 ME 的利息。
