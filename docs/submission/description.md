@@ -46,8 +46,16 @@ and start over. On ME Network it can, because the record can live on the ME ID i
   as a sign of commitment, not as security: it starts only after one on-time repayment, it is capped, and the deposit
   is checked again at repayment. The repayment records whether it was kept, and the app's Passport page shows it.
 - **Lenders earn the fee.** Lenders put MEC into a shared pool and get pool shares. Borrowers pay a 2% fee, which goes
-  to the pool. Anyone can mark a loan as defaulted once its grace period ends; the Lend page has a button for
-  it, and a keeper script can do it on a schedule.
+  to the pool. Once a loan's grace period ends it can be marked defaulted. Anyone may do it (the Lend page lists
+  overdue loans), and Credwyn's keeper, live on the testnet since 18 December, checks every 10 minutes and marks them
+  itself. Each lender sees their own earnings: what their share is worth now against what they put in, from their own
+  deposit and withdraw transactions.
+- **Credit lines for agents.** An ME ID holder can give a bot, script or AI agent wallet a credit line on their own
+  record, capped at half their tier limit, and revoke it at any time. The agent borrows and repays on the owner's ME
+  ID; a default by the agent locks the owner. Live on the testnet since contracts v1.4.0.
+- **Activity, read from the chain.** An Activity page lists every borrow, repayment (on time or late), default,
+  deposit and agent line on the pool, with a by-person view and a CSV download, so anyone can audit what happened.
+  Team and test wallets are labelled as such.
 - **Passport any ME app can read.** The Credwyn Passport is a public contract that stores counts only (loans, on time, late,
   defaults, tier), no amounts and no personal data. To show this working, a second app (a community demo) reads the
   passport on chain and gives members at tier 1 or higher, with no unpaid default,
@@ -107,10 +115,29 @@ and start over. On ME Network it can, because the record can live on the ME ID i
 
 Full record with every step and the state before and after: `deployments/runs/testnet-judge-20261210T215011Z.md` in the repo; every transaction in it was checked on chain.
 
+Agent credit lines were played the same way on 14 December 2026, after the pools were upgraded in place to v1.4.0:
+delegate, agent borrow, repay, revoke, and four refusals with the expected errors (an agent with no line, a loan over
+the cap, the owner borrowing while the agent's loan is open, the agent after the revoke). The agent's on-time repayment
+moved the owner from tier 2 to 3. Record: `deployments/runs/testnet-judge-20261214T234614Z.md`.
+
+One command re-checks all of it from the chain (code hashes, every run-record transaction, the passports and the
+pools' books): `node scripts/seed/judge-check.mjs`.
+
+## Limits today, and the plan for real money
+
+Credwyn is a testnet build. Some settings are tuned so testers see a full loan cycle in hours: a tier step needs one
+loan held for 1 hour. With those settings one verified person could reach the top tier in about 3 hours and then
+default on 10 MEC, once: the default locks their ME ID on every wallet and in every app that reads the Passport. Before
+real money we plan, following what consumer lenders already do: a minimum time at each tier, more on-time loans for
+the top tiers, a deposit held by the pool for the top tiers, exposure caps, a loss reserve from part of each fee,
+defaults counted by the clock, a small late fee with a hard cap, and an outside audit. The README's "Why it works this
+way today" section has the details and sources.
+
 ## What's next
 
-- **Earnings for each lender:** what your share is worth now against what you put in, from your own deposit and
-  withdraw transactions.
+- **Mainnet safety rules:** the plan above, with the numbers set from the simulation and real repayment data.
+- **Recoveries to the lenders who carried the loss:** a repaid default goes only to the shares that existed when it
+  defaulted.
 - **Yield on idle MEC:** putting the MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest
   as well as the fees. This needs a contract change and a check that contracts can open fixed deposits on ME Hub.
 - **More ways to read the passport:** an ME Pass entry point, and more apps reading tiers, as the badge contract does.
@@ -122,7 +149,8 @@ Full record with every step and the state before and after: `deployments/runs/te
 - The contracts read ME ID and fixed deposits directly from ME Hub with on-chain queries (no oracle, no off-chain
   list of users).
 - Next.js web app with CosmJS; Keplr or a browser test wallet.
-- Testnet contracts (`mechain_400-1`, interface 1.3.0): Passport `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya`,
+- A keeper (Node.js, systemd timer) that marks overdue loans every 10 minutes.
+- Testnet contracts (`mechain_400-1`, interface 1.4.0): Passport `me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya`,
   pool `me1nv975p8ecxkg283clkkrtks72ur0s0rawy7geq65vlllqkx6sjzskjwdmn`, partner demo
   `me1t5agy2p7x9zkt8jnx7pmg2n9qe8d5c08t4nw2t250krx22ly2wjsulpmuh`; judge set: Passport
   `me1hfsw8l3zksycfnsh0kkngkt5crxtda80dn3yjgk6ez3cctff465qakraa7`, pool
