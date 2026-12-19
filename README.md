@@ -227,11 +227,11 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 | Check | Where | Result |
 |---|---|---|
 | 40 pool tests, 11 Passport tests and 5 partner demo tests, including attack tests that each failed before their fix (dust loans, demotion by a smaller pool, a writer setting any tier, share inflation) and the agent-line attacks (strangers, revoked agents, caps above half the tier, an agent default locking the owner) | `contracts/*/src/tests.rs` (`cargo test --workspace`) | all pass |
-| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 17 pass |
+| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 25 pass |
 | Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
 | Agent credit lines on the public testnet, v1.4.0 (pools upgraded in place to code 181) | [run record](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 transactions: delegate, agent borrow, repay, revoke, and 4 refusals with the expected errors; the owner's tier 2 → 3 |
-| One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 30 checks pass |
+| One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 39 checks pass |
 | The web app against the testnet in a browser: connect, KYC refusal, lend and withdraw, borrow and repay | Playwright, on a local build of the live site | no page errors |
 | Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job; checksums table in [docs/contracts.md](docs/contracts.md) (Deployments) | match |
 | Two security reviews (8 and 10 December), with findings fixed or documented | [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130) | see below |
@@ -300,7 +300,7 @@ hackathon ends so testers can climb tiers within a day.
 
 With today's settings, one verified person can reach the top tier in **3 loans and about 3 hours**, paying about
 **0.13 MEC** in fees (1, 2 and 3.5 MEC loans at 2%), then borrow 10 MEC and not repay. Lenders call this a
-[bust-out](https://www.transunion.com/blog/how-to-prevent-bust-out-fraud). What limits it today:
+[bust-out](https://socure.com/glossary/bust-out-fraud). What limits it today:
 
 - **One time per person.** The default locks the ME ID until it is repaid, on every wallet and in every ME app that
   reads the Passport. A fraudster needs a new verified identity for each attempt, so the system is only as strong as
@@ -361,7 +361,7 @@ What we suggest next:
   repayment counts as a default repaid. Then no one has to be on time, and the keeper only keeps the pool's totals
   current. A small reward for marking would give anyone a reason to run a keeper.
 - **For ME Network: a scheduler on ME Hub.** Some Cosmos chains have a module that calls contracts on a schedule
-  (Secret Network's [cron module](https://docs.scrt.network/secret-network-documentation/cron-module), built on Neutron's, for example). One on ME Hub would
+  (Neutron's [cron module](https://docs.neutron.org/neutron/modules/cron/overview), which Secret Network also adopted, for example). One on ME Hub would
   let every ME app run time-based rules (due dates, subscriptions, savings terms) without its own server.
 
 ### Where it can go
