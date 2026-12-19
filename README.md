@@ -81,7 +81,7 @@ Any ME app                   ──►                                          
 |---|---|---|---|
 | **Repaid on time** | The loan + the 2% fee | Up one step, if the loan counts | On-time stamp |
 | **Repaid late** (after the due time, within the 1-day grace) | The loan + the 2% fee | Stays the same | Late stamp |
-| **Not repaid after the grace:** anyone can mark it defaulted | Nothing more is charged | Locked: no wallet of your ME ID can borrow | Default stamp, kept for good |
+| **Not repaid after the grace:** marked defaulted (Credwyn's keeper does it within about 10 minutes; anyone else may) | Nothing more is charged | Locked: no wallet of your ME ID can borrow | Default stamp, kept for good |
 | **Default repaid** | The loan + the 2% fee, the same as on time | Back to tier 0 | "Default repaid", and the default stays visible |
 
 There are no penalty fees and no penalty interest today: a default costs the borrower their access and their record,
