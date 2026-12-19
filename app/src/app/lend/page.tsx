@@ -151,7 +151,7 @@ function OverdueLoans() {
     <section className="panel" aria-labelledby="overdue-title">
       <h2 id="overdue-title">Overdue loans</h2>
       {data.loans.length === 0
-        ? <p className="muted">None right now. When a loan passes its grace period without repayment, it shows up here and anyone can mark it as defaulted.</p>
+        ? <p className="muted">None right now. When a loan passes its grace period without repayment, it shows up here. Credwyn's keeper marks it as defaulted within about 10 minutes on the live testnet, and anyone else may too.</p>
         : (
           <>
             <p className="muted">These passed their grace period. Marking one locks the borrower's ME ID until they repay, and writes the loss off.</p>

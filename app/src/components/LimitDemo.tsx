@@ -29,7 +29,7 @@ const CHOICES: { id: Pick; label: string; result: string }[] = [
 const SAYS: Record<Pick, string> = {
   ontime: "On time: a stamp, tier 3, and the limit steps up to the top, 10 MEC. Her 0.14 MEC fee goes to the lenders.",
   late: "Late but inside the grace period: it's stamped late and her limit holds at 7 MEC.",
-  default: "Not repaid: once the grace period ends anyone can mark it defaulted. Her ME ID is locked from every wallet until she repays, then she starts again at tier 0.",
+  default: "Not repaid: once the grace period ends it's marked defaulted (Credwyn's keeper does it within about 10 minutes on the live testnet; anyone else may too). Her ME ID is locked from every wallet until she repays, then she starts again at tier 0.",
 };
 
 export function LimitDemo() {
