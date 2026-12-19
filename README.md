@@ -192,6 +192,11 @@ capped late fee is in the [mainnet plan](#how-credwyn-plans-to-address-it).
 
 Built for ME Hub's wasmd 0.43 and wasmvm 1.4: cosmwasm-std 1.5 with the `stargate` feature, Rust 1.81.
 
+**Why CosmWasm and not ME's EVM side:** ME Hub also runs an EVM, and a wallet's ME ID covers both forms of its address
+(`me1…` and `0x…`). But only CosmWasm contracts can query the DID module on chain; a Solidity contract on ME has no way
+to ask ME Hub for an ME ID, so it must trust a list someone keeps or a check done off chain. Credwyn's pool asks ME Hub
+itself inside every borrow and repay, with no list of ours in between.
+
 ## For other ME apps: read a Passport
 
 Any ME app can check a person's record with one query and no permission from us. This is the step toward the
@@ -509,6 +514,9 @@ All of this is plan, not built yet.
   budget. One query on ME Hub returns an ME ID's tier and counts, never amounts, and every repayment in any Credwyn
   pool adds to the same record. Next steps: a small SDK and a drop-in "check this ME ID" component, an ME Pass entry
   point, and the first outside ME apps reading it ([INTEGRATE.md](INTEGRATE.md) is the start).
+- **The Passport for EVM apps on ME.** EVM contracts on ME can't read CosmWasm contracts or the DID module today. Two
+  ways to let them read the Passport: ME Network adds a way for EVM contracts to query the DID module and CosmWasm
+  (the clean fix), or Credwyn runs a small EVM mirror of the Passport, kept in sync from ME Hub.
 - **Bigger loans and more tiers.** 2, 4, 7 and 10 MEC across four tiers are hackathon settings, sized for faucet MEC.
   On mainnet the limits will be higher and there will be more tiers, set from real repayment data and the sim in
   `sim/`, under the safety rules below.
