@@ -1,31 +1,63 @@
-<p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="340"></p>
+<p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="300"></p>
 
-[English](README.md) · **简体中文**
-
-![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
-![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-success)
-![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
+[English](README.md) · **简体中文**（为 MetaEarth 讲中文的组织者和评审准备；以英文版为准）
 
 **记在你的 ME ID 上、任何 ME 应用都能读取的信用记录。**
 
 Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世界各地建立信用的方式一样：借一笔小额贷款，按时还款。每个人都从 2 MEC 起步，无需抵押；每按时还清一笔贷款，就升一级，额度依次提高到 4、7、10 MEC（这是黑客松的额度，按测试网 MEC 设定；正式上线后额度会更高，等级也会更多）。记录保存在你的 ME ID 上，而不是钱包上，所以它跟着你走到每一个钱包、每一个 ME 应用；违约者也无法换个新钱包重新开始。出借人为资金池提供 MEC，赚取每位借款人支付的手续费；任何 ME 应用都可以在信任一个人之前查看他的 Passport（信用护照）。
 
-- **演示视频：** [待补充]
-- **在 ME 公共测试网上试用：** https://app.credwyn.104-251-218-80.sslip.io （[开始使用](https://app.credwyn.104-251-218-80.sslip.io/start/)：五个步骤，每一步都实时核对）
-- **引导式演示，无需钱包（约 5 分钟）：** https://demo.credwyn.104-251-218-80.sslip.io/judge/
-- **一条命令核对所有说法**（只读、无需钱包、约 10 秒）：`node scripts/seed/judge-check.mjs`
-- **从链上直接读取的真实 Passport：** [Ada，第 2 级](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
-- **运行记录：** 每条规则都在测试网上实际执行过，每一步都附交易链接：[`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md)；代理信用额度：[`testnet-judge-20261214T234614Z.md`](deployments/runs/testnet-judge-20261214T234614Z.md)
+| | |
+|---|---|
+| **已上线** | ME Hub 测试网（`mechain_400-1`）上的三个合约，以及网页应用 [app.credwyn.104-251-218-80.sslip.io](https://app.credwyn.104-251-218-80.sslip.io) |
+| **使用者** | 团队，以及来自我们所在社区的 3 位测试者，他们的 MEC 都只来自公共水龙头：测试者共借款 8 笔，还清 5 笔，违约 2 笔（其中 1 笔已还清），1 笔仍在借。每一笔都列在 [PROOF.md](PROOF.md)（英文） |
+| **证明** | `node scripts/seed/judge-check.mjs`：约 10 秒对链上核对 39 项，只读、无需钱包。运行记录：[16 笔](deployments/runs/testnet-judge-20261210T215011Z.md)和 [8 笔](deployments/runs/testnet-judge-20261214T234614Z.md)交易 |
+| **测试** | 56 个合约测试、26 个客户端测试和出借人损失模拟，全部在 CI 中运行 |
+| **参赛** | **MetaEarth Hackathon 2026: HARBOR**，赛道：**链上金融与交易**（On-chain finance and trading） |
+| **团队** | Quabnix Labs：ph0enix（队长，ME ID 2611263227231）和 Investorquab |
 
-为 **MetaEarth Hackathon 2026: HARBOR** 打造，赛道：**链上金融与交易**（On-chain finance and trading）。
+**一分钟试用：** [正式应用](https://app.credwyn.104-251-218-80.sslip.io)（[开始使用](https://app.credwyn.104-251-218-80.sslip.io/start/)：五个步骤，每一步都实时核对）·
+[引导式演示，无需钱包，约 5 分钟](https://demo.credwyn.104-251-218-80.sslip.io/judge/) ·
+[一本真实的 Passport](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) ·
+[每一笔贷款，实时](https://app.credwyn.104-251-218-80.sslip.io/activity/) ·
+演示视频：[待补充]
 
-![Credwyn 在测试网上的首页：Ada 的 Passport 翻开，她在链上的真实还款逐一盖章，等级升到 2](docs/submission/screens/hero.gif)
+[![Credwyn 在测试网上的首页：Ada 的 Passport 翻开，她在链上的真实还款逐一盖章，等级升到 2](docs/submission/screens/hero.gif)](https://app.credwyn.104-251-218-80.sslip.io)
 
 *公共测试网上的首页。Ada 的 Passport 翻开，从 ME Hub 读取的真实还款逐一盖章，等级随之上升。*
 
 ---
+
+## 对照 HARBOR 评分标准
+
+HARBOR 所有赛道使用同样的五项标准。每一项在本项目中的对应位置：
+
+| 标准（权重） | 在哪里看 |
+|---|---|
+| **技术实现（30）** | 三个 CosmWasm 合约，56 个测试，包括攻击测试（[已验证的内容](#已验证的内容)）；一条命令对链核对；合约在测试网上原地升级，没有丢失任何记录（[docs/contracts.md](docs/contracts.md)） |
+| **ME 应用（25）** | 每次借款都在交易内从 ME Hub 读取钱包的 ME ID 和 KYC 等级；储蓄加成读取 ME 定期存款；借款和手续费都用 MEC（[只有 ME 才能做到的](#只有-me-才能做到的)） |
+| **产品价值（20）** | 为经过验证的人提供无抵押信用，为出借人带来收益，为每个 ME 应用提供信任检查；测试者已在链上使用（[谁用过](#谁用过)） |
+| **创新程度（15）** | 绑定身份而不是钱包的公开信用记录，其他合约可以读取；AI 代理基于所有者记录的信用额度（[Credwyn 的不同之处](#credwyn-的不同之处)） |
+| **用户体验（10）** | 正式应用带五步"开始使用"、每次还款都会盖章的 Passport 小册子、无需钱包的引导式演示、手机布局和深色模式（[界面](#界面)） |
+
+## 谁用过
+
+除了团队自己的钱包和脚本测试钱包，12 月 16 日至 18 日，来自 ph0enix 所在社区的 3 个人在测试网上试用了 Credwyn。是我们请他们来的：他们是测试者，而不是自己找来的用户。每个人的 MEC 都来自公共水龙头（每次 2 MEC），而不是来自我们。
+
+| 两个测试网资金池 | 测试者 | 团队 | 测试钱包 |
+|---|---:|---:|---:|
+| 借过款的 ME ID | 3 | 4 | 1 |
+| 贷款 | 8 | 10 | 7 |
+| 按时还款 | 4 | 7 | 6 |
+| 逾期还款 | 1 | 1 | 0 |
+| 被标记违约 | 2 | 2 | 1 |
+| 违约后还清 | 1 | 2 | 1 |
+| 出借存款 | 3 | 8 | 3 |
+
+测试者的活动都在主资金池。团队一栏包括评审资金池和示例 Passport（Ada、Bayo、Chika、Efe）。测试者的两次违约，一次由 keeper 标记，一次由另一位测试者标记。
+
+有一位测试者正好展示了规则：他按时还了三笔贷款，但只有两笔让等级上升，因为第一笔在 1 小时最短持有时间内就还了。到第 2 级后，他借满 7 MEC 的额度，让它违约，然后还清，他的 Passport 回到第 0 级，违约记录仍然保留。
+
+[PROOF.md](PROOF.md) 列出了测试者的每一笔操作、对应交易以及每位测试者 MEC 的来源。它由 `node scripts/seed/proof.mjs` 从链上读取生成，数字可以重新核对。同样的活动也显示在应用的[活动页面](https://app.credwyn.104-251-218-80.sslip.io/activity/)，团队和测试钱包都有标注。
 
 ## 要解决的问题
 
@@ -37,14 +69,17 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 
 ## 工作原理
 
+
 | 组成部分 | 作用 |
 |---|---|
 | **Passport**（`credwyn-passport`） | 信用记录，每个 ME ID 一份：借款次数、按时、逾期、违约、等级。任何人都可以读取；只有列为写入者的资金池才能修改，而且一次还款只能保持等级或升一级。 |
-| **资金池**（`credwyn-pool`） | 出借人存入 MEC 换取份额。借款人在等级额度内借款，每次借款都会在 ME Hub 上查询钱包的 ME ID 和 KYC 等级。2% 的手续费留在池中，提高每一份额的价值。超过宽限期仍未还的贷款，任何人都可以标记为违约。 |
+| **资金池**（`credwyn-pool`） | 出借人存入 MEC 换取份额。借款人在等级额度内借款，每次借款都会在 ME Hub 上查询钱包的 ME ID 和 KYC 等级。2% 的手续费留在池中，提高每一份额的价值。 |
 | **储蓄加成** | 从第 1 级起，若 ME 定期存款在到期日之后仍保持锁定，额度可增加该存款的四分之一，最多为等级额度的一半。Credwyn 只在 ME Hub 上读取这笔存款，从不持有它。 |
+| **代理额度** | 经过验证的人可以在自己的记录上给机器人或 AI 代理钱包一条信用额度，最多为其等级额度的一半，并可随时撤销。代理的贷款就是所有者的贷款。 |
 | **合作方演示**（`credwyn-partner-demo`） | 一个独立合约，代表任意 ME 应用：它读取 Passport，向第 1 级及以上、且没有未还违约的成员授予"可信成员"徽章。它只看到次数和等级，看不到金额。 |
 | **评审专用组** | 另一套 Passport、资金池和合作方演示，贷款期限以分钟计而不是以天计，评审可以一次走完所有规则，而不影响主 Passport。 |
-| **网页应用** | 借款、出借、Passport（可查询任意地址）、评审。同一个应用既连接测试网，也可作为引导式演示，在浏览器中按同样的规则模拟资金池。 |
+| **Keeper（守护程序）** | 我们服务器上的一个小脚本，每 10 分钟标记一次逾期贷款（[原因](#标记违约为什么需要守护程序以及下一步)）。 |
+| **网页应用** | 借款、出借、Passport（可查询任意地址）、活动、评审。同一个应用既连接测试网，也可作为引导式演示，在浏览器中按同样的规则模拟资金池。 |
 
 ### 逾期和未还的贷款
 
@@ -80,12 +115,13 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 
 ## 对比
 
-| | Credwyn | 抵押借贷 | 绑定钱包的评分 |
-|---|---|---|---|
-| 无需先锁定资产即可借款 | 是 | 否：抵押多于借款 | 取决于出借方 |
-| 良好记录跟随你到新钱包 | 是，记在你的 ME ID 上 | 不保留记录 | 否，留在旧钱包 |
-| 违约者能用新钱包重新开始 | 不能：没有 ME ID 就不能借 | 无关：由抵押品覆盖 | 能 |
-| 其他应用能查看你的记录 | 能，一次链上查询 | 不能 | 有时 |
+| | Credwyn | 抵押借贷 | 绑定钱包的评分 | 绑定身份的隐藏评分 |
+|---|---|---|---|---|
+| 无需先锁定资产即可借款 | 是 | 否：抵押多于借款 | 取决于出借方 | 取决于出借方 |
+| 良好记录跟随你到新钱包 | 是，记在你的 ME ID 上 | 不保留记录 | 否，留在旧钱包 | 是 |
+| 违约者能用新钱包重新开始 | 不能：没有 ME ID 就不能借 | 无关：由抵押品覆盖 | 能 | 不能 |
+| 你能看清自己额度的确切原因 | 能：公开的等级和次数 | 能：抵押品 | 很少 | 不能：由公式算出的数字 |
+| 其他应用能查看你的记录 | 能，一次链上查询 | 不能 | 有时 | 有时 |
 
 ## 资金何时流动
 
@@ -98,19 +134,45 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 | 违约被还清 | 借款人 → 资金池，本金 + 手续费 | 回头路：回到第 0 级，违约记录保留 |
 | 出借人取回 | 资金池 → 出借人，份额价值 | 无 |
 
-## 如何使用 ME
+## 只有 ME 才能做到的
 
-| ME 功能 | Credwyn 的用法 |
-|---|---|
-| **ME ID** | 每次借款和还款都会向 ME Hub 查询钱包属于哪个 ME ID（stargate 查询 `/metaearth.did.Query/Did`）。Passport 以该 ME ID 为键。 |
-| **KYC 等级** | 只有 KYC 2 级（高级认证）的 ME ID 才能借款；1 级会以 `KycTooLow` 被拒绝。 |
-| **定期存款** | 储蓄加成在链上读取借款人的 ME 定期存款（`metaearth.wstaking`）：金额、所有者和解锁日期。 |
-| **MEC** | 借款、还款、手续费和出借人份额全部以 MEC 计价，在 ME Hub 上结算。 |
-| **ME Hub CosmWasm** | 三个合约，针对 ME Hub 的 wasmd 0.43 / wasmvm 1.4 构建（Rust 1.81）。 |
+| 功能 | 依赖的 ME 能力 | 代码位置 |
+|---|---|---|
+| 违约跟着人走，而不是跟着钱包 | **ME ID**：每个经过验证的人一个，每次借款和还款都在交易内用 stargate 查询 `/metaearth.did.Query/Did` 读取 | [`contracts/me-query/src/lib.rs`](contracts/me-query/src/lib.rs)（`query_did`）、[`contracts/credwyn-pool/src/contract.rs`](contracts/credwyn-pool/src/contract.rs) |
+| 只有经过验证的人能借款；无需预言机或服务器 | 同一查询返回的 **KYC 等级**：2 级（高级认证）才能借款，1 级以 `KycTooLow` 被拒绝 | `contracts/credwyn-pool/src/contract.rs`（`min_kyc_level`） |
+| 储蓄计入额度 | **ME 定期存款**（`metaearth.wstaking`）：在链上读取所有者、金额和解锁日期；资金池从不持有它 | `contracts/me-query/src/lib.rs`（`query_fixed_deposit`） |
+| 所有 ME 应用共享一份记录 | **ME Hub CosmWasm**：Passport 是其他合约可以查询的公开合约 | [`contracts/credwyn-passport/`](contracts/credwyn-passport/)、[`contracts/credwyn-partner-demo/`](contracts/credwyn-partner-demo/) |
+| 代理基于一个人的记录借款 | 仍是 **ME ID**：额度绑定所有者的 ME ID，由所有者为代理负责 | `contracts/credwyn-pool/src/contract.rs`（`delegate`、`revoke`） |
+| 借款、手续费和出借份额 | ME Hub 上的 **MEC**（`umec`，1 MEC = 10^8） | 三个合约 |
 
-## 已部署在 ME Hub 测试网
+针对 ME Hub 的 wasmd 0.43 和 wasmvm 1.4 构建：cosmwasm-std 1.5（`stargate` 功能），Rust 1.81。
 
-链 `mechain_400-1`，接口 v1.3.0。代码 ID：105（Passport）、106（资金池）、107（合作方演示）。所有地址见 [`deployments/testnet.json`](deployments/testnet.json)。
+## 给其他 ME 应用：读取 Passport
+
+任何 ME 应用都能用一次查询查看一个人的记录，无需我们许可。这是迈向[信誉层](#路线图)的第一步：
+
+```bash
+PASSPORT=me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya
+Q=$(printf '{"passport_by_address":{"address":"me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev"}}' | base64 -w0)
+curl -s "https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/$PASSPORT/smart/$Q"
+```
+
+[INTEGRATE.md](INTEGRATE.md)（英文）给出了 CosmJS 和 CosmWasm 合约内的写法，以及该看哪些字段。
+
+## 已部署的合约
+
+链 `mechain_400-1`，接口 v1.4.0。代码 ID：105（Passport）、181（资金池，12 月 14 日原地升级）、107（合作方演示）。所有地址见 [`deployments/testnet.json`](deployments/testnet.json)。
+
+### HARBOR 提交要求
+
+- 至少一项核心功能在 ME Network 上运行：借款、还款、违约、Passport 和合作方读取都是 ME Hub 测试网上的合约 ✓
+- 接入 ME：ME ID、KYC 等级和 ME 定期存款，全部在链上查询 ✓
+- 运行记录：[合约地址](deployments/testnet.json)和逐笔交易记录 ✓
+- 体验方式：在线入口、引导式演示和本地运行说明 ✓
+- 项目描述：[`docs/submission/description.md`](docs/submission/description.md) ✓
+- 2 至 5 人团队，每位成员完成 ME ID 高级认证：Quabnix Labs，2 名成员，ME ID 见[团队](#团队) ✓
+- 所有材料使用英文（本中文版为附加），使用报名时的团队名称和队长 ME ID ✓
+- 演示视频，3–5 分钟，英文旁白：[待补充]
 
 ## 界面
 
@@ -139,7 +201,9 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 | 每条规则都在公共测试网上执行过 | [运行记录](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 笔交易，均已在链上核对 |
 | 代理信用额度在公共测试网上执行过（v1.4.0，资金池原地升级到代码 181） | [运行记录](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 笔交易：授权、代理借款、还款、撤销，以及 4 次按预期被拒绝；所有者等级 2 → 3 |
 | 一条命令从链上重新核对：已部署 wasm 的哈希、运行记录中每笔交易（发送者、合约、结果）、示例 Passport 和资金池账目 | `node scripts/seed/judge-check.mjs` | 39 项检查全部通过 |
-| 网页应用在浏览器中连接测试网：连接钱包、KYC 拒绝、出借与取回、借款与还款 | Playwright | 无页面错误 |
+| 谁用过：从链上读取，并追溯每位测试者的资金来源 | `node scripts/seed/proof.mjs` → [PROOF.md](PROOF.md) | 3 位测试者，资金都来自水龙头 |
+| 正式站点和演示站点的每个页面，桌面与手机、浅色与深色：页面错误、溢出、坏图、空值；以及演示站点上的借款、还款、违约和出借流程 | Playwright | 无错误 |
+| 团队做过两次内部安全审查（12 月 8 日和 10 日），发现的问题已修复或记录 | [docs/contracts.md](docs/contracts.md) | 见英文版 |
 
 ## 信任模型与局限
 
@@ -152,11 +216,12 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 - **欺诈者可以快速升级后违约。** 按测试网设置，大约 3 小时、0.13 MEC 手续费就能升到 10 MEC 等级。ME ID 锁定让它每人只能做一次；让它变慢、变贵的计划见[下文](#主要风险快速升级后违约)。
 - **储蓄加成是信号，不是抵押。** ME Hub 允许提前取出定期存款，所以加成很小、从第 1 级才开始，每次还款都会记录存款是否保留。
 - **违约追回的资金归还款时仍在出借的人，** 而不只是违约时在出借的人。
+- **用户还不多。** 三天内三位测试者只是开始，还不能证明需求。
 - **标记违约需要有人发送交易。** 合约无法定时运行，所以测试网上由我们的守护程序标记逾期贷款。如果它停止运行，在宽限期后、被标记前还款的贷款算作逾期，而不是违约（[原因和解决办法](#标记违约为什么需要守护程序以及下一步)）。
 
 ## 为什么现在是这样，以及使用真实资金前的计划
 
-Credwyn 是为两周黑客松做的测试网版本。部分设置是为了让测试者和评审在几小时内（而不是几周）看到完整的借贷周期。这些设置也正是使用真实资金前最需要修改的地方。
+Credwyn 是为黑客松做的测试网版本。部分设置是为了让测试者和评审在几小时内（而不是几周）看到完整的借贷周期。这些设置也正是使用真实资金前最需要修改的地方。
 
 ### 为什么 ME ID 最适合 Credwyn
 
@@ -218,18 +283,15 @@ Credwyn 是为两周黑客松做的测试网版本。部分设置是为了让测
 - **对 Credwyn（主网）：按时间判定违约。** 合约可以在宽限期一结束就把贷款视为违约，无论何时有人读取或操作它：查询显示为违约，该 ME ID 无法借款，之后的还款算作违约后还清。这样就不依赖任何人按时操作，守护程序只负责保持资金池总数最新。对标记者给予少量奖励，可以让任何人都有理由运行守护程序。
 - **对 ME Network：在 ME Hub 上提供定时调度。** 一些 Cosmos 链有按计划调用合约的模块（例如 Neutron 的 [cron 模块](https://docs.neutron.org/neutron/modules/cron/overview)，Secret Network 也采用了它）。ME Hub 若有这样的模块，所有 ME 应用都能运行基于时间的规则（到期日、订阅、储蓄期限），而无需自建服务器。
 
-### 未来方向
-
-- **在 ME 应用中先用后付。** 商店或应用在共享的 Passport 上运营自己的资金池（见[商业模式](docs/submission/business-model.md)）。
-- **每个 ME 应用的信任检查。** 储蓄互助会、市场和社区应用在信任某个 ME ID 之前读取它的等级，就像现在的合作方演示。
-- **代理的信用。** 机器人和 AI 代理基于经过验证的人的记录借款，违约由所有者负责（已在测试网上线）。
-- **超越单一放贷方的记录。** Passport 在 ME Hub 上，在一个资金池建立的良好记录在下一个资金池同样有效。
-
 ## 运行
 
 ```bash
+# 对链核对已部署的合约和 README 中的说法（Node 18+，无需钱包，无需安装）
+node scripts/seed/judge-check.mjs
+node scripts/seed/proof.mjs --check
+
 # 合约：测试与构建（Rust 1.81，ME 链的 wasmvm 1.4 需要此版本）
-cargo test --workspace
+cargo +1.81.0 test --workspace
 scripts/deploy/build.sh
 
 # 应用的引导式演示（无需连接链）
@@ -241,11 +303,14 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 
 ## 路线图
 
-- **让 Passport 成为 ME 的信誉层。** 目标是让 Credwyn Passport 成为 ME 应用在信任一个人之前查看的记录：集市在允许卖家赊销之前、互助储蓄会在接纳成员之前、DeFi 应用在降低抵押要求或给出更优利率之前、代理平台在给机器人预算之前。在 ME Hub 上一次查询即可得到某个 ME ID 的等级和次数，不含金额；任何 Credwyn 资金池里的每一笔还款都记入同一份记录。下一步：一个小型 SDK 和可直接嵌入的"查看这个 ME ID"组件、ME Pass 入口，以及第一批读取它的外部 ME 应用（合作方演示今天已在链上展示了这种用法）。
+以下都是计划，尚未实现。
+
+- **让 Passport 成为 ME 的信誉层。** 目标是让 Credwyn Passport 成为 ME 应用在信任一个人之前查看的记录：集市在允许卖家赊销之前、互助储蓄会在接纳成员之前、DeFi 应用在降低抵押要求或给出更优利率之前、代理平台在给机器人预算之前。在 ME Hub 上一次查询即可得到某个 ME ID 的等级和次数，不含金额；任何 Credwyn 资金池里的每一笔还款都记入同一份记录。下一步：一个小型 SDK 和可直接嵌入的"查看这个 ME ID"组件、ME Pass 入口，以及第一批读取它的外部 ME 应用（[INTEGRATE.md](INTEGRATE.md) 是起点）。
 - **更大的额度、更多的等级。** 2、4、7、10 MEC 四个等级是黑客松设置，按水龙头 MEC 设定。主网上额度会更高、等级会更多，根据真实还款数据和 `sim/` 中的模拟设定，并遵循下面的安全规则。
 - **主网安全规则：** 等级停留时间、最高等级需要更多贷款、托管存款、敞口上限、损失准备金、按时间判定违约和有上限的逾期费（[计划](#应对计划)），然后做外部审计。
 - **闲置 MEC 的收益：** 把资金池暂未借出的 MEC 存入 ME 定期存款，让出借人在手续费之外再赚取 ME 的利息。
 - **把追回的资金还给承担损失的出借人。**
+- **在 ME 应用中先用后付：** 商店或应用在共享的 Passport 上运营自己的资金池（见[商业模式](docs/submission/business-model.md)）。
 - **与 ME 上的 DeFi 连接：** 把出借份额做成可交易、可作抵押的代币；由外部资金池（DAO、社区金库）为首笔贷款出资；最高等级提供部分担保的贷款，由等级决定借款人需要质押多少。这些是我们打算推进的可能连接，目前并非合作关系。
 
 ## 团队
@@ -254,7 +319,7 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 
 | 成员 | ME ID | 分工 |
 |---|---|---|
-| ph0enix（[@phoenix-2203](https://github.com/phoenix-2203)） | 2611263227231 | 产品：网页应用、客户端、模拟、演示故事、提交材料 |
+| ph0enix（[@phoenix-2203](https://github.com/phoenix-2203)），队长 | 2611263227231 | 产品：网页应用、客户端、模拟、演示故事、keeper、提交材料 |
 | Investorquab（[@Investorquab](https://github.com/Investorquab)） | 2508025159339 | 链上：三个合约、接口、部署、运行记录、安全审查 |
 
 ## 许可证

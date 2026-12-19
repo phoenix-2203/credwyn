@@ -40,6 +40,7 @@ export const TEAM_ADDRESSES: Record<string, string[]> = {
     "me1wqk6n7fu5ywkukfplu4u7tj50a7nk8gz2t9kt6", // CHAIN deploy wallet
     "me1pzykhdgpj0qrke57s3gkugfl7w3p9f9rheavtt", // PRODUCT seed/deploy wallet
     "me19vdmf7rerv3c3rknhg5n5tduxedwrt8udrqqek", // ph0enix
+    "me1h80l3enqt4h4fjzw6hfn6dlm250nsnwlvwpa04", // keeper (app/deploy/keeper.sh): marks overdue loans
   ],
 };
 export const TEST_ADDRESSES: Record<string, string[]> = {
