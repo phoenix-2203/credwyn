@@ -12,7 +12,7 @@
 //   3. Passports and pools today: the story passports the README links, and each pool's books add up.
 // Exit code 0 if everything holds, 1 otherwise.
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -84,9 +84,16 @@ function parseRecord(path) {
   return { actors, steps };
 }
 
+// The run records the README cites, each with the number of transactions it must hold. (The newest file is not
+// always the full story: CHAIN also commits short focused runs.)
+const RECORDS = [["testnet-judge-20261210T215011Z.md", 16], ["testnet-judge-20261214T234614Z.md", 8]];
+
 async function checkRunRecord() {
+  for (const [file, min] of RECORDS) await checkOneRecord(file, min);
+}
+
+async function checkOneRecord(file, min) {
   const dir = join(ROOT, "deployments/runs");
-  const file = readdirSync(dir).filter(f => /^testnet-judge-.*\.md$/.test(f)).sort().pop();
   console.log(`\n2. Every transaction in the run record (deployments/runs/${file})`);
   const { actors, steps } = parseRecord(join(dir, file));
   const judge = new Set([dep.judge_pool.address, dep.judge_passport.address, dep.judge_partner_demo.address]);
@@ -105,7 +112,7 @@ async function checkRunRecord() {
       `${outcome}, block ${t.height}, ${short(s.tx)}` +
       (senderOk ? "" : `; sender ${sender}, expected ${wantSender}`) + (contractOk ? "" : `; contract ${msg.contract} is not the judge set`));
   }
-  check(steps.length >= 16, `the record has ${steps.length} transactions`);
+  check(steps.length >= min, `the record has ${steps.length} transactions (at least ${min})`);
 }
 
 // ---------- 3. passports and pools today ----------
