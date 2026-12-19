@@ -1,5 +1,5 @@
 # Status — PRODUCT lane (owner: ph0enix)
-_Last updated: 2026-12-15_
+_Last updated: 2026-12-19_
 
 ## Done
 - Plan + starter pack committed
@@ -76,17 +76,26 @@ _Last updated: 2026-12-15_
   At CHAIN's request: ran the testnet agent run record (Bayo as owner, 10/10 as expected) and migrated the devnet
   pools to v1.4.0, code 10 (#98, for CHAIN to merge).
 
+- 16–18 Dec: tester guide; wallet sheet on phones (#110); Activity page with categories, by-person view and CSV
+  (#112, #118); in-page Connect and copy address (#113, #114); README limits, risks and mainnet plan, 1-hour hold
+  labelled testing-only, late and unpaid loans with a capped late fee in the plan (#115, #117, #119, #120);
+  per-lender earnings (#121); keeper (#122–#124), funded and live on the testnet since 18 Dec, every 10 minutes;
+  demo video draft 2 (Motion).
+- 19 Dec: full audit (P19 in QUESTIONS.md). Fixed in #125: judge-check run-record choice (39/39), README counts and
+  two dead links, keeper wording in the app, demo earnings bug (client test 26), Activity by person merges a tester's
+  lending into their ME ID row, submission description (EN + 中文) brought up to date. #126 (BOTH): CI client job.
+
 ## In progress
-- #98 (CHAIN files, CHAIN to review and merge); #99 (ph0enix's ME ID in TEAM_DIDS).
+- #126 (BOTH: CI client tests, QUESTIONS.md P19): needs investorquab's approval.
+- Demo video draft 2: ph0enix reviews, exports the MP4 (check the voice is in it), uploads to YouTube.
 
 ## Next
-- ph0enix: deploy latest main to the VPS (`cd ~/credwyn && git pull && NETWORK=testnet bash app/deploy/setup.sh`).
-- ph0enix's ME ID 2611263227231 (me19vdmf…rqqek) is not found on the public testnet's DID module: it is probably
-  a mainnet ME ID. Fine for HARBOR's ME ID rule; the testnet counter needs only testnet ME IDs. Investorquab: send yours; find 2–3 real testers with ME IDs, then a Named users
-  section with their words.
-- Fri 18 Dec: film the video (reopen Ada's 1-day fixed deposit just before, from the app now); add its link in the
-  README (two places) and the description.
-- Agents UI only if CHAIN says go on agent credit lines (was due 14 Dec noon UTC).
+- ph0enix: deploy latest main to the VPS (`cd ~/credwyn && git pull && NETWORK=testnet bash app/deploy/setup.sh`);
+  the live site still runs a build from before #121.
+- After the upload: video link in the README (two "[link to add]") and in description.md ("[VIDEO URL]").
+- Investorquab's testnet ME ID with Advanced Verification (Q13), or drop "2 members ✓" from the README by Sunday.
+- Tester quotes with permission for a Named users section (optional).
+- Submit by Mon 21 Dec 12:00 UTC (13:00 Lagos); hard deadline 15:59 UTC.
 
 ## Blockers
 - None. Testnet MEC is still tight (faucet 2 MEC/address/day).
