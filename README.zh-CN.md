@@ -250,10 +250,10 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 
 **Quabnix Labs**
 
-| 成员 | 分工 |
-|---|---|
-| ph0enix（[@phoenix-2203](https://github.com/phoenix-2203)） | 产品：网页应用、客户端、模拟、演示故事、提交材料 |
-| Investorquab（[@Investorquab](https://github.com/Investorquab)） | 链上：三个合约、接口、部署、运行记录、安全审查 |
+| 成员 | ME ID | 分工 |
+|---|---|---|
+| ph0enix（[@phoenix-2203](https://github.com/phoenix-2203)） | 2611263227231 | 产品：网页应用、客户端、模拟、演示故事、提交材料 |
+| Investorquab（[@Investorquab](https://github.com/Investorquab)） | 2508025159339 | 链上：三个合约、接口、部署、运行记录、安全审查 |
 
 ## 许可证
 
