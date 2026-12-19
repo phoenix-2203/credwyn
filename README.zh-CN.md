@@ -133,10 +133,12 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 
 | 检查项 | 位置 | 结果 |
 |---|---|---|
-| 资金池 30 个测试、Passport 11 个、合作方演示 5 个，包括在修复前都会失败的攻击测试 | `cargo test --workspace` | 全部通过 |
+| 资金池 40 个测试、Passport 11 个、合作方演示 5 个，包括在修复前都会失败的攻击测试，以及代理额度的攻击测试 | `cargo test --workspace` | 全部通过 |
+| 模拟客户端遵循合约规则（等级、等级积分、加成、违约） | `client/test/` | 25 个通过 |
+| 模拟固定额度、等级、等级加加成下出借人的损失，以及欺诈者策略 | `sim/`（CI 中运行 pytest） | 通过 |
 | 每条规则都在公共测试网上执行过 | [运行记录](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 笔交易，均已在链上核对 |
 | 代理信用额度在公共测试网上执行过（v1.4.0，资金池原地升级到代码 181） | [运行记录](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 笔交易：授权、代理借款、还款、撤销，以及 4 次按预期被拒绝；所有者等级 2 → 3 |
-| 一条命令从链上重新核对：已部署 wasm 的哈希、运行记录中每笔交易（发送者、合约、结果）、示例 Passport 和资金池账目 | `node scripts/seed/judge-check.mjs` | 30 项检查全部通过 |
+| 一条命令从链上重新核对：已部署 wasm 的哈希、运行记录中每笔交易（发送者、合约、结果）、示例 Passport 和资金池账目 | `node scripts/seed/judge-check.mjs` | 39 项检查全部通过 |
 | 网页应用在浏览器中连接测试网：连接钱包、KYC 拒绝、出借与取回、借款与还款 | Playwright | 无页面错误 |
 
 ## 信任模型与局限
@@ -181,7 +183,7 @@ Credwyn 是为两周黑客松做的测试网版本。部分设置是为了让测
 
 ### 主要风险：快速升级后违约
 
-按现在的设置，一个经过验证的人用 **3 笔贷款、大约 3 小时**、约 **0.13 MEC** 手续费（1、2、3.5 MEC 的贷款，各 2%）就能升到最高等级，然后借 10 MEC 不还。放贷机构把这称为 [bust-out（套现欺诈）](https://www.transunion.com/blog/how-to-prevent-bust-out-fraud)。目前的限制：
+按现在的设置，一个经过验证的人用 **3 笔贷款、大约 3 小时**、约 **0.13 MEC** 手续费（1、2、3.5 MEC 的贷款，各 2%）就能升到最高等级，然后借 10 MEC 不还。放贷机构把这称为 [bust-out（套现欺诈）](https://socure.com/glossary/bust-out-fraud)。目前的限制：
 
 - **每人只能做一次。** 违约会锁定 ME ID，直到还清为止，在每个钱包、每个读取 Passport 的 ME 应用里都一样。每次尝试都需要一个新的经过验证的身份，所以系统的强度取决于 ME 的身份验证。
 - **敞口小。** 每个 ME ID 最多 10 MEC，同时只能有一笔贷款。
@@ -214,7 +216,7 @@ Credwyn 是为两周黑客松做的测试网版本。部分设置是为了让测
 我们的建议：
 
 - **对 Credwyn（主网）：按时间判定违约。** 合约可以在宽限期一结束就把贷款视为违约，无论何时有人读取或操作它：查询显示为违约，该 ME ID 无法借款，之后的还款算作违约后还清。这样就不依赖任何人按时操作，守护程序只负责保持资金池总数最新。对标记者给予少量奖励，可以让任何人都有理由运行守护程序。
-- **对 ME Network：在 ME Hub 上提供定时调度。** 一些 Cosmos 链有按计划调用合约的模块（例如 Secret Network 基于 Neutron 实现的 [cron 模块](https://docs.scrt.network/secret-network-documentation/cron-module)）。ME Hub 若有这样的模块，所有 ME 应用都能运行基于时间的规则（到期日、订阅、储蓄期限），而无需自建服务器。
+- **对 ME Network：在 ME Hub 上提供定时调度。** 一些 Cosmos 链有按计划调用合约的模块（例如 Neutron 的 [cron 模块](https://docs.neutron.org/neutron/modules/cron/overview)，Secret Network 也采用了它）。ME Hub 若有这样的模块，所有 ME 应用都能运行基于时间的规则（到期日、订阅、储蓄期限），而无需自建服务器。
 
 ### 未来方向
 
