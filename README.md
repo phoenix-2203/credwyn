@@ -183,7 +183,7 @@ Hub devnet ([`deployments/devnet.json`](deployments/devnet.json)), with the same
 - Run records: [contract addresses](deployments/testnet.json) and a [transaction-by-transaction record](deployments/runs/testnet-judge-20261210T215011Z.md) ✓
 - Experience mode: a live online entry point and a guided demo, plus local run instructions ([Run it](#run-it)) ✓
 - Project description: [`docs/submission/description.md`](docs/submission/description.md) ✓
-- Team of 2 to 5, every member with ME ID advanced verification: Quabnix Labs, 2 members ✓
+- Team of 2 to 5, every member with ME ID advanced verification: Quabnix Labs, 2 members, ME IDs in [Team](#team) ✓
 - Demo video, 3–5 minutes, in English: [link to add]
 
 ## Screens
@@ -428,10 +428,10 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 **Quabnix Labs**
 
-| Member | Role |
-|---|---|
-| ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)) | Product: the web app, client, simulation, demo stories, submission |
-| Investorquab ([@Investorquab](https://github.com/Investorquab)) | Chain: the three contracts, interface, deployments, run records, security passes |
+| Member | ME ID | Role |
+|---|---|---|
+| ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)) | 2611263227231 | Product: the web app, client, simulation, demo stories, submission |
+| Investorquab ([@Investorquab](https://github.com/Investorquab)) | 2508025159339 | Chain: the three contracts, interface, deployments, run records, security passes |
 
 ## Licence
 

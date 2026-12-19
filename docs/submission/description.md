@@ -161,9 +161,9 @@ way today" section has the details and sources.
 
 **Quabnix Labs**
 
-- ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)): product: the web app, client, demo network, simulation,
+- ph0enix ([@phoenix-2203](https://github.com/phoenix-2203), ME ID 2611263227231): product: the web app, client, demo network, simulation,
   submission.
-- Investorquab ([@Investorquab](https://github.com/Investorquab)): chain: the contracts, interface, deployments, run
+- Investorquab ([@Investorquab](https://github.com/Investorquab), ME ID 2508025159339): chain: the contracts, interface, deployments, run
   records, security passes.
 
 ## Links

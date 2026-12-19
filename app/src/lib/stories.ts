@@ -19,6 +19,7 @@ export const TEAM_DIDS: Record<string, string[]> = {
     "2612106001305", // Efe
     "2612108325122", // Funmi (lender, KYC level 1)
     "2611263227231", // ph0enix (me19vdmf7rerv3c3rknhg5n5tduxedwrt8udrqqek)
+    "2508025159339", // Investorquab
   ],
 };
 
