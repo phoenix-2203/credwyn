@@ -1,42 +1,78 @@
-<p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="340"></p>
+<p><img src="docs/submission/brand/logo-light.png" alt="Credwyn" width="300"></p>
 
-**English** · [简体中文](README.zh-CN.md)
-
-![Live on ME Hub testnet](https://img.shields.io/badge/ME%20Hub-testnet%20live-12b3a3)
-![Interface](https://img.shields.io/badge/interface-v1.3.0-0b1220)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Contract tests](https://img.shields.io/badge/contract%20tests-56%20passing-success)
-![Judge check](https://img.shields.io/badge/judge%20check-30%2F30-success)
-![Run record](https://img.shields.io/badge/run%20record-16%20txs%20on%20chain-success)
+**English** · [简体中文](README.zh-CN.md) (for MetaEarth's Chinese-speaking organisers and judges)
 
 **A credit record on your ME ID that any ME app can read.**
 
 Credwyn is a credit-builder for ME Network. You build your record the way people build credit everywhere: a small
 loan, repaid on time. Everyone starts at 2 MEC with no collateral; each loan repaid on time moves you up a tier, to 4,
-7 and then 10 MEC (hackathon limits, sized for testnet MEC; real limits will be higher, with more tiers). The record is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME
-app, and a defaulter can't start fresh with a new one. Lenders fund the pool and earn the fee every borrower pays; any
-ME app can check a Passport before it trusts someone.
+7 and then 10 MEC (hackathon limits, sized for testnet MEC; real limits will be higher, with more tiers). The record
+is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME app, and a defaulter can't
+start fresh with a new one. Lenders fund the pool and earn the fee every borrower pays; any ME app can check a
+Passport before it trusts someone.
 
-- **Demo video:** [link to add]
-- **Try it, live on ME's public testnet:** https://app.credwyn.104-251-218-80.sslip.io ([Get started](https://app.credwyn.104-251-218-80.sslip.io/start/): five steps, each checked live)
-- **Check every claim in one command** (read-only, no wallet, about 10 seconds): `node scripts/seed/judge-check.mjs`
-- **Guided demo, no wallet needed (about 5 minutes):** https://demo.credwyn.104-251-218-80.sslip.io/judge/
-- **A real passport, read from the chain:** look up any ME ID on the landing page, or open [Ada, tier 2](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev)
-- **Run record:** every rule played on the testnet, each transaction linked: [`deployments/runs/testnet-judge-20261210T215011Z.md`](deployments/runs/testnet-judge-20261210T215011Z.md), and agent credit lines: [`testnet-judge-20261214T234614Z.md`](deployments/runs/testnet-judge-20261214T234614Z.md)
+| | |
+|---|---|
+| **Live** | Three contracts on ME Hub testnet (`mechain_400-1`), and the web app at [app.credwyn.104-251-218-80.sslip.io](https://app.credwyn.104-251-218-80.sslip.io) |
+| **Used by** | The team and 3 testers from a community we're part of, each funded only by the public faucet: 8 tester loans, 5 repaid, 2 defaults (one since repaid), 1 still open. Every action is listed in [PROOF.md](PROOF.md) |
+| **Proof** | `node scripts/seed/judge-check.mjs`: 39 checks against the chain in about 10 seconds, read-only, no wallet. Run records of [16](deployments/runs/testnet-judge-20261210T215011Z.md) and [8](deployments/runs/testnet-judge-20261214T234614Z.md) transactions |
+| **Tests** | 56 contract tests, 26 client tests and a lender-loss simulation, all in CI |
+| **Built for** | **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and trading** |
+| **Team** | Quabnix Labs: ph0enix (team leader, ME ID 2611263227231) and Investorquab |
 
-Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and trading**.
+**Try it in a minute:** [the live app](https://app.credwyn.104-251-218-80.sslip.io) ([Get started](https://app.credwyn.104-251-218-80.sslip.io/start/): five steps, each checked live) ·
+[guided demo, no wallet, about 5 minutes](https://demo.credwyn.104-251-218-80.sslip.io/judge/) ·
+[a real passport](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) ·
+[every loan, live](https://app.credwyn.104-251-218-80.sslip.io/activity/) ·
+demo video: [link to add]
 
-![Credwyn's landing page on the testnet: Ada's passport opens and her real repayments are stamped in as her tier climbs to 2](docs/submission/screens/hero.gif)
+[![Credwyn's landing page on the testnet: Ada's passport opens and her real repayments are stamped in as her tier climbs to 2](docs/submission/screens/hero.gif)](https://app.credwyn.104-251-218-80.sslip.io)
 
 *The landing page on the public testnet. Ada's passport opens and her real repayments, read from ME Hub, are stamped in while her tier climbs.*
 
----
-
-## Contents
-
-[The problem](#the-problem) · [How it works](#how-it-works) · [A real loan, step by step](#a-real-loan-step-by-step) · [What makes Credwyn different](#what-makes-credwyn-different) · [How it compares](#how-it-compares) · [Use cases](#use-cases) · [When money moves](#when-money-moves) · [How it uses ME](#how-it-uses-me) · [Live on ME Hub testnet](#live-on-me-hub-testnet) · [HARBOR requirements](#harbor-requirements) · [Screens](#screens) · [What has been verified](#what-has-been-verified) · [Trust model and limits](#trust-model-and-limits) · [Why it works this way](#why-it-works-this-way-today-and-the-plan-for-real-money) · [Architecture](#architecture) · [Run it](#run-it) · [Roadmap](#roadmap)
+**Jump to:** [Scored against HARBOR](#scored-against-harbor) · [Who has used it](#who-has-used-it) · [The problem](#the-problem) · [One loan's life](#one-loans-life) · [What makes it different](#what-makes-credwyn-different) · [What only ME makes possible](#what-only-me-makes-possible) · [For other ME apps](#for-other-me-apps-read-a-passport) · [Deployed contracts](#deployed-contracts) · [Verified](#what-has-been-verified) · [Limits and the mainnet plan](#trust-model-and-limits) · [Run it](#run-it) · [Roadmap](#roadmap)
 
 ---
+
+## Scored against HARBOR
+
+HARBOR scores every track on the same five criteria. Where to find each one here:
+
+| Criterion (weight) | Where to look |
+|---|---|
+| **Technical implementation (30)** | Three CosmWasm contracts with 56 tests, including attack tests ([verified](#what-has-been-verified)); a one-command check against the chain; contracts upgraded in place on the testnet without losing a record ([docs/contracts.md](docs/contracts.md)) |
+| **ME application (25)** | Every borrow reads the wallet's ME ID and KYC level from ME Hub inside the transaction; the savings boost reads ME fixed deposits; loans and fees are MEC ([what only ME makes possible](#what-only-me-makes-possible)) |
+| **Product value (20)** | Credit without collateral for verified people, earnings for lenders, and a trust check for every ME app ([use cases](#use-cases), [business model](docs/submission/business-model.md)); testers have used it on chain ([who has used it](#who-has-used-it)) |
+| **Degree of innovation (15)** | A public credit record keyed to identity, not wallet, that other contracts read; credit lines for AI agents on their owner's record ([what makes it different](#what-makes-credwyn-different)) |
+| **User experience (10)** | A live app with a five-step Get started, a passport booklet that stamps each repayment, a guided demo with no wallet, a phone layout and dark mode ([screens](#screens)) |
+
+## Who has used it
+
+Besides the team's own wallets and the scripted test wallets, 3 people from a community ph0enix is part of tried
+Credwyn on the testnet between 16 and 18 December. We asked them to; they are testers, not users who found it on
+their own. Each one got their MEC from the public faucet (2 MEC per request), not from us.
+
+| Both testnet pools | Testers | Team | Test wallets |
+|---|---:|---:|---:|
+| ME IDs that borrowed | 3 | 4 | 1 |
+| Loans | 8 | 10 | 7 |
+| Repaid on time | 4 | 7 | 6 |
+| Repaid late | 1 | 1 | 0 |
+| Defaults marked | 2 | 2 | 1 |
+| Defaults repaid | 1 | 2 | 1 |
+| Lender deposits | 3 | 8 | 3 |
+
+All tester activity is on the main pool. The team column includes the judge pool and the story passports (Ada,
+Bayo, Chika, Efe). Of the testers' two defaults, the keeper marked one and another tester marked the other.
+
+One tester shows the rules at work: they repaid three loans on time, but only two moved their tier, because the first
+was repaid inside the 1-hour minimum hold. At tier 2 they borrowed their full 7 MEC limit, let it default, then repaid
+it, and their passport went back to tier 0 with the default still on it.
+
+[PROOF.md](PROOF.md) lists every tester action with its transaction and where each tester's MEC came from. It is
+written by `node scripts/seed/proof.mjs`, which reads the chain, so the numbers can be re-checked. The same activity
+is on the app's [Activity page](https://app.credwyn.104-251-218-80.sslip.io/activity/), with team and test wallets
+labelled.
 
 ## The problem
 
@@ -49,31 +85,63 @@ Built for **MetaEarth Hackathon 2026: HARBOR**, track **On-chain finance and tra
   a small loan most.
 
 Off chain, banks and credit unions answer this with credit-builder loans: a small loan whose real purpose is to build
-a record. ME Network gives each person one verified identity, the ME ID, so Credwyn can keep that record there instead
-of on the wallet, which fixes both problems at once. Who pays whom, what lenders risk and how Credwyn could earn:
-[business model](docs/submission/business-model.md).
+a record. ME Network gives each person one verified identity, the ME ID, so Credwyn keeps that record there instead
+of on the wallet, which fixes both problems at once.
 
-## How it works
+## One loan's life
 
+Bayo's first loan, played on the public testnet on 10 December 2026 against the judge set (loans of minutes, its own
+Passport). Every arrow that changes something is a real transaction.
+
+```mermaid
+sequenceDiagram
+    actor Bayo as Bayo (wallet with an ME ID)
+    participant Pool as Credwyn pool
+    participant Hub as ME Hub (ME ID, fixed deposits)
+    participant PP as Passport
+    participant App as Partner app
+    Bayo->>App: unlock
+    App->>PP: tier of Bayo's ME ID?
+    App-->>Bayo: refused, tier 0 (PartnerLocked) [1]
+    Bayo->>Pool: borrow 1 MEC (half his 2 MEC limit)
+    Pool->>Hub: whose ME ID, what KYC level?
+    Hub-->>Pool: ME ID 2612104035633, KYC level 2
+    Pool->>PP: loan opened
+    Pool-->>Bayo: 1 MEC [2]
+    Bayo->>Pool: borrow again
+    Pool-->>Bayo: refused, one open loan per ME ID (OpenLoanOrDefault) [3]
+    Bayo->>Pool: repay 1.02 MEC, on time, after the minimum hold
+    Pool->>PP: on time, tier 0 to 1 [4]
+    Bayo->>App: unlock
+    App->>PP: tier?
+    App-->>Bayo: Trusted member badge [5]
+    Bayo->>Pool: borrow 4.25 MEC with an ME fixed deposit (tier limit 4 MEC)
+    Pool->>Hub: his fixed deposit: owner, amount, unlock date
+    Pool-->>Bayo: 4.25 MEC [6]
 ```
-Borrower (wallet with an ME ID)      Credwyn pool (CosmWasm on ME Hub)                   Credwyn Passport
-borrow 2 MEC for 2 hours     ──►     ask ME Hub: whose ME ID, what KYC level?
-                                     check: KYC level 2, no open loan or default,
-                                     amount within the tier limit (+ savings boost)
-                                     send the MEC                                ──►   record: loan opened
-repay 2.04 MEC               ──►     on time? big enough, held long enough?      ──►   stamp: on time, tier 0 → 1
-no repay after the grace     ──►     anyone may mark it defaulted                ──►   stamp: default, ME ID locked
-Any ME app                   ──►                                                       read the passport by ME ID
-```
+
+[1] [`156A9C25…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/156A9C25F51DA7752CB2A78867767E7F439E1B4E7AFC245F1744385A363B1E6B) ·
+[2] [`74FC9D43…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/74FC9D439F44A8BEB4A5D79506B047F1D4EB7085D9BC575B28F896045FF3D9EC) ·
+[3] [`1F6735BD…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1F6735BDA721A39DE8063C7AE3542D1D5EBABD6049EC621B540292A906D2C3F4) ·
+[4] [`1C14B429…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1C14B4298CD7C46CF121B75E26F89CD628F2532EE7E2D7D2A8C224C33F374232) ·
+[5] [`EECBB5BC…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EECBB5BC6EE3DD4BDF6501BFCE87105641BF27BFF3E72855D285A8789A60A260) ·
+[6] [`8CEF38EE…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8CEF38EE5116142F80EE1B0A8A9AB0E81353528AA545235F1F3A77E16AE237E6)
+
+And when a loan isn't repaid: marking it too early is refused (`NotDue`), it is marked after the grace period, the
+same ME ID is refused, a brand-new wallet is refused (`NoMeId`), and repaying the default is the way back. All of it
+is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
+
+### The pieces
 
 | Piece | What it does |
 |---|---|
 | **Passport** (`credwyn-passport`) | The credit record, one per ME ID: loans, on time, late, defaults, tier. Public for everyone to read; only the pools listed as writers can change it, and a repay can only keep the tier or move it one step up. |
-| **Pool** (`credwyn-pool`) | Lenders deposit MEC for shares. Borrowers take loans within their tier limit, and every borrow checks the wallet's ME ID and KYC level on ME Hub. The 2% fee stays in the pool and raises the value of every share. An overdue loan past the grace period can be marked defaulted by anyone. |
+| **Pool** (`credwyn-pool`) | Lenders deposit MEC for shares. Borrowers take loans within their tier limit, and every borrow checks the wallet's ME ID and KYC level on ME Hub. The 2% fee stays in the pool and raises the value of every share. |
 | **Savings boost** | From tier 1, an ME fixed deposit that stays locked past the due date raises the limit by a quarter of it, up to half the tier limit. Credwyn reads the deposit on ME Hub; it never holds it. |
+| **Agent lines** | A verified person gives a bot or AI agent wallet a credit line on their own record, up to half their tier limit, and can revoke it. The agent's loans are the owner's loans. |
 | **Partner demo** (`credwyn-partner-demo`) | A separate contract standing in for any ME app: it reads the Passport and gives a Trusted member badge at tier 1 or higher with no unpaid default. It sees counts and the tier, never amounts. |
-| **Judge set** | A second Passport, pool and partner demo with loans of minutes instead of days, so every rule can be played in one sitting without touching the main Passport. |
-| **Web app** | Borrow, Lend, Passport (with a lookup for any address) and Judge. The same app runs on the testnet and, as a guided demo, on a simulated pool in the browser with the same rules. |
+| **Keeper** | A small script on our server that marks overdue loans every 10 minutes ([why](#marking-defaults-why-a-keeper-and-what-comes-next)). |
+| **Web app** | Borrow, Lend, Passport (with a lookup for any address), Activity and Judge. The same app runs on the testnet and, as a guided demo, on a simulated pool in the browser with the same rules. |
 
 ### Late and unpaid loans
 
@@ -81,28 +149,11 @@ Any ME app                   ──►                                          
 |---|---|---|---|
 | **Repaid on time** | The loan + the 2% fee | Up one step, if the loan counts | On-time stamp |
 | **Repaid late** (after the due time, within the 1-day grace) | The loan + the 2% fee | Stays the same | Late stamp |
-| **Not repaid after the grace:** marked defaulted (Credwyn's keeper does it within about 10 minutes; anyone else may) | Nothing more is charged | Locked: no wallet of your ME ID can borrow | Default stamp, kept for good |
+| **Not repaid after the grace:** marked defaulted (the keeper does it within about 10 minutes; anyone else may) | Nothing more is charged | Locked: no wallet of your ME ID can borrow | Default stamp, kept for good |
 | **Default repaid** | The loan + the 2% fee, the same as on time | Back to tier 0 | "Default repaid", and the default stays visible |
 
-There are no penalty fees and no penalty interest today: a default costs the borrower their access and their record,
-not extra money. That keeps the debt from growing while someone is struggling, but lenders get nothing for the time
-their MEC was stuck. A capped late fee is in the [mainnet plan](#how-credwyn-plans-to-address-it).
-
-## A real loan, step by step
-
-Played on the public testnet on 10 December 2026, against the judge set, with the borrower Bayo. Every step is a
-real transaction ([full record](deployments/runs/testnet-judge-20261210T215011Z.md)).
-
-1. **Bayo starts at tier 0,** so the partner app refuses him (`PartnerLocked`): [`156A9C25…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/156A9C25F51DA7752CB2A78867767E7F439E1B4E7AFC245F1744385A363B1E6B)
-2. **He borrows 1 MEC,** half his limit, the least that can move a tier: [`74FC9D43…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/74FC9D439F44A8BEB4A5D79506B047F1D4EB7085D9BC575B28F896045FF3D9EC)
-3. **A second loan for the same ME ID is refused** (`OpenLoanOrDefault`): [`1F6735BD…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1F6735BDA721A39DE8063C7AE3542D1D5EBABD6049EC621B540292A906D2C3F4)
-4. **He holds it the minimum time and repays on time:** tier 0 → 1 (`tier_credit: true`): [`1C14B429…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/1C14B4298CD7C46CF121B75E26F89CD628F2532EE7E2D7D2A8C224C33F374232)
-5. **The partner app reads his passport and lets him in:** [`EECBB5BC…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/EECBB5BC6EE3DD4BDF6501BFCE87105641BF27BFF3E72855D285A8789A60A260)
-6. **With an ME fixed deposit, he borrows 4.25 MEC against a 4 MEC tier limit:** [`8CEF38EE…`](https://beta-hub-1317.explorer-testnet.me/cosmos/tx/v1beta1/txs/8CEF38EE5116142F80EE1B0A8A9AB0E81353528AA545235F1F3A77E16AE237E6)
-
-And when a loan isn't repaid: marking it too early is refused (`NotDue`), anyone marks it after the grace period, the
-same ME ID is refused, a brand-new wallet is refused (`NoMeId`), and repaying the default is the way back. All of it
-is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
+There are no penalty fees today: a default costs the borrower their access and their record, not extra money. A
+capped late fee is in the [mainnet plan](#how-credwyn-plans-to-address-it).
 
 ## What makes Credwyn different
 
@@ -111,21 +162,50 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 - **Resistant to fake wallets by design.** The record is keyed to the ME ID. One ME ID holds one open loan, a default
   blocks every wallet of that ME ID, and a fresh wallet with no ME ID is refused.
 - **Climbing takes real loans.** A tier moves only for a loan of at least half the tier limit, held for the pool's
-  minimum time. Tiny loans repaid at once still count as on time, but the tier stays. On the testnet that minimum is
-  1 hour, a setting for testing and the demo only ([why](#demo-settings-and-what-changes-for-mainnet)).
-- **Credit you can carry.** The passport lives on ME Hub, keyed by ME ID. Any ME app, or an agent acting for one, can
-  check a borrower's passport before extending credit; the partner demo already does, on chain.
-- **Both sides of the market.** Lenders earn every fee and can withdraw their share at any time; borrowers post no
-  collateral. The Lend page shows what lending has earned, for the pool and for each lender, from on-chain numbers.
+  minimum time. On the testnet that minimum is 1 hour, a setting for testing and the demo only
+  ([why](#demo-settings-and-what-changes-for-mainnet)).
+- **Credit you can carry.** The Passport is its own contract on ME Hub. Any ME app, or an agent acting for one, can
+  check it before extending credit; the partner demo already does, on chain.
+- **Both sides of the market.** Lenders earn every fee, see their own earnings and can withdraw at any time; borrowers
+  post no collateral.
 
-## How it compares
+### How it compares
 
-| | Credwyn | Collateral lending | A score tied to a wallet |
-|---|---|---|---|
-| Borrow without locking up assets first | Yes | No: you post more than you borrow | Depends on the lender |
-| Your good record follows you to a new wallet | Yes, it's on your ME ID | No record kept | No, it stays with the old wallet |
-| A defaulter can start fresh with a new wallet | No: no ME ID, no loan | Not relevant: the collateral covers it | Yes |
-| Other apps can check your record | Yes, one on-chain query | No | Sometimes |
+| | Credwyn | Collateral lending | A score tied to a wallet | A hidden score on an ID |
+|---|---|---|---|---|
+| Borrow without locking up assets first | Yes | No: you post more than you borrow | Depends on the lender | Depends on the lender |
+| Your good record follows you to a new wallet | Yes, it's on your ME ID | No record kept | No, it stays with the old wallet | Yes |
+| A defaulter can start fresh with a new wallet | No: no ME ID, no loan | Not relevant: the collateral covers it | Yes | No |
+| You can see exactly why your limit is what it is | Yes: public tiers and counts | Yes: the collateral | Rarely | No: a number made by a formula |
+| Other apps can check your record | Yes, one on-chain query | No | Sometimes | Sometimes |
+
+## What only ME makes possible
+
+| Feature | What it relies on in ME | Where in the code |
+|---|---|---|
+| A default follows the person, not the wallet | **ME ID**: one per verified person, read with the stargate query `/metaearth.did.Query/Did` inside every borrow and repay | [`contracts/me-query/src/lib.rs`](contracts/me-query/src/lib.rs) (`query_did`), [`contracts/credwyn-pool/src/contract.rs`](contracts/credwyn-pool/src/contract.rs) |
+| Only verified people borrow; no oracle, no server | **KYC level** returned by the same query: level 2 (Advanced Verification) to borrow, level 1 refused with `KycTooLow` | `contracts/credwyn-pool/src/contract.rs` (`min_kyc_level`) |
+| Savings count toward your limit | **ME fixed deposits** (`metaearth.wstaking`): owner, amount and unlock date read on chain; the pool never holds them | `contracts/me-query/src/lib.rs` (`query_fixed_deposit`), `contracts/credwyn-pool/src/contract.rs` (`fixed_deposit_id`) |
+| One record that every ME app shares | **ME Hub CosmWasm**: the Passport is a public contract that other contracts query | [`contracts/credwyn-passport/`](contracts/credwyn-passport/), [`contracts/credwyn-partner-demo/`](contracts/credwyn-partner-demo/) |
+| Agents borrow on a person's record | **ME ID** again: the line is keyed to the owner's ME ID, so the owner answers for the agent | `contracts/credwyn-pool/src/contract.rs` (`delegate`, `revoke`) |
+| Loans, fees and lenders' shares | **MEC** on ME Hub (`umec`, 10^8 per MEC) | all three contracts |
+
+Built for ME Hub's wasmd 0.43 and wasmvm 1.4: cosmwasm-std 1.5 with the `stargate` feature, Rust 1.81.
+
+## For other ME apps: read a Passport
+
+Any ME app can check a person's record with one query and no permission from us. This is the step toward the
+[reputation layer](#roadmap) we're building for:
+
+```bash
+PASSPORT=me1jj0scx400pswhpjes589aujlqagxgcztw04srynmhf0f6zplzn2qvvwwya
+Q=$(printf '{"passport_by_address":{"address":"me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev"}}' | base64 -w0)
+curl -s "https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/$PASSPORT/smart/$Q"
+# {"data":{"did":"2612109848812","loans_taken":2,"repaid_on_time":2,"repaid_late":0,"defaults":0,
+#          "open_default":false,"has_open_loan":false,"tier":2,"updated_at":1796952345}}
+```
+
+[INTEGRATE.md](INTEGRATE.md) has the same check in CosmJS and inside a CosmWasm contract, and what to look at.
 
 ## Use cases
 
@@ -135,8 +215,8 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 | **Check someone before trusting them:** one query for an ME ID's tier and counts | ME apps: community apps, marketplaces, savings circles | **Live:** the partner demo contract gives a Trusted member badge on chain |
 | **Earn on idle MEC:** fund the pool, earn the fee on every loan | MEC holders | **Live** on the testnet |
 | **Borrow more with savings behind you:** an ME fixed deposit raises the limit | Borrowers at tier 1 and up | **Live** on the testnet |
+| **Agents borrowing for their owner,** on the owner's ME ID and limit | People who run a bot, script or AI agent | **Live** on the testnet (v1.4.0); [run record](deployments/runs/testnet-judge-20261214T234614Z.md), played by a script |
 | **Pay later at a shop or app** that runs its own pool on the shared Passport | Merchants and ME apps | Plan ([business model](docs/submission/business-model.md)) |
-| **Agents borrowing for their owner,** on the owner's ME ID and limit | People who run a bot, script or AI agent; the pool sees only a wallet the owner approved | Live on the testnet (v1.4.0): give a line on your Passport page; [run record](deployments/runs/testnet-judge-20261214T234614Z.md), played by a script |
 
 ## When money moves
 
@@ -145,23 +225,16 @@ is in the [run record](deployments/runs/testnet-judge-20261210T215011Z.md).
 | A lender deposits | Lender → pool, for shares | Nothing |
 | A loan opens | Pool → borrower, the amount | Loan opened |
 | A loan is repaid | Borrower → pool, amount + 2% fee; the fee raises every share's value | On time or late; tier up if the loan counts |
-| A loan defaults (anyone marks it after the grace period) | Nothing moves; the loan is written off against the pool | Default; the ME ID can't borrow |
+| A loan defaults (marked after the grace period) | Nothing moves; the loan is written off against the pool | Default; the ME ID can't borrow |
 | A default is repaid | Borrower → pool, amount + fee | The way back: tier 0 again, the default stays on record |
 | A lender withdraws | Pool → lender, their shares' value | Nothing |
 
-## How it uses ME
+Who pays whom, what lenders risk and how Credwyn could earn: [business model](docs/submission/business-model.md).
 
-| ME feature | How Credwyn uses it |
-|---|---|
-| **ME ID** | Every borrow and repay asks ME Hub who owns the wallet (stargate query `/metaearth.did.Query/Did`). The Passport is keyed by that ME ID. |
-| **KYC level** | Only ME IDs at KYC level 2 (Advanced Verification) can borrow; level 1 is refused with `KycTooLow`. |
-| **Fixed deposits** | The savings boost reads the borrower's ME fixed deposit on chain (`metaearth.wstaking`): its amount, owner and unlock date. |
-| **MEC** | Loans, repayments, fees and lenders' shares are all MEC on ME Hub. |
-| **ME Hub CosmWasm** | Three contracts built for ME Hub's wasmd 0.43 / wasmvm 1.4 (Rust 1.81). |
+## Deployed contracts
 
-## Live on ME Hub testnet
-
-Chain `mechain_400-1`, interface v1.3.0. Code ids 105 (Passport), 106 (pool), 107 (partner demo).
+Chain `mechain_400-1`, interface v1.4.0. Code ids 105 (Passport), 181 (pool, upgraded in place on 14 December),
+107 (partner demo).
 
 | Contract | Address |
 |---|---|
@@ -175,38 +248,24 @@ Chain `mechain_400-1`, interface v1.3.0. Code ids 105 (Passport), 106 (pool), 10
 All addresses: [`deployments/testnet.json`](deployments/testnet.json). The same code is also deployed on our own ME
 Hub devnet ([`deployments/devnet.json`](deployments/devnet.json)), with the same checksums.
 
-## HARBOR requirements
+### HARBOR submission checklist
 
-- Core features run on ME Network: borrowing, repaying, defaults, the Passport and the partner read are all
-  contracts on ME Hub testnet ✓
-- Uses ME ID, its KYC level and ME fixed deposits, all queried on chain ✓
-- Run records: [contract addresses](deployments/testnet.json) and a [transaction-by-transaction record](deployments/runs/testnet-judge-20261210T215011Z.md) ✓
-- Experience mode: a live online entry point and a guided demo, plus local run instructions ([Run it](#run-it)) ✓
-- Project description: [`docs/submission/description.md`](docs/submission/description.md) ✓
+- At least one core feature runs on ME Network: borrowing, repaying, defaults, the Passport and the partner read are
+  all contracts on ME Hub testnet ✓
+- Accesses ME: ME ID, its KYC level and ME fixed deposits, all queried on chain ([details](#what-only-me-makes-possible)) ✓
+- Run records: [contract addresses](deployments/testnet.json) and transaction-by-transaction records
+  ([16 txs](deployments/runs/testnet-judge-20261210T215011Z.md), [8 txs](deployments/runs/testnet-judge-20261214T234614Z.md)) ✓
+- Experience mode: a live online entry point, a guided demo and local run instructions ([Run it](#run-it)) ✓
+- Project description: target users, problem, core features and how it accesses ME
+  ([`docs/submission/description.md`](docs/submission/description.md)) ✓
 - Team of 2 to 5, every member with ME ID advanced verification: Quabnix Labs, 2 members, ME IDs in [Team](#team) ✓
-- Demo video, 3–5 minutes, in English: [link to add]
+- All materials in English, with the team name and the team leader's ME ID from registration ✓
+- Demo video, 3–5 minutes, English narration: [link to add]
 
 ## Screens
 
 Everything on screen is read from ME Hub as the page loads: there are no sample numbers on the live site. The demo
 site runs the same app on a simulated pool and says so in its live strip.
-
-**What you'll see**
-
-- **A live strip under the nav:** the latest block, the pool's size, what 1 MEC lent has earned, loans made, loans
-  overdue and MEC lent out right now.
-- **The passport as a booklet.** On the landing page, Ada's passport opens and her real repayments are stamped in
-  one by one while her tier rolls up and her limit climbs. Then it follows your pointer. A box underneath opens any
-  passport by ME ID or address, with no wallet.
-- **A stamp when you repay.** Right after a repayment, your passport opens on the Borrow page and the loan is stamped
-  in, with "+1 tier" when it moves you up. The Passport page shows the same booklet with your full ledger beside it.
-- **Try it without a wallet.** Pick how Ada's next loan ends (on time, late or not repaid) and watch the passport,
-  her tier and her limit line follow the same rules as the contracts.
-- **Proof on the page:** a § 08 proof band with the judge check's output, the live pool and the contract addresses.
-- **Light and dark,** phone to desktop. Motion is switched off for visitors who ask for reduced motion.
-
-The look is a credit passport's: security-paper green with a guilloche rosette like a real passport page, navy
-ink and teal, Fraunces for headlines and figures, Inter for text and Geist Mono for chain data.
 
 | Landing (light) | Landing (dark) |
 |---|---|
@@ -220,28 +279,50 @@ ink and teal, Fraunces for headlines and figures, Inter for text and Geist Mono 
 | **Judge** | **Passport, on a phone** |
 | ![Judge page with the testnet story passports](docs/submission/screens/judge.png) | <img src="docs/submission/screens/passport-phone.png" alt="Ada's passport on a phone" width="300"> |
 
-Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/submission/brand/).
+<details>
+<summary>What you'll see on the site</summary>
+
+- **A live strip under the nav:** the latest block, the pool's size, what 1 MEC lent has earned, loans made, loans
+  overdue and MEC lent out right now.
+- **The passport as a booklet.** On the landing page, Ada's passport opens and her real repayments are stamped in
+  one by one while her tier rolls up and her limit climbs. A box underneath opens any passport by ME ID or address,
+  with no wallet.
+- **A stamp when you repay.** Right after a repayment, your passport opens on the Borrow page and the loan is stamped
+  in, with "+1 tier" when it moves you up.
+- **Activity:** every borrow, repayment, default and deposit on the pool, by category or by person, with a CSV
+  download. Team and test wallets are labelled.
+- **Try it without a wallet.** Pick how Ada's next loan ends (on time, late or not repaid) and watch the passport,
+  her tier and her limit follow the same rules as the contracts.
+- **Light and dark,** phone to desktop. Motion is switched off for visitors who ask for reduced motion.
+
+The look is a credit passport's: security-paper green with a guilloche rosette, navy ink and teal, Fraunces for
+headlines and figures, Inter for text and Geist Mono for chain data. Brand kit: [`docs/submission/brand/`](docs/submission/brand/).
+
+</details>
 
 ## What has been verified
 
 | Check | Where | Result |
 |---|---|---|
 | 40 pool tests, 11 Passport tests and 5 partner demo tests, including attack tests that each failed before their fix (dust loans, demotion by a smaller pool, a writer setting any tier, share inflation) and the agent-line attacks (strangers, revoked agents, caps above half the tier, an agent default locking the owner) | `contracts/*/src/tests.rs` (`cargo test --workspace`) | all pass |
-| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 26 pass |
-| Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
+| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults, lender earnings) | `client/test/` (`npm test`) | 26 pass |
+| Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
 | Agent credit lines on the public testnet, v1.4.0 (pools upgraded in place to code 181) | [run record](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 transactions: delegate, agent borrow, repay, revoke, and 4 refusals with the expected errors; the owner's tier 2 → 3 |
 | One command re-checks it all from the chain: code hashes of the deployed wasm, every run-record transaction (sender, contract, outcome), the story passports and the pools' books | `node scripts/seed/judge-check.mjs` | 39 checks pass |
-| The web app against the testnet in a browser: connect, KYC refusal, lend and withdraw, borrow and repay | Playwright, on a local build of the live site | no page errors |
-| Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job; checksums table in [docs/contracts.md](docs/contracts.md) (Deployments) | match |
-| Two security reviews (8 and 10 December), with findings fixed or documented | [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130) | see below |
+| Who has used it, from the chain, with each tester's funding traced | `node scripts/seed/proof.mjs` → [PROOF.md](PROOF.md) | 3 testers, all faucet-funded |
+| The web app against the testnet and the demo, every page, desktop and phone, light and dark: page errors, overflow, broken images, empty values; plus a scripted borrow, repay, default and lend flow on the demo | Playwright | no errors |
+| Contracts build with the chain's Rust (1.81), and the same checksums are deployed on both networks | CI `wasm` job; checksums in [docs/contracts.md](docs/contracts.md) (Deployments) | match |
+| Two internal security reviews by the team (8 and 10 December), with findings fixed or documented | [docs/contracts.md](docs/contracts.md#security-pass-2026-12-10-interface-v130) | see below |
+
+CI runs the contract tests, the wasm build, the client tests, the simulation and the app build on every pull request.
 
 ## Trust model and limits
 
 - **No admin access to money.** The pool admin can pause new loans and change settings for new loans only. Repay,
   withdraw and marking defaults keep working while paused.
 - **The team can upgrade the code during the hackathon.** The deploy wallet is the wasm admin of every contract, so it
-  can migrate them to new code at the same addresses. That is how agent credit lines (v1.4.0) ship without wiping a
+  can migrate them to new code at the same addresses. That is how agent credit lines (v1.4.0) shipped without wiping a
   passport. Before real money, the wasm admin moves to a multisig or is removed. Details: [docs/contracts.md](docs/contracts.md),
   "Upgrades: who can change the code".
 - **Nobody can move a borrower's record by hand.** Only listed pools write to the Passport, and a repay can only keep
@@ -249,7 +330,7 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 - **Lenders' MEC leaves the pool only as loans to borrowers or as withdrawals to lenders.**
 
 **Honest limits:**
-- **Not audited, testnet only.** Two internal security reviews, no outside audit. Test MEC only.
+- **Not audited, testnet only.** Two internal reviews, no outside audit. Test MEC only.
 - **A fraudster can climb fast, then default.** With testnet settings, about 3 hours and 0.13 MEC in fees reach the
   10 MEC tier. The ME ID lock makes it one time per person; the plan to make it slow and costly is
   [below](#the-main-risk-climb-fast-then-default).
@@ -261,11 +342,12 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
   loans on the testnet. If it stops, a loan repaid after its grace but before anyone marks it counts as late, not as a
   default ([why and the fix](#marking-defaults-why-a-keeper-and-what-comes-next)).
 - **Repaying needs the borrower's ME ID.** If ME unbinds the wallet from the ME ID, that loan can't be repaid from it.
+- **Few users so far.** Three testers in three days is a start, not proof of demand.
 
 ## Why it works this way today, and the plan for real money
 
-Credwyn is a testnet build for a two-week hackathon. A few settings are tuned so testers and judges can see a full
-loan cycle in hours instead of weeks. Those same settings are the main thing to change before real money.
+Credwyn is a testnet build for a hackathon. A few settings are tuned so testers and judges can see a full loan cycle
+in hours instead of weeks. Those same settings are the main thing to change before real money.
 
 ### Why ME ID is the right base
 
@@ -275,11 +357,9 @@ nothing, so a borrower who defaults makes a new one. ME Network can:
 - **One verified person, one ME ID.** Credwyn keys the record to the ME ID, so a new wallet doesn't wipe a default and
   a good record follows you to every wallet you bind.
 - **Contracts can check it themselves.** The pool asks ME Hub for the wallet's ME ID and KYC level on every borrow and
-  repay (a stargate query). There is no oracle or off-chain server to trust.
-- **It's shared across ME apps.** Any ME app can read the same Passport with one query; the partner demo already does.
-  A default isn't hidden in one app's database.
-- **ME already has the other pieces:** MEC for loans and fees, and fixed deposits that a contract can read for the
-  savings boost.
+  repay. There is no oracle or off-chain server to trust.
+- **It's shared across ME apps.** Any ME app can read the same Passport with one query. A default isn't hidden in one
+  app's database.
 
 ### Demo settings and what changes for mainnet
 
@@ -306,20 +386,21 @@ With today's settings, one verified person can reach the top tier in **3 loans a
   reads the Passport. A fraudster needs a new verified identity for each attempt, so the system is only as strong as
   ME's identity verification.
 - **Small exposure.** At most 10 MEC per ME ID, one open loan per ME ID.
-- **Real loans to climb.** A tier step needs a loan of at least half the limit, held for the minimum time; tiny or
-  instant loans don't count.
+- **Real loans to climb.** A tier step needs a loan of at least half the limit, held for the minimum time.
 
 That makes the attack one-time, not expensive. The plan below makes it slow and costly too.
 
 ### How Credwyn plans to address it
 
-The fixes follow what consumer lenders already do:
+<details>
+<summary>Seven changes, following what consumer lenders already do</summary>
 
 1. **Time at each tier.** Afterpay says new customers start low and the limit grows with on-time payments and
    [time with Afterpay](https://www.afterpay.com/en-US/help/218320803-Available-to-Spend); M-Shwari needs
    [six months of M-PESA use](https://thekenyatimes.com/business/how-to-increase-your-m-shwari-loan-limit-from-zero/)
-   before the first loan. Credwyn will add a minimum number of days per tier. A minimum ME ID age for the top tiers would help too, but
-   ME Hub's ME ID lookup doesn't return when an ME ID was created yet, so it needs that from ME Network first.
+   before the first loan. Credwyn will add a minimum number of days per tier. A minimum ME ID age for the top tiers
+   would help too, but ME Hub's ME ID lookup doesn't return when an ME ID was created yet, so it needs that from ME
+   Network first.
 2. **More history for the higher tiers.** More than one on-time loan to reach tiers 2 and 3.
 3. **Money held as security at the top.** Credit-builder loans such as Self's
    [hold the money until the loan is repaid](https://www.nerdwallet.com/article/finance/self-lender-credit-builder-loans).
@@ -333,47 +414,43 @@ The fixes follow what consumer lenders already do:
    its late fees to [at most 25% of the order](https://afterpay.com/responsible-spending), would pay lenders for the
    wait and could feed the loss reserve, without letting the debt grow without limit.
 
-The exact numbers (days per tier, caps, reserve share, late fee) are open: they should come from the sim in `sim/` and from real
-repayment data, not from guesses. Limits should also grow slowly for honest borrowers: a
+The exact numbers (days per tier, caps, reserve share, late fee) are open: they should come from the sim in `sim/`
+and from real repayment data, not from guesses. Limits should also grow slowly for honest borrowers: a
 [study of a digital lender](https://cega.berkeley.edu/research/impact-of-credit-limit-changes-on-digital-loan-repayment)
 found that raising credit limits lowered repayment rates.
+
+</details>
 
 ### Marking defaults: why a keeper, and what comes next
 
 A loan that isn't repaid by the end of its grace period has to be **marked** defaulted before the default counts: the
-ME ID locks, the Passport gets a default stamp and the pool writes the loan off. A contract can't do this by itself.
-On ME Hub, as on most Cosmos chains, a contract runs only when a transaction calls it; nothing wakes it at a set time.
+ME ID locks, the Passport gets a default stamp and the pool writes the loan off. On ME Hub, as on most Cosmos chains,
+a contract runs only when a transaction calls it; nothing wakes it at a set time.
+
+<details>
+<summary>How the keeper works, and what we suggest for mainnet and for ME Network</summary>
 
 So the pool lets **anyone** mark an overdue loan. The contract checks the clock itself and refuses one that isn't past
 its grace, so nobody can mark a loan early, and nobody (the team included) has to be trusted to do it. The gap: if
 nobody marks it, a borrower who repays after the grace still counts as **late** (tier kept), not as a default.
 
 That's why we run a **keeper** on the testnet: a small script on our server
-([`scripts/seed/keeper.mjs`](scripts/seed/keeper.mjs), installed with
-[`app/deploy/keeper.sh`](app/deploy/keeper.sh)) that checks the main pool every 10 minutes and marks every loan past
-its grace, so a loan is marked within about 10 minutes of its grace ending. It adds no trust: it can only mark what the contract agrees is overdue, and anyone can still mark a loan if
-the keeper is down. The judge pool is left alone, so judges can mark their own test default.
+([`scripts/seed/keeper.mjs`](scripts/seed/keeper.mjs), installed with [`app/deploy/keeper.sh`](app/deploy/keeper.sh))
+that checks the main pool every 10 minutes and marks every loan past its grace. It adds no trust: it can only mark
+what the contract agrees is overdue, and anyone can still mark a loan if the keeper is down. The judge pool is left
+alone, so judges can mark their own test default.
 
 What we suggest next:
 
 - **For Credwyn (mainnet): count the default by the clock.** The contract can treat a loan as defaulted as soon as its
   grace ends, whenever anyone reads or touches it: queries show it as defaulted, the ME ID can't borrow, and a late
-  repayment counts as a default repaid. Then no one has to be on time, and the keeper only keeps the pool's totals
-  current. A small reward for marking would give anyone a reason to run a keeper.
+  repayment counts as a default repaid. A small reward for marking would give anyone a reason to run a keeper.
 - **For ME Network: a scheduler on ME Hub.** Some Cosmos chains have a module that calls contracts on a schedule
-  (Neutron's [cron module](https://docs.neutron.org/neutron/modules/cron/overview), which Secret Network also adopted, for example). One on ME Hub would
-  let every ME app run time-based rules (due dates, subscriptions, savings terms) without its own server.
+  (Neutron's [cron module](https://docs.neutron.org/neutron/modules/cron/overview), which Secret Network also adopted,
+  for example). One on ME Hub would let every ME app run time-based rules (due dates, subscriptions, savings terms)
+  without its own server.
 
-### Where it can go
-
-- **Pay later in ME apps.** A shop or app runs its own pool on the shared Passport (see the
-  [business model](docs/submission/business-model.md)).
-- **A trust check for every ME app.** Savings circles, marketplaces and community apps read an ME ID's tier before
-  trusting it, as the partner demo does today.
-- **Credit for agents.** Bots and AI agents borrow on a verified person's record, with the owner answerable for
-  defaults (live on the testnet).
-- **A record that outlives one lender.** Because the Passport is on ME Hub, a good record built with one pool counts
-  with the next.
+</details>
 
 ## Architecture
 
@@ -382,28 +459,36 @@ app/ (Next.js, static)  ──►  client/ (TypeScript: CosmJS with a REST fallb
                                    │
                                    ▼
                       ME Hub (mechain_400-1, CosmWasm)
-       credwyn-pool ──writes──► credwyn-passport ◄──reads── credwyn-partner-demo
+       credwyn-pool ──writes──► credwyn-passport ◄──reads── credwyn-partner-demo, any ME app
             │
             └── stargate queries: metaearth.did (ME ID, KYC level), metaearth.wstaking (fixed deposits)
+keeper (scripts/seed/keeper.mjs, every 10 min) ──► mark_default on overdue loans
 ```
 
 | Folder | What it is |
 |---|---|
-| `contracts/` | The three CosmWasm contracts ([docs](docs/contracts.md)) |
+| `contracts/` | The three CosmWasm contracts and the ME Hub query helpers ([docs](docs/contracts.md)) |
 | `packages/credwyn-types/` | Shared message types; the interface is in [`INTERFACE.md`](INTERFACE.md) |
 | `app/` | The web app ([run it](app/README.md)) |
 | `client/` | TypeScript client for ME Hub, and the mock |
 | `sim/` | Lender-protection simulation ([details](sim/README.md)) |
-| `scripts/` | Deploy, run records and the demo stories |
+| `scripts/` | Deploy, run records, the keeper, the judge check and PROOF.md |
 | `deployments/` | Deployed addresses per network, and the run records |
-| `docs/submission/` | Description, video script, screens and brand kit |
+| `docs/submission/` | Description, business model, video script, screens and brand kit |
 
 ## Run it
 
 ```bash
+# Check the deployed contracts and the README's claims against the chain (Node 18+, no wallet, no install)
+node scripts/seed/judge-check.mjs
+node scripts/seed/proof.mjs --check
+
 # Contracts: test and build (Rust 1.81, as the chain's wasmvm 1.4 requires)
-cargo test --workspace
+cargo +1.81.0 test --workspace
 scripts/deploy/build.sh
+
+# Client tests
+cd client && npm ci && npm test && cd ..
 
 # The app as the guided demo (no chain needed)
 cd app && npm ci && npm run dev
@@ -416,17 +501,20 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 ## Roadmap
 
+All of this is plan, not built yet.
+
 - **The Passport as ME's reputation layer.** The goal is for the Credwyn Passport to become the record ME apps check
   before they trust someone: a marketplace before a seller sells on credit, a savings circle before it admits a member,
   a DeFi app before it asks for less collateral or offers a better rate, an agent platform before it gives a bot a
   budget. One query on ME Hub returns an ME ID's tier and counts, never amounts, and every repayment in any Credwyn
   pool adds to the same record. Next steps: a small SDK and a drop-in "check this ME ID" component, an ME Pass entry
-  point, and the first outside ME apps reading it (the partner demo shows the pattern on chain today).
+  point, and the first outside ME apps reading it ([INTEGRATE.md](INTEGRATE.md) is the start).
 - **Bigger loans and more tiers.** 2, 4, 7 and 10 MEC across four tiers are hackathon settings, sized for faucet MEC.
   On mainnet the limits will be higher and there will be more tiers, set from real repayment data and the sim in
   `sim/`, under the safety rules below.
 - **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
-  reserve, defaults counted by the clock and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
+  reserve, defaults counted by the clock and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an
+  outside audit.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
 - **Recoveries to the lenders who carried the loss:** give a repaid default only to the shares that existed when it
@@ -434,6 +522,8 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 - **Links to DeFi on ME:** lender shares as a token that can be traded or used as collateral, outside pools (DAOs,
   community treasuries) funding first loans, and partly secured loans at the top tiers, where the tier sets how much a
   borrower pledges. These are possible links we would build toward, not partnerships today.
+- **Pay later in ME apps:** a shop or app runs its own pool on the shared Passport
+  ([business model](docs/submission/business-model.md)).
 
 ## Team
 
@@ -441,8 +531,8 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 | Member | ME ID | Role |
 |---|---|---|
-| ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)) | 2611263227231 | Product: the web app, client, simulation, demo stories, submission |
-| Investorquab ([@Investorquab](https://github.com/Investorquab)) | 2508025159339 | Chain: the three contracts, interface, deployments, run records, security passes |
+| ph0enix ([@phoenix-2203](https://github.com/phoenix-2203)), team leader | 2611263227231 | Product: the web app, client, simulation, demo stories, keeper, submission |
+| Investorquab ([@Investorquab](https://github.com/Investorquab)) | 2508025159339 | Chain: the three contracts, interface, deployments, run records, security reviews |
 
 ## Licence
 

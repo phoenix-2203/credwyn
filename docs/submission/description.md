@@ -123,6 +123,14 @@ moved the owner from tier 2 to 3. Record: `deployments/runs/testnet-judge-202612
 One command re-checks all of it from the chain (code hashes, every run-record transaction, the passports and the
 pools' books): `node scripts/seed/judge-check.mjs`.
 
+## Who has used it
+
+Besides the team's wallets and scripted test wallets, 3 testers from a community we're part of used the main pool
+between 16 and 18 December 2026, each funded only by the public faucet: 8 loans, 5 repaid (4 on time, 1 late), 2
+defaults (one since repaid), 1 loan still open, and 3 lender deposits. They are testers we invited, not users who found Credwyn on their own.
+Every action, with its transaction and where each tester's MEC came from, is in `PROOF.md`, written from the chain by
+`node scripts/seed/proof.mjs`.
+
 ## Limits today, and the plan for real money
 
 Credwyn is a testnet build. Some settings are tuned so testers see a full loan cycle in hours: a tier step needs one
