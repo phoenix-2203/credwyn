@@ -33,7 +33,7 @@ export function loanCalendar(loan: Loan, config: PoolConfig, site: string): stri
       `Your loan has been held long enough. Repay ${owed} before the due date and your Passport moves up a tier.\n${borrowUrl}`, 0, borrowUrl));
   }
   lines.push(...event(`loan-${loan.loan_id}-due`, loan.due_at - 30 * 60, 30, `Credwyn: repay ${owed} before it's due`,
-    `Repay ${owed} by the due date to keep an on-time stamp on your Passport. After the grace period anyone can mark the loan defaulted, which locks your ME ID.\n${borrowUrl}`,
+    `Repay ${owed} by the due date to keep an on-time stamp on your Passport. After the grace period the loan is marked defaulted (Credwyn's keeper does it within minutes), which locks your ME ID.\n${borrowUrl}`,
     60, borrowUrl));
   lines.push("END:VCALENDAR");
   return lines.join("\r\n") + "\r\n";

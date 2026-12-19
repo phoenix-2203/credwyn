@@ -6,7 +6,7 @@ contracts are deployed (P7).
 | Screen | What you can do |
 |---|---|
 | **Passport** | See the ME ID's tier, limit, counts (loans / on time / late / defaults), the tier ladder, a stamp for every loan, and claim the Trusted member badge from a community app (one record, every ME app). |
-| **Borrow** | See your limit, pick an amount and a time to repay, optionally use a savings deposit as a boost, borrow; then repay, and after the grace period anyone can mark a loan as defaulted. |
+| **Borrow** | See your limit, pick an amount and a time to repay, optionally use a savings deposit as a boost, borrow; then repay, and after the grace period a loan is marked defaulted (by Credwyn's keeper within about 10 minutes, or by anyone). |
 | **Lend** | See the pool (value, available, lent out, fees, written off), mark overdue loans as defaulted, deposit and withdraw. |
 | **Home** (`/`) | What Credwyn is, how the limit grows, why a new wallet doesn't help a defaulter. The tier amounts there are written in; update them if `config/` changes (issue #5). |
 | **Judge** (`/judge`) | Seven guided steps (good record, savings boost, one loan per ME ID, a new wallet doesn't help, missed deadline, the way back, Trusted member badge). Each picks the wallet, sets the clock and opens the screen. Plus every demo passport, readable without connecting. |
