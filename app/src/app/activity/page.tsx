@@ -93,15 +93,20 @@ export default function ActivityPage() {
   const shown = byWho.filter(r => cat === "all" || r.cat === cat);
   const countOf = (c: CatFilter) => (c === "all" ? byWho.length : byWho.filter(r => r.cat === c).length);
 
-  // One row per person: an ME ID for borrowers, a wallet for lenders and agents without one.
+  // One row per person: an ME ID for borrowers (with any lending from a wallet that borrowed under it), a wallet for
+  // lenders and agents without one.
   const people = useMemo(() => {
+    const didOf = new Map<string, string>();
+    for (const { e } of byWho) if (e.kind === "borrow" && e.did && !e.agent) didOf.set(e.actor, e.did);
     const m = new Map<string, { key: string; did?: string; wallet: string; who: Who; loans: number; ontime: number; late: number;
       defaults: number; open: number; lent: bigint; last: number }>();
     const open = new Map<string, number>();
     for (const { e, who: w } of [...byWho].reverse()) {
-      const key = e.did && e.kind !== "deposit" && e.kind !== "withdraw" ? `did:${e.did}` : `addr:${e.actor}`;
+      const lending = e.kind === "deposit" || e.kind === "withdraw";
+      const did = lending ? didOf.get(e.actor) : e.did;
+      const key = did ? `did:${did}` : `addr:${e.actor}`;
       if (e.kind === "default" && !e.did) continue;
-      const p = m.get(key) ?? { key, did: e.did, wallet: e.actor, who: w, loans: 0, ontime: 0, late: 0, defaults: 0, open: 0, lent: 0n, last: 0 };
+      const p = m.get(key) ?? { key, did, wallet: e.actor, who: w, loans: 0, ontime: 0, late: 0, defaults: 0, open: 0, lent: 0n, last: 0 };
       if (e.kind === "borrow") { p.loans++; open.set(key, (open.get(key) ?? 0) + 1); p.wallet = e.actor; }
       if (e.kind === "repay") { if (e.clearedDefault) { /* counted at the default */ } else if (e.onTime) p.ontime++; else p.late++; open.set(key, Math.max(0, (open.get(key) ?? 0) - 1)); }
       if (e.kind === "default") p.defaults++;
@@ -125,7 +130,7 @@ export default function ActivityPage() {
       ? [["time_utc", "category", "who", "me_id", "wallet", "what", "amount_mec", "tx"].join(","),
         ...shown.map(({ e, who: w, cat: c }) => [iso(e.time), c, WHO[w], e.did ?? "", e.actor, `"${label(e)}"`,
           e.amount ? (Number(e.amount) / 1e8).toString() : "", e.hash ?? ""].join(","))]
-      : [["who", "me_id", "wallet", "loans", "on_time", "late", "defaults", "open", "net_lent_mec", "last_utc"].join(","),
+      : [["who", "me_id", "wallet", "loans", "on_time", "late", "defaults", "unpaid", "net_lent_mec", "last_utc"].join(","),
         ...people.map(p => [WHO[p.who], p.did ?? "", p.wallet, p.loans, p.ontime, p.late, p.defaults, p.open,
           (Number(p.lent) / 1e8).toString(), iso(p.last)].join(","))];
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));
@@ -230,7 +235,7 @@ export default function ActivityPage() {
                 <caption className="sr-only">One row per person, most recent first</caption>
                 <thead>
                   <tr><th>Who</th><th></th><th className="num">Loans</th><th className="num">On time</th><th className="num">Late</th>
-                    <th className="num">Defaults</th><th className="num">Open</th><th className="num">Lent now</th><th>Last seen</th></tr>
+                    <th className="num">Defaults</th><th className="num" title="Loans not yet repaid: open, or defaulted and not cleared">Unpaid</th><th className="num">Lent now</th><th>Last seen</th></tr>
                 </thead>
                 <tbody>
                   {people.map(p => (
@@ -242,7 +247,7 @@ export default function ActivityPage() {
                       <td className="num mono">{p.late}</td>
                       <td className="num mono">{p.defaults}</td>
                       <td className="num mono">{p.open}</td>
-                      <td className="num mono">{p.lent > 0n ? mec(p.lent, 2) : "–"}</td>
+                      <td className="num mono">{p.lent >= 500_000n ? mec(p.lent, 2) : "–"}</td>
                       <td className="mono">{dayTime(p.last)}</td>
                     </tr>
                   ))}
