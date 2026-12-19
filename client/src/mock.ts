@@ -77,6 +77,7 @@ export interface MockState {
   unlocked: Record<Did, boolean>;
   depositKept: Record<number, boolean>; // by loan id, set at repayment for boosted loans
   agentLines?: AgentLine[]; // v1.4.0; optional so older saved demos still load
+  lenderLog?: { kind: "deposit" | "withdraw"; time: number; actor: string; amount: string }[]; // umec, so Lend's earnings are right; optional for older saved demos
 }
 
 export interface MockOptions {
@@ -292,8 +293,11 @@ export class MockClient implements CredwynClient {
       if (l.cleared_at) out.push({ ...base, kind: "repay", time: l.cleared_at, actor: l.agent ?? l.borrower, amount: paid, onTime: false, clearedDefault: true });
       else if (l.status === "repaid" && l.closed_at) out.push({ ...base, kind: "repay", time: l.closed_at, actor: l.agent ?? l.borrower, amount: paid, onTime: !!l.on_time, clearedDefault: false });
     }
+    const logged = new Set((this.s.lenderLog ?? []).map(e => e.actor));
+    for (const e of this.s.lenderLog ?? []) out.push({ ...e, height: 0, hash: null });
+    // Seeded lenders joined at the start, when one share was worth 1 umec.
     for (const [address, shares] of Object.entries(this.s.shares)) {
-      if (big(shares) > 0n) out.push({ kind: "deposit", time: first - 3_600, height: 0, hash: null, actor: address, amount: shares });
+      if (!logged.has(address) && big(shares) > 0n) out.push({ kind: "deposit", time: first - 3_600, height: 0, hash: null, actor: address, amount: shares });
     }
     for (const line of this.s.agentLines ?? []) {
       out.push({ kind: "delegate", time: line.created_at, height: 0, hash: null, actor: line.owner, did: line.did, agent: line.agent, cap: line.cap });
@@ -531,6 +535,7 @@ export class MockClient implements CredwynClient {
     this.setBal(sender, this.bal(sender) - a);
     this.s.pool.liquidity = (big(this.s.pool.liquidity) + a).toString();
     this.s.pool.totalShares = (total + minted).toString();
+    this.logLender(sender, "deposit", a);
     this.s.shares[sender] = (big(this.s.shares[sender] ?? "0") + mine).toString();
     return this.tx();
   }
@@ -543,11 +548,23 @@ export class MockClient implements CredwynClient {
     const total = big(this.s.pool.totalShares);
     const value = sh * this.totalValue() / total;
     if (value > big(this.s.pool.liquidity)) throw new CredwynError("InsufficientLiquidity");
+    this.logLender(sender, "withdraw", value);
     this.s.shares[sender] = (mine - sh).toString();
     this.s.pool.totalShares = (total - sh).toString();
     this.s.pool.liquidity = (big(this.s.pool.liquidity) - value).toString();
     this.setBal(sender, this.bal(sender) + value);
     return this.tx();
+  }
+
+  /** Logs a lender action in umec. A seeded lender's starting shares are logged first, as a deposit at the start. */
+  private logLender(actor: string, kind: "deposit" | "withdraw", amount: bigint) {
+    const log = (this.s.lenderLog ??= []);
+    const held = big(this.s.shares[actor] ?? "0");
+    if (held > 0n && !log.some(e => e.actor === actor)) {
+      const first = Object.values(this.s.loans).flat().reduce((m, l) => Math.min(m, l.opened_at), this.t());
+      log.push({ kind: "deposit", time: first - 3_600, actor, amount: held.toString() });
+    }
+    log.push({ kind, time: this.t(), actor, amount: amount.toString() });
   }
 
   async markDefault(_sender: string, did: Did): Promise<TxResult> {
