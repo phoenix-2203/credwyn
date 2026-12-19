@@ -96,7 +96,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q13 · HARBOR's "ME ID advanced verification" for team members: real ME ID or testnet?
 - Raised: 2026-12-15 · investorquab · BOTH
-- Status: answered; investorquab's verification still to do
+- Status: resolved: investorquab sent his ME ID (2508025159339) on 2026-12-19; both ME IDs are in the README's Team table
 - Context: HARBOR requires every team member, captain included, to complete ME ID advanced verification (official
   HARBOR 2026 announcement). The announcement doesn't say which network. The testnet faucet's face scan gives only KYC
   level 1; "Advanced Verification" gives level 2 (Q11).
@@ -105,6 +105,9 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 - Follow-up: investorquab gets a testnet ME ID with Advanced Verification (faucet, https://www.mec.me/en-US/faucet)
   and sends it to ph0enix for the team section. README line "every member with ME ID advanced verification: … 2
   members ✓" is only true once that is done; PRODUCT keeps or removes the ✓ accordingly.
+  Note: neither 2611263227231 nor 2508025159339 follows the testnet's numbering (testnet ME IDs made this month start
+  with 2612…), so both look like ME Pass (mainnet) ME IDs. HARBOR's announcement doesn't name a network, so we list them
+  as they are. The DID lookup on ME Hub is by wallet address, so their KYC level can't be checked from the number alone.
 
 ### P18 · #90 (interface v1.4.0) was merged without ph0enix's approval
 - Raised: 2026-12-15 · investorquab · BOTH
