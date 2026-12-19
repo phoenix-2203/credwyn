@@ -33,7 +33,7 @@ counts and my tier, never amounts."
 **Screen:** the guided demo (demo site, its clock moved past the grace period): Efe's overdue loan → Lend page "Mark
 as defaulted" → her passport shows the default → a second loan is refused → Efe's new wallet → refused (no ME ID).
 Then the live testnet: Efe's real passport, default on record, repaid.
-**Say:** "If a loan isn't repaid, anyone can mark it as defaulted. Now this ME ID can't borrow until it pays. Trying
+**Say:** "If a loan isn't repaid, our keeper marks it defaulted when the grace period ends (anyone else may too). Now this ME ID can't borrow until it pays. Trying
 from a fresh wallet doesn't help: it has no ME ID, so it's refused. On the testnet, Efe did default, then repaid: the
 money went back to the lenders, and the default stays on her record."
 
