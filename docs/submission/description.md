@@ -135,12 +135,18 @@ way today" section has the details and sources.
 
 ## What's next
 
+- **The Passport as ME's reputation layer:** the record ME apps check before they trust someone (marketplaces, savings
+  circles, DeFi apps, agent platforms), with a small SDK, a drop-in "check this ME ID" component and an ME Pass entry
+  point.
+- **Bigger loans and more tiers:** 2, 4, 7 and 10 MEC are hackathon limits sized for testnet MEC; mainnet limits will
+  be higher, with more tiers.
 - **Mainnet safety rules:** the plan above, with the numbers set from the simulation and real repayment data.
 - **Recoveries to the lenders who carried the loss:** a repaid default goes only to the shares that existed when it
   defaulted.
 - **Yield on idle MEC:** putting the MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest
   as well as the fees. This needs a contract change and a check that contracts can open fixed deposits on ME Hub.
-- **More ways to read the passport:** an ME Pass entry point, and more apps reading tiers, as the badge contract does.
+- **Links to DeFi on ME:** lender shares as a token, outside pools funding first loans, and partly secured loans at
+  the top tiers. Possible links, not partnerships today.
 
 ## Built with
 

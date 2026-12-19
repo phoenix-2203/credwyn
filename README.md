@@ -13,7 +13,7 @@
 
 Credwyn is a credit-builder for ME Network. You build your record the way people build credit everywhere: a small
 loan, repaid on time. Everyone starts at 2 MEC with no collateral; each loan repaid on time moves you up a tier, to 4,
-7 and then 10 MEC. The record is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME
+7 and then 10 MEC (hackathon limits, sized for testnet MEC; real limits will be higher, with more tiers). The record is kept on your ME ID, not your wallet, so it follows you to every wallet and every ME
 app, and a defaulter can't start fresh with a new one. Lenders fund the pool and earn the fee every borrower pays; any
 ME app can check a Passport before it trusts someone.
 
@@ -290,7 +290,7 @@ hackathon ends so testers can climb tiers within a day.
 |---|---|---|---|
 | Time to climb a tier | 1 loan held at least **1 hour** (testing and demo only) | Testers and judges see a tier move the same day | A minimum number of **days at each tier** |
 | Loans needed per tier step | 1 | Same | More on-time loans for the higher tiers |
-| Tier limits | 2, 4, 7, 10 MEC | Small enough for faucet MEC | Set from real repayment data |
+| Tier limits | 4 tiers: 2, 4, 7, 10 MEC | Small enough for faucet MEC | **Higher limits and more tiers**, set from real repayment data |
 | Judge pool | 60-second loans, its own Passport | Judges can try it in minutes | Not deployed on mainnet |
 | Savings boost | Reads an ME fixed deposit, which can be withdrawn early | Uses ME's own savings product | A deposit **held by Credwyn** until the loan is repaid, for the top tiers |
 | Default marking | Anyone; our keeper marks loans within 10 minutes of the grace ending | Permissionless; the keeper makes sure someone does | A loan counts as defaulted the moment its grace ends, keeper or not |
@@ -416,13 +416,24 @@ Deploying your own copy: [Building and deploying](docs/contracts.md#building-and
 
 ## Roadmap
 
+- **The Passport as ME's reputation layer.** The goal is for the Credwyn Passport to become the record ME apps check
+  before they trust someone: a marketplace before a seller sells on credit, a savings circle before it admits a member,
+  a DeFi app before it asks for less collateral or offers a better rate, an agent platform before it gives a bot a
+  budget. One query on ME Hub returns an ME ID's tier and counts, never amounts, and every repayment in any Credwyn
+  pool adds to the same record. Next steps: a small SDK and a drop-in "check this ME ID" component, an ME Pass entry
+  point, and the first outside ME apps reading it (the partner demo shows the pattern on chain today).
+- **Bigger loans and more tiers.** 2, 4, 7 and 10 MEC across four tiers are hackathon settings, sized for faucet MEC.
+  On mainnet the limits will be higher and there will be more tiers, set from real repayment data and the sim in
+  `sim/`, under the safety rules below.
 - **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
   reserve, defaults counted by the clock and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an outside audit.
 - **Yield on idle MEC:** putting MEC the pool isn't lending into ME fixed deposits, so lenders earn ME's interest as
   well as the fees.
 - **Recoveries to the lenders who carried the loss:** give a repaid default only to the shares that existed when it
   defaulted.
-- **More readers of the passport:** an ME Pass entry point, and other ME apps reading tiers as the partner demo does.
+- **Links to DeFi on ME:** lender shares as a token that can be traded or used as collateral, outside pools (DAOs,
+  community treasuries) funding first loans, and partly secured loans at the top tiers, where the tier sets how much a
+  borrower pledges. These are possible links we would build toward, not partnerships today.
 
 ## Team
 
