@@ -163,6 +163,25 @@ test("lenders: deposit mints shares, fees raise share value, withdraw pays out",
   assert.equal((await c.lender(funmi)).shares, "0");
 });
 
+test("activity logs deposits and withdrawals in umec, so a new lender's earnings start at 0", async () => {
+  const c = mk();
+  const funmi = addr("funmi"), bayo = addr("bayo");
+  await c.borrow(bayo, { amount: parseMec("2"), duration_seconds: 7 * DAY });
+  await c.repay(bayo); // a fee lifts the share value above 1 umec
+  await c.deposit(bayo, parseMec("1"));
+  const mine = (await c.activity()).filter(e => e.actor === bayo && e.kind === "deposit");
+  assert.deepEqual(mine.map(e => e.amount), [parseMec("1")]);
+  const value = BigInt((await c.lender(bayo)).value);
+  assert.ok(BigInt(parseMec("1")) - value < 10n, "worth about what was put in");
+  // a seeded lender keeps their starting deposit and adds the new one
+  const before = (await c.activity()).filter(e => e.actor === funmi && e.kind === "deposit").length;
+  await c.deposit(funmi, parseMec("5"));
+  await c.withdraw(funmi, (await c.lender(funmi)).shares);
+  const f = (await c.activity()).filter(e => e.actor === funmi);
+  assert.equal(f.filter(e => e.kind === "deposit").length, before + 1);
+  assert.equal(f.filter(e => e.kind === "withdraw").length, 1);
+});
+
 test("partner demo: unlock needs tier 1+ and no open default", async () => {
   const c = mk();
   assert.equal((await c.isUnlocked(addr("bayo"))).eligible, false);

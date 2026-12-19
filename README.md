@@ -227,7 +227,7 @@ Brand kit (logos, icons, cover, thumbnail): [`docs/submission/brand/`](docs/subm
 | Check | Where | Result |
 |---|---|---|
 | 40 pool tests, 11 Passport tests and 5 partner demo tests, including attack tests that each failed before their fix (dust loans, demotion by a smaller pool, a writer setting any tier, share inflation) and the agent-line attacks (strangers, revoked agents, caps above half the tier, an agent default locking the owner) | `contracts/*/src/tests.rs` (`cargo test --workspace`) | all pass |
-| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 25 pass |
+| The mock client follows the contracts' rules (tiers, tier credit, boost, defaults) | `client/test/` | 26 pass |
 | Simulation of lender losses under flat limits, tiers, and tiers with the boost, with fraudster strategies | `sim/` (pytest in CI) | pass |
 | Every rule played on the public testnet, v1.3.0 | [run record](deployments/runs/testnet-judge-20261210T215011Z.md) | 16 transactions, each checked on chain |
 | Agent credit lines on the public testnet, v1.4.0 (pools upgraded in place to code 181) | [run record](deployments/runs/testnet-judge-20261214T234614Z.md) | 8 transactions: delegate, agent borrow, repay, revoke, and 4 refusals with the expected errors; the owner's tier 2 → 3 |

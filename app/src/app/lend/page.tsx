@@ -93,8 +93,10 @@ export default function LendPage() {
               <div><dt>You put in</dt><dd>{mec(putIn)}</dd></div>
               {takenOut > 0n && <div><dt>You took out</dt><dd>{mec(takenOut)}</dd></div>}
               <div className="earned"><dt>Earned so far</dt>
-                <dd className={earned < 0n ? "neg" : "pos"}>{earned < 0n ? "−" : "+"}{mec(earned < 0n ? -earned : earned, 4)}
-                  <span className="muted"> ({(Number(earned * 10000n / putIn) / 100).toFixed(2)}%)</span></dd></div>
+                {earned > -10_000n && earned < 10_000n /* under 0.0001 MEC: shown as nothing yet */
+                  ? <dd>0 MEC <span className="muted">(nothing yet)</span></dd>
+                  : <dd className={earned < 0n ? "neg" : "pos"}>{earned < 0n ? "−" : "+"}{mec(earned < 0n ? -earned : earned, 4)}
+                    <span className="muted"> ({(Number(earned * 10000n / putIn) / 100).toFixed(2)}%)</span></dd>}</div>
             </>}
             <div><dt>In this wallet</dt><dd>{mec(balance)}</dd></div>
           </dl>
