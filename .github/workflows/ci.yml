@@ -51,6 +51,17 @@ jobs:
         working-directory: app
         run: npm ci && npm run build
 
+  client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - if: hashFiles('client/package.json') != ''
+        uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - if: hashFiles('client/package.json') != ''
+        working-directory: client
+        run: npm ci && npm test
+
   sim:
     runs-on: ubuntu-latest
     steps:

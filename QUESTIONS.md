@@ -21,6 +21,26 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ## Open
 
+### P19 · Audit round, 2026-12-19: what the full check found
+- Raised: 2026-12-19 · ph0enix (audit script: all test suites, live + demo browser sweep on 9 pages × desktop/phone ×
+  light/dark, docs links and anchors, chain invariants, a secrets scan) · BOTH
+- Status: resolved (PRODUCT fixes in #125); one item below needs both of us (this PR)
+- Context and answers:
+  1. `judge-check.mjs` picked the newest run record, which became CHAIN's short 8-tx run (`20261215T115020Z`), so the
+     "≥ 16 transactions" check failed. **Fixed:** it checks the two records the README cites. 39/39 pass.
+  2. README counts were stale: "30 checks" (39), client "17 pass" (26); the Chinese table said 30 pool tests (40).
+     **Fixed.**
+  3. Two dead links (TransUnion bust-out page; Secret Network's cron docs moved). **Replaced** with live sources.
+  4. The app and README said only "anyone can mark it defaulted", though the keeper now does it. **Fixed** wording.
+  5. Demo bug: a new deposit showed earnings it didn't make (the mock counted shares as MEC). **Fixed** with a test.
+  6. Activity "by person" listed a tester twice (borrower row and lender row); "Open" counted defaulted loans.
+     **Fixed:** one row per ME ID, column renamed "Unpaid".
+  7. CI never ran the client tests the README cites. **Proposed here:** a `client` job (`npm ci && npm test`).
+     Needs investorquab's approval (`.github/`).
+  8. Clean: no page errors, no sideways overflow, no broken images, no "undefined/NaN" text on any page; no overdue
+     loan left unmarked on either testnet pool; no recovery phrase from `.env` in any tracked file or in git history.
+- Follow-up: none beyond item 7.
+
 ### Q15 · Tester feedback: climbing to the top tier in 3 hours, then defaulting (bust-out)
 - Raised: 2026-12-17 · ph0enix (a tester's report) · BOTH
 - Status: answered for the testnet; A–F open for mainnet
@@ -102,7 +122,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### Q12 · Agent credit lines: go or no-go for the final week, and which design?
 - Raised: 2026-12-14 · ph0enix (final-week plan) · BOTH
-- Status: answered (GO); waiting for ph0enix's approval of the interface PR
+- Status: resolved: v1.4.0 approved (#90, P18), pools upgraded in place to code 181, run record 2026-12-14
 - Context: ph0enix's plan asked CHAIN for a go/no-go on agent credit lines by Mon 14 Dec 12:00 UTC. **The answer came
   late, at about 23:30 UTC on 14 Dec** (CHAIN read the plan in the evening). Design proposed: an owner (ME ID) delegates
   to an agent wallet with a cap (at most half the owner's tier limit) and can revoke; the agent borrows on the owner's
@@ -180,7 +200,7 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
 
 ### P15 · Security pass: dust loans climbed to the top tier; a pool could demote borrowers
 - Raised: 2026-12-10 · investorquab (security pass) · BOTH
-- Status: open (needs ph0enix: interface v1.3.0 + redeploy)
+- Status: resolved: v1.3.0 approved and deployed; testnet run records redone on 2026-12-10
 - Context: (1) a 1 umec loan has no fee and repaying at once counted as on time, so three dust loans took a fresh
   KYC-2 ME ID to the top tier for gas alone, and every ME app reading the Passport saw a "trusted" record.
   (2) A pool with fewer tiers on the same Passport wrote a lower tier on repay (tier 3 → 1). (3) The Passport accepted
@@ -309,6 +329,8 @@ Anyone can add an entry or an answer; if it changes a lane's code, that lane's o
   can press it. C) both.
 - Answer: **C**: both. A "Mark as defaulted" list for lenders in the Lend view (anyone can press it), and a small keeper script on the VPS that marks overdue loans on a schedule. Chosen by ph0enix, 2026-12-08.
 - Follow-up: PRODUCT: Lend view now (on the mock); keeper script in `scripts/seed/` with P7/P8, once contracts are on the devnet.
+  Done: the keeper (`scripts/seed/keeper.mjs`, `app/deploy/keeper.sh`) runs on the VPS every 10 minutes against the testnet
+  pools since 2026-12-18 and marks loans as soon as their grace ends (no extra delay).
 - Done 2026-12-09 (PR #35): `scripts/seed/keeper.mjs --network devnet [--judge]`, tested on devnet (marked a judge-pool loan). Cron line in the script header.
 
 ### Q05 · Depositing into a pool whose value is zero
