@@ -58,3 +58,10 @@ Credwyn 是测试网版本。部分设置是为了让测试者在几小时内走
 
 - ph0enix（[@phoenix-2203](https://github.com/phoenix-2203)，ME ID 2611263227231）：产品：网页应用、客户端、演示网络、模拟、提交材料。
 - Investorquab（[@Investorquab](https://github.com/Investorquab)，ME ID 2508025159339）：链上：合约、接口、部署、运行记录、安全审查。
+
+## 链接
+
+- 代码仓库：https://github.com/phoenix-2203/credwyn
+- 正式应用（ME 公共测试网）：https://app.credwyn.104-251-218-80.sslip.io
+- 引导式演示：https://demo.credwyn.104-251-218-80.sslip.io
+- 视频：https://youtu.be/We7HFpVy2LE（3:20）

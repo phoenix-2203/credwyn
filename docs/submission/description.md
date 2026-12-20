@@ -1,7 +1,7 @@
-# Credwyn: project description (draft)
+# Credwyn: project description
 
-_Draft for the HARBOR submission form, track "On-chain finance and trading". Brackets mark things to fill in
-before we submit. No figures here may come from our simulation or from anywhere we can't cite._
+_For the HARBOR submission, track "On-chain finance and trading". The summary PDF uploaded with the video is built from
+this and the README by `docs/submission/pdf/build.py`._
 
 ## One line
 
@@ -185,4 +185,4 @@ way today" section has the details and sources.
 - Repo: https://github.com/phoenix-2203/credwyn
 - Live app (ME public testnet): https://app.credwyn.104-251-218-80.sslip.io
 - Guided demo: https://demo.credwyn.104-251-218-80.sslip.io
-- Video: [VIDEO URL]
+- Video: https://youtu.be/We7HFpVy2LE (3:20)

@@ -24,7 +24,7 @@ Passport before it trusts someone.
 [guided demo, no wallet, about 5 minutes](https://demo.credwyn.104-251-218-80.sslip.io/judge/) ·
 [a real passport](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) ·
 [every loan, live](https://app.credwyn.104-251-218-80.sslip.io/activity/) ·
-demo video: [link to add]
+[demo video, 3:20](https://youtu.be/We7HFpVy2LE)
 
 [![Credwyn's landing page on the testnet: Ada's passport opens and her real repayments are stamped in as her tier climbs to 2](docs/submission/screens/hero.gif)](https://app.credwyn.104-251-218-80.sslip.io)
 
@@ -265,7 +265,7 @@ Hub devnet ([`deployments/devnet.json`](deployments/devnet.json)), with the same
   ([`docs/submission/description.md`](docs/submission/description.md)) ✓
 - Team of 2 to 5, every member with ME ID advanced verification: Quabnix Labs, 2 members, ME IDs in [Team](#team) ✓
 - All materials in English, with the team name and the team leader's ME ID from registration ✓
-- Demo video, 3–5 minutes, English narration: [link to add]
+- Demo video, 3–5 minutes, English narration and captions: [3:20 on YouTube](https://youtu.be/We7HFpVy2LE) ✓
 
 ## Screens
 
