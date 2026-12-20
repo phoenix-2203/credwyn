@@ -19,7 +19,7 @@ Credwyn 是 ME Network 上的"信用积累贷款"（credit-builder）。和世�
 [引导式演示，无需钱包，约 5 分钟](https://demo.credwyn.104-251-218-80.sslip.io/judge/) ·
 [一本真实的 Passport](https://app.credwyn.104-251-218-80.sslip.io/passport/?address=me1cjfcrwtm9t0clersckwkd7xsqqjak5tfxs5mev) ·
 [每一笔贷款，实时](https://app.credwyn.104-251-218-80.sslip.io/activity/) ·
-演示视频：[待补充]
+[演示视频，3:20](https://youtu.be/We7HFpVy2LE)
 
 [![Credwyn 在测试网上的首页：Ada 的 Passport 翻开，她在链上的真实还款逐一盖章，等级升到 2](docs/submission/screens/hero.gif)](https://app.credwyn.104-251-218-80.sslip.io)
 
@@ -174,7 +174,7 @@ curl -s "https://beta-hub-1317.explorer-testnet.me/cosmwasm/wasm/v1/contract/$PA
 - 项目描述：[`docs/submission/description.md`](docs/submission/description.md) ✓
 - 2 至 5 人团队，每位成员完成 ME ID 高级认证：Quabnix Labs，2 名成员，ME ID 见[团队](#团队) ✓
 - 所有材料使用英文（本中文版为附加），使用报名时的团队名称和队长 ME ID ✓
-- 演示视频，3–5 分钟，英文旁白：[待补充]
+- 演示视频，3–5 分钟，英文旁白和字幕：[YouTube 上的 3:20 视频](https://youtu.be/We7HFpVy2LE) ✓
 
 ## 界面
 
