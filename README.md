@@ -520,6 +520,11 @@ All of this is plan, not built yet.
 - **Bigger loans and more tiers.** 2, 4, 7 and 10 MEC across four tiers are hackathon settings, sized for faucet MEC.
   On mainnet the limits will be higher and there will be more tiers, set from real repayment data and the sim in
   `sim/`, under the safety rules below.
+- **Loans in stablecoins.** ME Hub's built-in bridge (the `gravity` module) brings USDT and USDC from BNB Chain and
+  TRON onto ME Hub as native tokens (`uusdt`, `uusdc`, 6 decimals), which CosmWasm contracts handle like MEC. The pool
+  already records its token; once a bridged stablecoin is live where Credwyn runs, a `uusdt` or `uusdc` pool can lend
+  dollars with the same on-chain ME ID check, and borrowers can bridge out to BNB Chain or TRON. A bridged stablecoin
+  is only as safe as the bridge, so the README will say which one.
 - **Mainnet safety rules:** time at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss
   reserve, defaults counted by the clock and a capped late fee ([plan](#how-credwyn-plans-to-address-it)), then an
   outside audit.

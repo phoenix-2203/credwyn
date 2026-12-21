@@ -148,6 +148,8 @@ way today" section has the details and sources.
   point.
 - **Bigger loans and more tiers:** 2, 4, 7 and 10 MEC are hackathon limits sized for testnet MEC; mainnet limits will
   be higher, with more tiers.
+- **Loans in stablecoins:** USDT and USDC bridged onto ME Hub by its built-in bridge (`uusdt`, `uusdc`), lent with the
+  same on-chain ME ID check, once a bridged stablecoin is live where Credwyn runs.
 - **Mainnet safety rules:** the plan above, with the numbers set from the simulation and real repayment data.
 - **Recoveries to the lenders who carried the loss:** a repaid default goes only to the shares that existed when it
   defaulted.

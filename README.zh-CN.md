@@ -310,6 +310,7 @@ cd app && NEXT_PUBLIC_CREDWYN_CLIENT=real NEXT_PUBLIC_CREDWYN_NETWORK=testnet np
 - **让 Passport 成为 ME 的信誉层。** 目标是让 Credwyn Passport 成为 ME 应用在信任一个人之前查看的记录：集市在允许卖家赊销之前、互助储蓄会在接纳成员之前、DeFi 应用在降低抵押要求或给出更优利率之前、代理平台在给机器人预算之前。在 ME Hub 上一次查询即可得到某个 ME ID 的等级和次数，不含金额；任何 Credwyn 资金池里的每一笔还款都记入同一份记录。下一步：一个小型 SDK 和可直接嵌入的"查看这个 ME ID"组件、ME Pass 入口，以及第一批读取它的外部 ME 应用（[INTEGRATE.md](INTEGRATE.md) 是起点）。
 - **让 ME 上的 EVM 应用也能读取 Passport。** 目前 ME 上的 EVM 合约无法读取 CosmWasm 合约或 DID 模块。两种办法：由 ME Network 为 EVM 合约提供查询 DID 模块和 CosmWasm 的接口（最干净的做法），或由 Credwyn 运行一个从 ME Hub 同步的 Passport EVM 镜像。
 - **更大的额度、更多的等级。** 2、4、7、10 MEC 四个等级是黑客松设置，按水龙头 MEC 设定。主网上额度会更高、等级会更多，根据真实还款数据和 `sim/` 中的模拟设定，并遵循下面的安全规则。
+- **稳定币贷款。** ME Hub 内置的跨链桥（`gravity` 模块）把 BNB Chain 和 TRON 上的 USDT、USDC 作为原生代币（`uusdt`、`uusdc`，6 位小数）带到 ME Hub，CosmWasm 合约可以像处理 MEC 一样处理它们。资金池已经记录自己使用的代币；一旦 Credwyn 所在的链上有了跨链稳定币，`uusdt` 或 `uusdc` 资金池就能以美元放贷，并保留同样的链上 ME ID 检查，借款人也可以再跨回 BNB Chain 或 TRON。跨链稳定币的安全取决于跨链桥本身，届时会写明使用的是哪一个。
 - **主网安全规则：** 等级停留时间、最高等级需要更多贷款、托管存款、敞口上限、损失准备金、按时间判定违约和有上限的逾期费（[计划](#应对计划)），然后做外部审计。
 - **闲置 MEC 的收益：** 把资金池暂未借出的 MEC 存入 ME 定期存款，让出借人在手续费之外再赚取 ME 的利息。
 - **把追回的资金还给承担损失的出借人。**
