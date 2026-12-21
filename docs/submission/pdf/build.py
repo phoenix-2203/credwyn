@@ -245,7 +245,7 @@ curl -s "{REST}/cosmwasm/wasm/v1/contract/$PASSPORT/smart/$Q"</pre>
 money: days at each tier, more loans for the top tiers, a held deposit, exposure caps, a loss reserve, defaults counted
 by the clock, a capped late fee, then an outside audit.</li>
 <li><b>Roadmap:</b> the Passport as ME's reputation layer (an SDK and a drop-in check for any ME app), higher limits
-and more tiers on mainnet, the Passport readable from ME's EVM side, yield on idle MEC, and links to DeFi on ME.</li>
+and more tiers on mainnet, loans in stablecoins bridged onto ME Hub (<code>uusdt</code>, <code>uusdc</code>), the Passport readable from ME's EVM side, yield on idle MEC, and links to DeFi on ME.</li>
 </ul>
 <p class="small">Full details: the repository README (English, with a Chinese translation), <code>INTEGRATE.md</code>,
 <code>docs/contracts.md</code> and <code>docs/submission/business-model.md</code>.</p>
